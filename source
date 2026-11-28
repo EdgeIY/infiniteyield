@@ -10671,39 +10671,29 @@ function tp_pos_checks(enlist, speaker)
 	local tpY = tonumber((enlist[2]:gsub(",", ""))) or 0
 	local tpZ = tonumber((enlist[3]:gsub(",", ""))) or 0
 	local root = speaker.Character and getRoot(speaker.Character)
-	if root then
-		return tpX, tpY, tpZ, root
-	end
+	return tpX, tpY, tpZ, root
 end
 
 addcmd('tpposition',{'tppos'},function(args, speaker)
 	local tpX, tpY, tpZ, root = tp_pos_checks(args, speaker)
-	if root then
-		root.CFrame = CFrame.new(tpX,tpY,tpZ)
-	end
+	root.CFrame = CFrame.new(tpX,tpY,tpZ)
 end)
 
 addcmd('tweentpposition',{'ttppos'},function(args, speaker)
 	local tpX, tpY, tpZ, root = tp_pos_checks(args, speaker)
-	if root then
-		TweenService:Create(root, TweenInfo.new(tweenSpeed, Enum.EasingStyle.Linear), {CFrame = CFrame.new(tpX,tpY,tpZ)}):Play()
-	end
+	TweenService:Create(root, TweenInfo.new(tweenSpeed, Enum.EasingStyle.Linear), {CFrame = CFrame.new(tpX,tpY,tpZ)}):Play()
 end)
 
 addcmd("offset", {}, function(args, speaker)
 	local tpX, tpY, tpZ, root = tp_pos_checks(args, speaker)
-	if root then
-    	speaker.Character:TranslateBy(Vector3.new(tpX, tpY, tpZ))
-	end
+    speaker.Character:TranslateBy(Vector3.new(tpX, tpY, tpZ))
 end)
 
 addcmd("tweenoffset", {"toffset"}, function(args, speaker)
 	local tpX, tpY, tpZ, root = tp_pos_checks(args, speaker)
-    if root then
-		local pos = root.Position + Vector3.new(tpX, tpY, tpZ)
-    	TweenService:Create(root, TweenInfo.new(tweenSpeed, Enum.EasingStyle.Linear), {CFrame = CFrame.new(pos)}):Play()
-    	breakVelocity()
-	end
+	local pos = root.Position + Vector3.new(tpX, tpY, tpZ)
+    TweenService:Create(root, TweenInfo.new(tweenSpeed, Enum.EasingStyle.Linear), {CFrame = CFrame.new(pos)}):Play()
+    breakVelocity()
 end)
 
 addcmd("clickteleport", {}, function(args, speaker)
