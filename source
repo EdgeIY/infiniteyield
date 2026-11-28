@@ -9241,9 +9241,7 @@ addcmd('plrhealth', {'phealth', 'health'}, function(args, speaker)
 	for _, v in pairs(players) do
 		local plr = Players:FindFirstChild(v)
 		local human = plr and plr.Character and plr.Character:FindFirstChildWhichIsA("Humanoid")
-		if human then
-			notify(plr.Name .. "'s Health", math.floor(human.Health) .. " / " .. math.floor(human.MaxHealth))
-		end
+		notify(plr.Name .. "'s Health", math.floor(human.Health) .. " / " .. math.floor(human.MaxHealth))
 	end
 end)
 
