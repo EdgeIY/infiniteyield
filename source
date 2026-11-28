@@ -8804,9 +8804,7 @@ addcmd('freecamgoto',{'fcgoto','freecamtp','fctp'},function(args, speaker)
 	local fcplrt = getPlayer(args[1], speaker)[1]
 	local fcplr = fcplrt and Players:FindFirstChild(fcplrt)
 	local root = fcplr and fcplr.Character and getRoot(fcplr.Character)
-	if root then
-		StartFreecam(root.CFrame)
-	end
+	StartFreecam(root.CFrame)
 end)
 
 addcmd('unfreecam',{'nofreecam','unfc','nofc'},function(args, speaker)
