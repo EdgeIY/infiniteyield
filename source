@@ -10718,34 +10718,33 @@ addcmd('loopanimation', {'loopanim'},function(args, speaker)
 	end
 end)
 
+function tp_pos_checks(enlist, speaker)
+	if #enlist < 3 then return end
+	local tpX = tonumber((enlist[1]:gsub(",", ""))) or 0
+	local tpY = tonumber((enlist[2]:gsub(",", ""))) or 0
+	local tpZ = tonumber((enlist[3]:gsub(",", ""))) or 0
+	local root = speaker.Character and getRoot(speaker.Character)
+	return tpX, tpY, tpZ, root
+end
+
 addcmd('tpposition',{'tppos'},function(args, speaker)
-	if #args < 3 then return end
-	local tpX,tpY,tpZ = tonumber((args[1]:gsub(",", ""))),tonumber((args[2]:gsub(",", ""))),tonumber((args[3]:gsub(",", "")))
-	local char = speaker.Character
-	if char and getRoot(char) then
-		getRoot(char).CFrame = CFrame.new(tpX,tpY,tpZ)
-	end
+	local tpX, tpY, tpZ, root = tp_pos_checks(args, speaker)
+	root.CFrame = CFrame.new(tpX,tpY,tpZ)
 end)
 
 addcmd('tweentpposition',{'ttppos'},function(args, speaker)
-	if #args < 3 then return end
-	local tpX,tpY,tpZ = tonumber((args[1]:gsub(",", ""))),tonumber((args[2]:gsub(",", ""))),tonumber((args[3]:gsub(",", "")))
-	local char = speaker.Character
-	if char and getRoot(char) then
-		TweenService:Create(getRoot(speaker.Character), TweenInfo.new(tweenSpeed, Enum.EasingStyle.Linear), {CFrame = CFrame.new(tpX,tpY,tpZ)}):Play()
-	end
+	local tpX, tpY, tpZ, root = tp_pos_checks(args, speaker)
+	TweenService:Create(root, TweenInfo.new(tweenSpeed, Enum.EasingStyle.Linear), {CFrame = CFrame.new(tpX,tpY,tpZ)}):Play()
 end)
 
 addcmd("offset", {}, function(args, speaker)
-    if #args < 3 then return end
-    speaker.Character:TranslateBy(Vector3.new(tonumber(args[1]) or 0, tonumber(args[2]) or 0, tonumber(args[3]) or 0))
+	local tpX, tpY, tpZ, root = tp_pos_checks(args, speaker)
+    speaker.Character:TranslateBy(Vector3.new(tpX, tpY, tpZ))
 end)
 
 addcmd("tweenoffset", {"toffset"}, function(args, speaker)
-    if #args < 3 then return end
-    local tpX, tpY, tpZ = tonumber(args[1]), tonumber(args[2]), tonumber(args[3])
-    local root = getRoot(speaker.Character)
-    local pos = root.Position + Vector3.new(tpX, tpY, tpZ)
+	local tpX, tpY, tpZ, root = tp_pos_checks(args, speaker)
+	local pos = root.Position + Vector3.new(tpX, tpY, tpZ)
     TweenService:Create(root, TweenInfo.new(tweenSpeed, Enum.EasingStyle.Linear), {CFrame = CFrame.new(pos)}):Play()
     breakVelocity()
 end)
