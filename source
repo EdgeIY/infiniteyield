@@ -12324,7 +12324,6 @@ addcmd('unreach', {'noreach', 'unboxreach'}, function(args, speaker)
 end)
 
 addcmd('grippos',{},function(args, speaker)
-	if not speaker.Character then return end
 	local backpack = speaker:FindFirstChildOfClass("Backpack")
 	local grx = tonumber(args[1])
 	local gry = tonumber(args[2])
