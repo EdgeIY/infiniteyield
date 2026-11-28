@@ -12231,35 +12231,40 @@ addcmd('restorelighting',{'rlighting'},function(args, speaker)
 end)
 
 addcmd('stun',{'platformstand'},function(args, speaker)
-	speaker.Character:FindFirstChildOfClass('Humanoid').PlatformStand = true
+	speaker.Character:FindFirstChildWhichIsA('Humanoid').PlatformStand = true
 end)
 
 addcmd('unstun',{'nostun','unplatformstand','noplatformstand'},function(args, speaker)
-	speaker.Character:FindFirstChildOfClass('Humanoid').PlatformStand = false
+	speaker.Character:FindFirstChildWhichIsA('Humanoid').PlatformStand = false
 end)
 
 addcmd('norotate',{'noautorotate'},function(args, speaker)
-	speaker.Character:FindFirstChildOfClass('Humanoid').AutoRotate  = false
+	speaker.Character:FindFirstChildWhichIsA('Humanoid').AutoRotate = false
 end)
 
 addcmd('unnorotate',{'autorotate'},function(args, speaker)
-	speaker.Character:FindFirstChildOfClass('Humanoid').AutoRotate  = true
+	speaker.Character:FindFirstChildWhichIsA('Humanoid').AutoRotate = true
 end)
 
-addcmd('enablestate',{},function(args, speaker)
-	local x = args[1]
-	if not tonumber(x) then
-		local x = Enum.HumanoidStateType[args[1]]
+function state_change(st, endis, speaker)
+	if not tonumber(st) then
+		st = Enum.HumanoidStateType[st]
 	end
-	speaker.Character:FindFirstChildOfClass("Humanoid"):SetStateEnabled(x, true)
+	if speaker.Character and speaker.Character:FindFirstChildWhichIsA("Humanoid") then
+		speaker.Character:FindFirstChildWhichIsA("Humanoid"):SetStateEnabled(st, endis)
+	end
+end
+
+addcmd('enablestate',{},function(args, speaker)
+	if args[1] then
+		state_change(args[1], true, speaker)
+	end
 end)
 
 addcmd('disablestate',{},function(args, speaker)
-	local x = args[1]
-	if not tonumber(x) then
-		local x = Enum.HumanoidStateType[args[1]]
+	if args[1] then
+		state_change(args[1], false, speaker)
 	end
-	speaker.Character:FindFirstChildOfClass("Humanoid"):SetStateEnabled(x, false)
 end)
 
 addcmd('drophats',{'drophat'},function(args, speaker)
@@ -13277,8 +13282,8 @@ function tripov(speaker, tri, state)
 end
 
 addcmd("trip", {}, function(args, speaker)
-	local tripster = args[1] or 30
-	local volatile = args[2] or false
+	local tripster = tonumber(args[1]) or 30
+	local volatile = parseBoolean(args[2]) or false
 	if isNumber(tripster) then
 		tripov(speaker, tripster, volatile)
 	end
