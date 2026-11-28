@@ -13261,8 +13261,8 @@ function tripov(speaker, tri, state)
 end
 
 addcmd("trip", {}, function(args, speaker)
-	local tripster = args[1] or 30
-	local volatile = args[2] or false
+	local tripster = tonumber(args[1]) or 30
+	local volatile = parseBoolean(args[2]) or false
 	if isNumber(tripster) then
 		tripov(speaker, tripster, volatile)
 	end
