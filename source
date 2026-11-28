@@ -12228,10 +12228,8 @@ addcmd('disablestate',{},function(args, speaker)
 end)
 
 addcmd('drophats',{'drophat'},function(args, speaker)
-	if speaker.Character then
-		for _,v in pairs(speaker.Character:FindFirstChildOfClass('Humanoid'):GetAccessories()) do
-			v.Parent = workspace
-		end
+	for _,v in pairs(speaker.Character:FindFirstChildOfClass('Humanoid'):GetAccessories()) do
+		v.Parent = workspace
 	end
 end)
 
@@ -12250,7 +12248,6 @@ end)
 addcmd('droptools',{'droptool'},function(args, speaker)
 	local Character = speaker.Character
 	local Backpack = speaker:FindFirstChildOfClass("Backpack")
-	if not Backpack or not Character then return end
 	for i,v in pairs(Backpack:GetChildren()) do
 		if v:IsA("Tool") then
 			v.Parent = Character
@@ -12265,18 +12262,14 @@ addcmd('droptools',{'droptool'},function(args, speaker)
 end)
 
 addcmd('droppabletools',{},function(args, speaker)
-	if speaker.Character then
-		for _,obj in pairs(speaker.Character:GetChildren()) do
-			if obj:IsA("Tool") then
-				obj.CanBeDropped = true
-			end
+	for _, obj in pairs(speaker.Character:GetChildren()) do
+		if obj:IsA("Tool") then
+			obj.CanBeDropped = true
 		end
 	end
-	if speaker:FindFirstChildOfClass("Backpack") then
-		for _,obj in pairs(speaker:FindFirstChildOfClass("Backpack"):GetChildren()) do
-			if obj:IsA("Tool") then
-				obj.CanBeDropped = true
-			end
+	for _, obj in pairs(speaker:FindFirstChildOfClass("Backpack"):GetChildren()) do
+		if obj:IsA("Tool") then
+			obj.CanBeDropped = true
 		end
 	end
 end)
@@ -12286,10 +12279,7 @@ function updreach(speaker, sizeX, sizeY, sizeZ)
 	execCmd('unreach')
 	task.wait()
 
-	if not speaker.Character then return end
-
 	local humanoid = speaker.Character:FindFirstChildOfClass('Humanoid')
-	if not humanoid then return end
 
 	for _, v in pairs(speaker.Character:GetDescendants()) do
 		if v:IsA("Tool") and v:FindFirstChild("Handle") then
@@ -12323,7 +12313,6 @@ addcmd('boxreach', {}, function(args, speaker)
 end)
 
 addcmd('unreach', {'noreach', 'unboxreach'}, function(args, speaker)
-	if not speaker.Character then return end
 	for _, v in pairs(speaker.Character:GetDescendants()) do
 		if v:IsA("Tool") and v:FindFirstChild("Handle") then
 			v.Handle.Size = curtoolsize or v.Handle.Size
@@ -12337,7 +12326,6 @@ end)
 addcmd('grippos',{},function(args, speaker)
 	if not speaker.Character then return end
 	local backpack = speaker:FindFirstChildOfClass("Backpack")
-	if not backpack then return end
 	local grx = tonumber(args[1])
 	local gry = tonumber(args[2])
 	local grz = tonumber(args[3])
@@ -12353,10 +12341,7 @@ end)
 
 addcmd('usetools', {}, function(args, speaker)
 	local Backpack = speaker:FindFirstChildOfClass("Backpack")
-	if not Backpack then return end
-
 	local Character = speaker.Character
-	if not Character then return end
 
 	local amo = tonumber(args[1]) or 1
 	local adelay = tonumber(args[2]) or nil
