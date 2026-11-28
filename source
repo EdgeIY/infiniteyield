@@ -10953,8 +10953,7 @@ addcmd('unloopjumppower',{'unloopjp','unloopjpower'},function(args, speaker)
 end)
 
 addcmd('tools',{'gears'},function(args, speaker)
-	local Backpack = speaker and speaker:FindFirstChildOfClass("Backpack")
-	if not Backpack then return end
+	local Backpack = speaker:FindFirstChildOfClass("Backpack")
 	local function copy(instance)
 		for i, c in pairs(instance:GetChildren()) do
 			if c:IsA('Tool') or c:IsA('HopperBin') then
@@ -10969,7 +10968,7 @@ addcmd('tools',{'gears'},function(args, speaker)
 end)
 
 addcmd('notools',{'rtools','clrtools','removetools','deletetools','dtools'},function(args, speaker)
-	local Backpack = speaker and speaker:FindFirstChildOfClass("Backpack")
+	local Backpack = speaker:FindFirstChildOfClass("Backpack")
 	if Backpack then
 		for i,v in pairs(Backpack:GetDescendants()) do
 			if v:IsA('Tool') or v:IsA('HopperBin') then
@@ -10977,7 +10976,6 @@ addcmd('notools',{'rtools','clrtools','removetools','deletetools','dtools'},func
 			end
 		end
 	end
-	if not speaker.Character then return end
 	for i,v in pairs(speaker.Character:GetDescendants()) do
 		if v:IsA('Tool') or v:IsA('HopperBin') then
 			v:Destroy()
@@ -10986,7 +10984,6 @@ addcmd('notools',{'rtools','clrtools','removetools','deletetools','dtools'},func
 end)
 
 addcmd('deleteselectedtool',{'dst'},function(args, speaker)
-	if not speaker.Character then return end
 	for i,v in pairs(speaker.Character:GetDescendants()) do
 		if v:IsA('Tool') or v:IsA('HopperBin') then
 			v:Destroy()
