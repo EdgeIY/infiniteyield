@@ -9937,13 +9937,9 @@ end)
 function hlgiver(speaker, pis)
 	local char = speaker.Character
     local head = char and char:FindFirstChild("Head")
-    if head then
-        head.Transparency = (pis and 1) or 0
-        local face = head:FindFirstChildOfClass("Decal")
-        if face then
-            face.Transparency = (pis and 1) or 0
-        end
-    end
+    head.Transparency = (pis and 1) or 0
+    local face = head:FindFirstChildOfClass("Decal")
+    face.Transparency = (pis and 1) or 0
 end
 
 addcmd('nohead',{'headless'},function(args, speaker)
