@@ -10988,7 +10988,7 @@ function attachAccessory(sourceAccessory, char, hum)
 			end
 		end
 
-		if hum and hum.AddAccessory then
+		if hum.AddAccessory then
 			hum:AddAccessory(accessory)
 		else
 			accessory.Parent = char
