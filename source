@@ -12220,14 +12220,12 @@ addcmd('unnorotate',{'autorotate'},function(args, speaker)
 end)
 
 function state_change(st, endis, speaker)
-	pcall(function()
-		if not tonumber(st) then
-			st = Enum.HumanoidStateType[st]
-		end
-		if speaker.Character and speaker.Character:FindFirstChildWhichIsA("Humanoid") then
-			speaker.Character:FindFirstChildWhichIsA("Humanoid"):SetStateEnabled(st, endis)
-		end
-	end)
+	if not tonumber(st) then
+		st = Enum.HumanoidStateType[st]
+	end
+	if speaker.Character and speaker.Character:FindFirstChildWhichIsA("Humanoid") then
+		speaker.Character:FindFirstChildWhichIsA("Humanoid"):SetStateEnabled(st, endis)
+	end
 end
 
 addcmd('enablestate',{},function(args, speaker)
