@@ -10528,7 +10528,7 @@ end)
 
 addcmd('tools',{'gears'},function(args, speaker)
 	local function copy(instance)
-		for i,c in pairs(instance:GetChildren())do
+		for i, c in pairs(instance:GetChildren()) do
 			if c:IsA('Tool') or c:IsA('HopperBin') then
 				c:Clone().Parent = speaker:FindFirstChildOfClass("Backpack")
 			end
@@ -10536,14 +10536,6 @@ addcmd('tools',{'gears'},function(args, speaker)
 		end
 	end
 	copy(Lighting)
-	local function copy(instance)
-		for i,c in pairs(instance:GetChildren())do
-			if c:IsA('Tool') or c:IsA('HopperBin') then
-				c:Clone().Parent = speaker:FindFirstChildOfClass("Backpack")
-			end
-			copy(c)
-		end
-	end
 	copy(ReplicatedStorage)
 	notify('Tools','Copied tools from ReplicatedStorage and Lighting')
 end)
