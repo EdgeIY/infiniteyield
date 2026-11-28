@@ -12630,7 +12630,7 @@ addcmd("unclickfor", {}, function(args, speaker)
 end)
 
 addcmd("clicktype", {}, function(args, speaker)
-	clickType = args[1]:lower() or "bang"
+	clickType = args[1] and args[1]:lower() or "bang"
 	return "Assigned as " .. clickType
 end)
 
@@ -13576,8 +13576,10 @@ addcmd('thawunanchored',{'thawua','unfreezeunanchored','unfreezeua'},function(ar
 end)
 
 addcmd('tpunanchored',{'tpua'},function(args, speaker)
-	local tpuaplr = getPlayer(args[1], speaker)[1]
-	if not tpuaplr or not tpuaplr.Character then return end
+	local tpuaplrd = getPlayer(args[1], speaker)[1]
+	local tpuaplr = tpuaplrd and Players:FindFirstChild(tpuaplrd)
+
+	if not tpuaplrd or not tpuaplr.Character then return end
 	if not tpuaplr.Character:FindFirstChild('Head') then return end
 	if not speaker.Character then return end
 	local Forces = {}
