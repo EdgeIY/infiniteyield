@@ -9406,7 +9406,6 @@ end)
 function orbit(speaker, targ, speed, distance)
 	local root = getRoot(speaker.Character)
 	local humanoid = speaker.Character and speaker.Character:FindFirstChildWhichIsA("Humanoid")
-	if not (root and humanoid) then return end
 
 	local rotation = 0
 	local isPlayer = vtype(targ, "Instance")
@@ -9445,7 +9444,7 @@ addcmd("orbit", {}, function(args, speaker)
 	local isr = getPlayer(args[1], speaker)[1]
 	local target = isr and Players:FindFirstChild(isr)
 
-	if target and target ~= speaker and target.Character and getRoot(target.Character) then
+	if target ~= speaker then
 		local speed = tonumber(args[2]) or 0.2
 		local distance = tonumber(args[3]) or 6
 
