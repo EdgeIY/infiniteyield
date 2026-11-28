@@ -10566,10 +10566,7 @@ end)
 
 addcmd('animspeed', {}, function(args, speaker)
 	local char = speaker.Character
-	if not char then return end
-
 	local hum = char:FindFirstChildOfClass("AnimationController") or (speaker.Character and speaker.Character:FindFirstChildOfClass('Humanoid'))
-	if not hum then return end
 
 	local speed = tonumber(args[1]) or 1
 	for i, v in next, hum:GetPlayingAnimationTracks() do
@@ -10637,7 +10634,6 @@ end)
 addcmd('stopanimations', {'stopanims', 'stopanim'}, function(args, speaker)
 	local Char = speaker.Character
 	local Hum = Char and (Char:FindFirstChildOfClass("Humanoid") or Char:FindFirstChildOfClass("AnimationController"))
-	if not Hum then return end
 
 	for i, v in next, Hum:GetPlayingAnimationTracks() do
 		v:Stop()
@@ -10646,13 +10642,9 @@ end)
 
 addcmd('refreshanimations', {'refreshanimation', 'refreshanims', 'refreshanim'}, function(args, speaker)
 	local char = speaker.Character
-	if not char then return end
-
 	local hum = speaker.Character and speaker.Character:FindFirstChildOfClass('Humanoid')
-	if not hum then return end
 
 	local animate = char:FindFirstChild("Animate")
-	if not animate then return end
 
 	animate.Disabled = true
 	for _, v in ipairs(hum:GetPlayingAnimationTracks()) do
@@ -10673,7 +10665,6 @@ end)
 
 addcmd('loopanimation', {'loopanim'},function(args, speaker)
 	local hum = speaker.Character and speaker.Character:FindFirstChildOfClass('Humanoid')
-	if not hum then return end
 	for _, v in ipairs(hum:GetPlayingAnimationTracks()) do
 		v.Looped = true
 	end
