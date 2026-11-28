@@ -10969,13 +10969,13 @@ end)
 
 addcmd('notools',{'rtools','clrtools','removetools','deletetools','dtools'},function(args, speaker)
 	local Backpack = speaker:FindFirstChildOfClass("Backpack")
-	if Backpack then
-		for i,v in pairs(Backpack:GetDescendants()) do
-			if v:IsA('Tool') or v:IsA('HopperBin') then
-				v:Destroy()
-			end
+
+	for i,v in pairs(Backpack:GetDescendants()) do
+		if v:IsA('Tool') or v:IsA('HopperBin') then
+			v:Destroy()
 		end
 	end
+
 	for i,v in pairs(speaker.Character:GetDescendants()) do
 		if v:IsA('Tool') or v:IsA('HopperBin') then
 			v:Destroy()
@@ -11704,7 +11704,6 @@ addcmd('light', {}, function(args, speaker)
 end)
 
 addcmd('unlight', {'nolight'}, function(args, speaker)
-	if not speaker.Character then return end
 	local gothruall = parseBoolean(args[1]) == true
 
 	for _, v in pairs(speaker.Character:GetDescendants()) do
@@ -12636,7 +12635,6 @@ addcmd("handlekill", {"hkill"}, function(args, speaker)
 	if not firetouchinterest then
 		return notify("Incompatible Exploit", "Your exploit does not support this command (missing firetouchinterest)")
 	end
-	if not speaker.Character then return end
 	local tool = speaker.Character:FindFirstChildWhichIsA("Tool")
 	local handle = tool and tool:FindFirstChild("Handle")
 	if not handle then
@@ -12648,7 +12646,7 @@ addcmd("handlekill", {"hkill"}, function(args, speaker)
 	local totlplrs = getPlayer(args[1], speaker)
 	while true do
 		task.wait()
-		if not speaker.Character or tool.Parent ~= speaker.Character then break end
+		if not tool.Parent ~= speaker.Character then break end
 
 		for _, plr in pairs(totlplrs) do
 			local isrealplr = plr and Players:FindFirstChild(plr)
