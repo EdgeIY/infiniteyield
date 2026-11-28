@@ -10248,19 +10248,16 @@ end)
 
 addcmd("nosit", {}, function(args, speaker)
 	local hum = speaker.Character and speaker.Character:FindFirstChildOfClass('Humanoid')
-	if not hum then return end
 	hum:SetStateEnabled(Enum.HumanoidStateType.Seated, false)
 end)
 
 addcmd("unnosit", {}, function(args, speaker)
 	local hum = speaker.Character and speaker.Character:FindFirstChildOfClass('Humanoid')
-	if not hum then return end
 	hum:SetStateEnabled(Enum.HumanoidStateType.Seated, true)
 end)
 
 addcmd("jump", {}, function(args, speaker)
 	local hum = speaker.Character and speaker.Character:FindFirstChildOfClass('Humanoid')
-	if not hum then return end
 	hum:ChangeState(Enum.HumanoidStateType.Jumping)
 end)
 
