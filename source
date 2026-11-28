@@ -12204,22 +12204,18 @@ addcmd('restorelighting',{'rlighting'},function(args, speaker)
 end)
 
 addcmd('stun',{'platformstand'},function(args, speaker)
-	if not speaker.Character or not speaker.Character:FindFirstChildWhichIsA('Humanoid') then return end
 	speaker.Character:FindFirstChildWhichIsA('Humanoid').PlatformStand = true
 end)
 
 addcmd('unstun',{'nostun','unplatformstand','noplatformstand'},function(args, speaker)
-	if not speaker.Character or not speaker.Character:FindFirstChildWhichIsA('Humanoid') then return end
 	speaker.Character:FindFirstChildWhichIsA('Humanoid').PlatformStand = false
 end)
 
 addcmd('norotate',{'noautorotate'},function(args, speaker)
-	if not speaker.Character or not speaker.Character:FindFirstChildWhichIsA('Humanoid') then return end
 	speaker.Character:FindFirstChildWhichIsA('Humanoid').AutoRotate = false
 end)
 
 addcmd('unnorotate',{'autorotate'},function(args, speaker)
-	if not speaker.Character or not speaker.Character:FindFirstChildWhichIsA('Humanoid') then return end
 	speaker.Character:FindFirstChildWhichIsA('Humanoid').AutoRotate = true
 end)
 
