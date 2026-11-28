@@ -12077,9 +12077,7 @@ addcmd('antitouch', {'notouch'}, function(args, speaker)
 		end)
 	end
 
-	if speaker.Character then
-		atbeg(speaker.Character)
-	end
+	atbeg(speaker.Character)
 
 	tianti = speaker.CharacterAdded:Connect(atbeg)
 end)
@@ -12095,11 +12093,9 @@ addcmd('unantitouch', {'retouch'}, function(args, speaker)
 		tiantiDesc = nil
 	end
 
-	if speaker.Character then
-		for _, v in ipairs(speaker.Character:GetDescendants()) do
-			if v:IsA("BasePart") and table.find(anti_touched, v) then
-				v.CanTouch = true
-			end
+	for _, v in ipairs(speaker.Character:GetDescendants()) do
+		if v:IsA("BasePart") and table.find(anti_touched, v) then
+			v.CanTouch = true
 		end
 	end
 
