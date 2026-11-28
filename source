@@ -11482,7 +11482,6 @@ addcmd('firenearcds', {'firenearcd'}, function(args, speaker)
 	cdnradius = tonumber(args[1]) or cdnradius
 	
 	local rootPart = getRoot(speaker.Character)
-	if not rootPart then return end
 
 	if fireclickdetector then
 		for _, descendant in ipairs(workspace:GetDescendants()) do
@@ -11511,7 +11510,6 @@ addcmd('fireneartouch', {'fireneartouches'}, function(args, speaker)
 	touchradius = tonumber(args[1]) or touchradius
 	
 	local rootPart = getRoot(speaker.Character)
-	if not rootPart then return end
 
 	if firetouchinterest then
 		for _, descendant in ipairs(workspace:GetDescendants()) do
