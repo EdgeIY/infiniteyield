@@ -12630,7 +12630,7 @@ addcmd("unclickfor", {}, function(args, speaker)
 end)
 
 addcmd("clicktype", {}, function(args, speaker)
-	clickType = args[1]:lower() or "bang"
+	clickType = args[1] and args[1]:lower() or "bang"
 	return "Assigned as " .. clickType
 end)
 
