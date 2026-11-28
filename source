@@ -7402,10 +7402,8 @@ addcmd('cframefly', {'cfly'}, function(args, speaker)
 		CFspeed = args[1]
 	end
 
-	if not speaker.Character then return end
 	local hum = speaker.Character:FindFirstChildOfClass('Humanoid')
 	local Head = speaker.Character:FindFirstChild("Head")
-	if not hum or not Head then return end
 	hum.PlatformStand = true
 	Head.Anchored = true
 
@@ -7439,10 +7437,8 @@ addcmd('uncframefly',{'uncfly'},function(args, speaker)
 		cfded = nil
 	end
 	
-	if not speaker.Character then return end
 	local hum = speaker.Character:FindFirstChildOfClass('Humanoid')
 	local Head = speaker.Character:FindFirstChild("Head")
-	if not hum or not Head then return end
 	hum.PlatformStand = false
 	Head.Anchored = false
 end)
@@ -7589,7 +7585,6 @@ addcmd('unswim',{'noswim'},function(args, speaker)
 		local enums = Enum.HumanoidStateType:GetEnumItems()
 		table.remove(enums, table.find(enums, Enum.HumanoidStateType.None))
 		local Humanoid = speaker.Character:FindFirstChildWhichIsA("Humanoid")
-		if not Humanoid then return end
 		for i, v in pairs(enums) do
 			Humanoid:SetStateEnabled(v, true)
 		end
