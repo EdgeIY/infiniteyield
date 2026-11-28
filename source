@@ -11018,7 +11018,6 @@ end
 function applyDescription(desc, speaker)
 	local char = speaker.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	if not hum then return end
 
 	if not savedDescription then
 		savedDescription = hum:GetAppliedDescription()
@@ -11072,12 +11071,7 @@ addcmd('char', {'morph'}, function(args, speaker)
 
 	local uid = tonumber(rawmo)
 	if not uid then
-		local ok, resolved = pcall(function()
-			return Players:GetUserIdFromNameAsync(rawmo)
-		end)
-		if ok and resolved then
-			uid = resolved
-		end
+		uid = Players:GetUserIdFromNameAsync(rawmo)
 	end
 
 	if not uid then
