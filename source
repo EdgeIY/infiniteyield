@@ -10212,20 +10212,20 @@ addcmd('nolegs',{'rlegs'},function(args, speaker)
 	end
 end)
 
-function hlgiver(speaker, pis)
-	local char = speaker.Character
+function makeheadless(speaker, pis)
+    local char = speaker.Character
     local head = char and char:FindFirstChild("Head")
     head.Transparency = (pis and 1) or 0
     local face = head:FindFirstChildOfClass("Decal")
     face.Transparency = (pis and 1) or 0
 end
 
-addcmd('nohead',{'headless'},function(args, speaker)
-    hlgiver(speaker, true)
+addcmd("nohead", {"headless"}, function(args, speaker)
+    makeheadless(speaker, true)
 end)
 
-addcmd('rehead',{'unheadless'},function(args, speaker)
-	hlgiver(speaker, false)
+addcmd("rehead", {"unheadless"}, function(args, speaker)
+    makeheadless(speaker, false)
 end)
 
 addcmd("sit", {}, function(args, speaker)
@@ -11819,7 +11819,6 @@ addcmd('naked',{},function(args, speaker)
 end)
 
 addcmd('noface',{'removeface'},function(args, speaker)
-	if not speaker.Character then return end
 	for i,v in pairs(speaker.Character:GetDescendants()) do
 		if v:IsA("Decal") and v.Name == 'face' then
 			v:Destroy()
