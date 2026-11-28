@@ -10418,15 +10418,14 @@ addcmd('loopnobgui',{'loopunbgui','loopnobillboardgui','loopunbillboardgui','loo
 			part:Destroy()
 		end
 	end
-	if charPartTrigger then
-		charPartTrigger:Disconnect()
-	end
+	execCmd("unloopnobgui")
 	charPartTrigger = speaker.Character.DescendantAdded:Connect(charPartAdded)
 end)
 
 addcmd('unloopnobgui',{'unloopunbgui','unloopnobillboardgui','unloopunbillboardgui','unloopnoname','unlooprohg'},function(args, speaker)
 	if charPartTrigger then
 		charPartTrigger:Disconnect()
+		charPartTrigger = nil
 	end
 end)
 
