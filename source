@@ -8836,12 +8836,10 @@ end)
 function charhid(plrs, trn)
 	for i, x in pairs(plrs) do
         local plrvi = Players:FindFirstChild(x)
-        if plrvi and plrvi.Character then
-            for _, v in pairs(plrvi.Character:GetDescendants()) do
-                if v:IsA("BasePart") or v:IsA("Decal") then
-                    if v.Name ~= "HumanoidRootPart" then
-                        v.Transparency = trn
-                    end
+        for _, v in pairs(plrvi.Character:GetDescendants()) do
+            if v:IsA("BasePart") or v:IsA("Decal") then
+            	if v.Name ~= "HumanoidRootPart" then
+                    v.Transparency = trn
                 end
             end
         end
