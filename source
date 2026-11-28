@@ -11101,7 +11101,7 @@ end)
 
 addcmd("animationlogger", {"animlogger"}, function(args, speaker)
 	notify("Loading", "Hold on a sec")
-	loadstring(game:HttpGet("https://raw.githubusercontent.com/infyiff/backup/refs/heads/main/animationlogger.lua"))()
+	tryLoading("https://raw.githubusercontent.com/infyiff/backup/refs/heads/main/animationlogger.lua")
 end)
 
 local loopgoto = nil
