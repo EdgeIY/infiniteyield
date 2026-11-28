@@ -9818,9 +9818,7 @@ defspeed = nil
 addcmd('sprint', {'shiftsprint'}, function(args, speaker)
 	execCmd("unsprint")
 	local character = speaker.Character
-	if not character then return end
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	if not humanoid then return end
 	defspeed = humanoid.WalkSpeed
 	local sprints = tonumber(args[1]) or (defspeed * 2)
 
@@ -9856,7 +9854,7 @@ addcmd('unsprint', {'unshiftsprint'}, function(args, speaker)
 		sprintEndedConn = nil
 	end
 	local hum = speaker.Character and speaker.Character:FindFirstChildOfClass("Humanoid")
-	if hum and defspeed and defspeed ~= hum.WalkSpeed then
+	if defspeed and defspeed ~= hum.WalkSpeed then
 		hum.WalkSpeed = defspeed
 	end
 	defspeed = nil
