@@ -13198,14 +13198,13 @@ addcmd('clearnilinstances',{'nonilinstances','cni'},function(args, speaker)
 	end
 end)
 
+OrgDestroyHeight = workspace.FallenPartsDestroyHeight
 addcmd('destroyheight',{'dh'},function(args, speaker)
-	local dh = args[1] or -500
-	if isNumber(dh) then
-		workspace.FallenPartsDestroyHeight = dh
-	end
+	local dh = tonumber(args[1]) or -500
+	workspace.FallenPartsDestroyHeight = dh
+	OrgDestroyHeight = dh
 end)
 
-OrgDestroyHeight = workspace.FallenPartsDestroyHeight
 addcmd("antivoid", {}, function(args, speaker)
 	execCmd("unantivoid nonotify")
 	task.wait()
@@ -13215,13 +13214,15 @@ addcmd("antivoid", {}, function(args, speaker)
 			root.Velocity = root.Velocity + Vector3.new(0, 250, 0)
 		end
 	end)
-	if args[1] ~= "nonotify" then notify("antivoid", "Enabled") end
+	if args[1] ~= "nonotify" then notify("Antivoid", "Enabled") end
 end)
 
 addcmd("unantivoid", {"noantivoid"}, function(args, speaker)
-	pcall(function() antivoidloop:Disconnect() end)
-	antivoidloop = nil
-	if args[1] ~= "nonotify" then notify("antivoid", "Disabled") end
+	if antivoidloop then
+		antivoidloop:Disconnect()
+		antivoidloop = nil
+	end
+	if args[1] ~= "nonotify" then notify("Antivoid", "Disabled") end
 end)
 
 antivoidWasEnabled = false
