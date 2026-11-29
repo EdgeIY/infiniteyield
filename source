@@ -4518,6 +4518,7 @@ CMDs[#CMDs + 1] = {NAME = 'keepiy', DESC = 'Auto execute IY when you teleport th
 CMDs[#CMDs + 1] = {NAME = 'unkeepiy', DESC = 'Disables keepiy'}
 CMDs[#CMDs + 1] = {NAME = 'togglekeepiy', DESC = 'Toggles keepiy'}
 CMDs[#CMDs + 1] = {NAME = 'removeads / adblock', DESC = 'Automatically removes ad billboards'}
+CMDs[#CMDs + 1] = {NAME = 'unremoveads / unadblock', DESC = 'Turns off adblock'}
 CMDs[#CMDs + 1] = {NAME = 'savegame / saveplace', DESC = 'Saves the game you are in to a file'}
 CMDs[#CMDs + 1] = {NAME = 'clearerror', DESC = 'Clears the annoying box and blur when a game kicks you'}
 CMDs[#CMDs + 1] = {NAME = 'antigameplaypaused', DESC = 'Clears the annoying box shown when a game is loading assets due to network lag'}
@@ -13224,27 +13225,36 @@ addcmd("trip", {}, function(args, speaker)
 	end
 end)
 
-adblock = false
+adblockConn = nil
 addcmd("removeads", {"adblock"}, function(args, speaker)
-	adblock = true -- this command is coded like hot ass
-	repeat wait(0.1)
-		pcall(function()
-			for i, v in pairs(workspace:GetDescendants()) do
-				if v:IsA("PackageLink") then
-					if v.Parent:FindFirstChild("ADpart") then
-						v.Parent:Destroy()
-					end
-					if v.Parent:FindFirstChild("AdGuiAdornee") then
-						v.Parent.Parent:Destroy()
-					end
-				end
+	execCmd("unadblock")
+
+	local function checkAd(v)
+		if not v or not v.Parent then return end
+		if v:IsA("PackageLink") then
+			local parent = v.Parent
+			if parent:FindFirstChild("ADpart") then
+				parent:Destroy()
+			elseif parent:FindFirstChild("AdGuiAdornee") and parent.Parent then
+				parent.Parent:Destroy()
 			end
-		end)
-	until adblock == false
+		end
+	end
+
+	for _, v in ipairs(workspace:GetDescendants()) do
+		checkAd(v)
+	end
+
+	adblockConn = workspace.DescendantAdded:Connect(function(v)
+		task.defer(checkAd, v)
+	end)
 end)
 
 addcmd("unremoveads", {"unadblock"}, function(args, speaker)
-	adblock = false
+	if adblockConn then
+		adblockConn:Disconnect()
+		adblockConn = nil
+	end
 end)
 
 addcmd("scare", {"spook"}, function(args, speaker)
