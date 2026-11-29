@@ -8239,6 +8239,11 @@ addcmd("unantilag", {"unboostfps", "unlowgraphics", "highgraphics"}, function(ar
 	end
 end)
 
+normal_fps = nil
+if getfpscap and type(getfpscap) == "function" then
+	normal_fps = getfpscap()
+end
+
 addcmd("setfpscap", {"fpscap", "maxfps"}, function(args, speaker)
 	execCmd("removefpscap")
 
@@ -8263,8 +8268,8 @@ end)
 
 addcmd("removefpscap", {"unfpscap"}, function(args, speaker)
 	if fpscaploop then fpscaploop:Disconnect() fpscaploop = nil end
-	if setfpscap and type(setfpscap) == "function" then 
-		setfpscap(1000) -- this command only exists because of fpscaploop
+	if setfpscap and type(setfpscap) == "function" then
+		setfpscap(normal_fps or 1000)
 	end
 end)
 
