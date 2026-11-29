@@ -12439,51 +12439,61 @@ addcmd("toggleflyfling", {}, function(args, speaker)
 	execCmd(flinging and "unflyfling" or "flyfling")
 end)
 
-walkflinging = false
+walkflinging = nil
 addcmd("walkfling", {}, function(args, speaker)
 	execCmd("unwalkfling")
-	local humanoid = speaker.Character:FindFirstChildWhichIsA("Humanoid")
+	local humanoid = speaker.Character and speaker.Character:FindFirstChildWhichIsA("Humanoid")
 	if humanoid then
-		humanoid.Died:Connect(function()
+		wfhumdied = humanoid.Died:Connect(function()
 			execCmd("unwalkfling")
 		end)
 	end
 
 	execCmd("noclip nonotify")
-	walkflinging = true
-	repeat RunService.Heartbeat:Wait()
-		local character = speaker.Character
-		local root = getRoot(character)
+
+	walkflinging = task.spawn(function()
 		local vel, movel = nil, 0.1
-
-		while not (character and character.Parent and root and root.Parent) do
+		while true do
 			RunService.Heartbeat:Wait()
-			character = speaker.Character
-			root = getRoot(character)
-		end
+			local character = speaker.Character
+			local root = getRoot(character)
 
-		vel = root.Velocity
-		root.Velocity = vel * 10000 + Vector3.new(0, 10000, 0)
+			while not (character and character.Parent and root and root.Parent) do
+				RunService.Heartbeat:Wait()
+				character = speaker.Character
+				root = getRoot(character)
+			end
 
-		RunService.RenderStepped:Wait()
-		if character and character.Parent and root and root.Parent then
-			root.Velocity = vel
-		end
+			vel = root.Velocity
+			root.Velocity = vel * 10000 + Vector3.new(0, 10000, 0)
 
-		RunService.Stepped:Wait()
-		if character and character.Parent and root and root.Parent then
-			root.Velocity = vel + Vector3.new(0, movel, 0)
-			movel = movel * -1
+			RunService.RenderStepped:Wait()
+			if character and character.Parent and root and root.Parent then
+				root.Velocity = vel
+			end
+
+			RunService.Stepped:Wait()
+			if character and character.Parent and root and root.Parent then
+				root.Velocity = vel + Vector3.new(0, movel, 0)
+				movel = movel * -1
+			end
 		end
-	until walkflinging == false
+	end)
 end)
 
 addcmd("unwalkfling", {"nowalkfling"}, function(args, speaker)
-	walkflinging = false
+	if wfhumdied then
+		wfhumdied:Disconnect()
+		wfhumdied = nil
+	end
+	if walkflinging then
+		task.cancel(walkflinging)
+		walkflinging = nil
+	end
 	execCmd("unnoclip nonotify")
 end)
 
-addcmd("togglewalkfling", {}, function(args, speaker)
+addcmd("togglewalkfling", {"twalkfling"}, function(args, speaker)
 	execCmd(walkflinging and "unwalkfling" or "walkfling")
 end)
 
