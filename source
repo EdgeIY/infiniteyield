@@ -4640,7 +4640,7 @@ CMDs[#CMDs + 1] = {NAME = 'chatlogswebhook / logswebhook [url]', DESC = 'Set a D
 CMDs[#CMDs + 1] = {NAME = 'chat / say [text]', DESC = 'Makes you chat a string (possible mute bypass)'}
 CMDs[#CMDs + 1] = {NAME = 'parrot', DESC = 'Copy and chat what anyone says'}
 CMDs[#CMDs + 1] = {NAME = 'unparrot', DESC = 'Undoes parrot'}
-CMDs[#CMDs + 1] = {NAME = 'vsay [text]', DESC = 'Say anything uncensored (CLIENT)'}
+CMDs[#CMDs + 1] = {NAME = 'vsay [text] (CLIENT)', DESC = 'Say anything uncensored'}
 CMDs[#CMDs + 1] = {NAME = 'spam [text]', DESC = 'Makes you spam the chat'}
 CMDs[#CMDs + 1] = {NAME = 'unspam / nospam', DESC = 'Turns off spam'}
 CMDs[#CMDs + 1] = {NAME = 'whisper / pm [player] [text]', DESC = 'Makes you whisper a string to someone (possible mute bypass)'}
@@ -10244,7 +10244,6 @@ end)
 
 sitWalkBackups = {}
 addcmd("sitwalk", {}, function(args, speaker)
-	if not speaker.Character then return end
 	local hum = speaker.Character:FindFirstChild("Humanoid")
 	if not hum then return end
 	local anims = speaker.Character:FindFirstChild("Animate")
@@ -10282,7 +10281,6 @@ addcmd("sitwalk", {}, function(args, speaker)
 end)
 
 addcmd("unsitwalk", {}, function(args, speaker)
-	if not speaker.Character then return end
 	local hum = speaker.Character:FindFirstChild("Humanoid")
 	local anims = speaker.Character:FindFirstChild("Animate")
 	if not hum or not anims then return end
@@ -10420,7 +10418,6 @@ end)
 addcmd('bunnyhop',{'bhop'},function(args, speaker)
 	execCmd("unbhop")
 
-	if not speaker.Character then return end
 	local humanoid = speaker.Character:FindFirstChildOfClass("Humanoid")
 	if not humanoid then return end
 
@@ -11778,12 +11775,9 @@ addcmd('light', {}, function(args, speaker)
 end)
 
 addcmd('unlight', {'nolight'}, function(args, speaker)
-	if not speaker.Character then return end
-	local gothruall = parseBoolean(args[1]) == true
-
 	for _, v in pairs(speaker.Character:GetDescendants()) do
 		if v:IsA("PointLight") then
-			if v.Name ~= "AdminLight" and not gothruall then continue end
+			if v.Name ~= "AdminLight" and not parseBoolean(args[1]) then continue end
 			v:Destroy()
 		end
 	end
@@ -12715,7 +12709,6 @@ addcmd("handlekill", {"hkill"}, function(args, speaker)
 	if not firetouchinterest then
 		return notify("Incompatible Exploit", "Your exploit does not support this command (missing firetouchinterest)")
 	end
-	if not speaker.Character then return end
 	local tool = speaker.Character:FindFirstChildWhichIsA("Tool")
 	local handle = tool and tool:FindFirstChild("Handle")
 	if not handle then
@@ -13629,7 +13622,6 @@ addcmd('tpunanchored',{'tpua'},function(args, speaker)
 
 	if not tpuaplrd or not tpuaplr.Character then return end
 	if not tpuaplr.Character:FindFirstChild('Head') then return end
-	if not speaker.Character then return end
 	local Forces = {}
 	
 	for _, part in pairs(workspace:GetDescendants()) do
