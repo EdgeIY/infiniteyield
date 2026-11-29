@@ -9648,22 +9648,33 @@ addcmd("unanchor", {}, function(args, speaker)
     getRoot(speaker.Character).Anchored = false
 end)
 
-oofing = false
+oofThread = nil
 addcmd('loopoof', {'loopsounds'}, function(args, speaker)
-	oofing = true
-	repeat wait(0.1)
-		for i, v in pairs(Players:GetPlayers()) do
-			if v.Character ~= nil and v.Character:FindFirstChild('Head') then
-				for _,x in pairs(v.Character.Head:GetChildren()) do
-					if x:IsA('Sound') then x.Playing = true end
+	execCmd("unloopoof")
+
+	oofThread = task.spawn(function()
+		while true do
+			for _, v in ipairs(Players:GetPlayers()) do
+				local char = v.Character
+				local head = char and char:FindFirstChild('Head')
+				if head then
+					for _, x in ipairs(head:GetChildren()) do
+						if x:IsA('Sound') then
+							x.Playing = true
+						end
+					end
 				end
 			end
+			task.wait(0.1)
 		end
-	until oofing == false
+	end)
 end)
 
 addcmd('unloopoof', {'unloopsounds'}, function(args, speaker)
-	oofing = false
+	if oofThread then
+		task.cancel(oofThread)
+		oofThread = nil
+	end
 end)
 
 local notifiedRespectFiltering = false
