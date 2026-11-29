@@ -12320,6 +12320,23 @@ addcmd('usetools', {}, function(args, speaker)
 	end
 end)
 
+function setLogTab(activeBtn, inactiveBtn, activeFrame, inactiveFrame)
+	activeFrame.Visible = true
+	inactiveFrame.Visible = false
+
+	local idx3 = table.find(shade3, activeBtn)
+	if idx3 then table.remove(shade3, idx3) end
+
+	local idx2 = table.find(shade2, inactiveBtn)
+	if idx2 then table.remove(shade2, idx2) end
+
+	if not table.find(shade2, activeBtn) then table.insert(shade2, activeBtn) end
+	if not table.find(shade3, inactiveBtn) then table.insert(shade3, inactiveBtn) end
+
+	activeBtn.BackgroundColor3 = currentShade2
+	inactiveBtn.BackgroundColor3 = currentShade3
+end
+
 addcmd("logs", {}, function(args, speaker)
 	logsEnabled = true
 	jLogsEnabled = true
@@ -12330,29 +12347,15 @@ end)
 
 addcmd("chatlogs", {"clogs"}, function(args, speaker)
 	logsEnabled = true
-	join.Visible = false
-	chat.Visible = true
-	table.remove(shade3, table.find(shade3, selectChat))
-	table.remove(shade2, table.find(shade2, selectJoin))
-	table.insert(shade2, selectChat)
-	table.insert(shade3, selectJoin)
-	selectJoin.BackgroundColor3 = currentShade3
-	selectChat.BackgroundColor3 = currentShade2
 	Toggle.Text = "Enabled"
+	setLogTab(selectChat, selectJoin, chat, join)
 	logs:TweenPosition(UDim2.new(0, 0, 1, -265), "InOut", "Quart", 0.3, true, nil)
 end)
 
 addcmd("joinlogs", {"jlogs"}, function(args, speaker)
 	jLogsEnabled = true
-	chat.Visible = false
-	join.Visible = true	
-	table.remove(shade3, table.find(shade3, selectJoin))
-	table.remove(shade2, table.find(shade2, selectChat))
-	table.insert(shade2, selectJoin)
-	table.insert(shade3, selectChat)
-	selectChat.BackgroundColor3 = currentShade3
-	selectJoin.BackgroundColor3 = currentShade2
 	Toggle_2.Text = "Enabled"
+	setLogTab(selectJoin, selectChat, join, chat)
 	logs:TweenPosition(UDim2.new(0, 0, 1, -265), "InOut", "Quart", 0.3, true, nil)
 end)
 
