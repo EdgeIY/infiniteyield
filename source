@@ -4902,7 +4902,7 @@ CMDs[#CMDs + 1] = {NAME = 'stopanimations / stopanims', DESC = 'Stops running an
 CMDs[#CMDs + 1] = {NAME = 'refreshanimations / refreshanims', DESC = 'Refreshes animations'}
 CMDs[#CMDs + 1] = {NAME = 'allowcustomanim / allowcustomanimations', DESC = 'Lets you use custom animation packs instead'}
 CMDs[#CMDs + 1] = {NAME = 'unallowcustomanim / unallowcustomanimations', DESC = 'Doesnt let you use custom animation packs instead'}
-CMDs[#CMDs + 1] = {NAME = 'char / morph [UserId/Username] (CLIENT)', DESC = 'Changes your appearance to another player'}
+CMDs[#CMDs + 1] = {NAME = 'char / morph [UserId/Username] (CLIENT)', DESC = 'Changes your appearance to another player (NOT PERFECT)'}
 CMDs[#CMDs + 1] = {NAME = 'unchar / unmorph', DESC = 'Unmorphs you'}
 CMDs[#CMDs + 1] = {NAME = '', DESC = ''}
 CMDs[#CMDs + 1] = {NAME = 'autoclick [click delay] [release delay]', DESC = 'Automatically clicks your mouse with a set delay'}
@@ -11049,25 +11049,6 @@ function applyDescription(desc, speaker)
 		for _, item in ipairs(srcHead:GetChildren()) do
 			if item:IsA("Decal") or item:IsA("SpecialMesh") then
 				item:Clone().Parent = dstHead
-			end
-		end
-	end
-
-	local srcHum = rig:FindFirstChildOfClass("Humanoid")
-	if srcHum and hum.RigType == Enum.HumanoidRigType.R15 then
-		local scaleNames = {
-			"BodyDepthScale",
-			"BodyHeightScale",
-			"BodyProportionScale",
-			"BodyTypeScale",
-			"BodyWidthScale",
-			"HeadScale",
-		}
-		for _, scaleName in ipairs(scaleNames) do
-			local srcVal = srcHum:FindFirstChild(scaleName)
-			local dstVal = hum:FindFirstChild(scaleName)
-			if srcVal and dstVal and srcVal:IsA("NumberValue") and dstVal:IsA("NumberValue") then
-				dstVal.Value = srcVal.Value
 			end
 		end
 	end
