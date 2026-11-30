@@ -10956,11 +10956,15 @@ end)
 
 savedDescription = nil
 morphParts = {
-	"Head", "UpperTorso", "LowerTorso",
+	"Head",
+	"UpperTorso", "LowerTorso",
 	"LeftUpperArm", "LeftLowerArm", "LeftHand",
 	"RightUpperArm", "RightLowerArm", "RightHand",
 	"LeftUpperLeg", "LeftLowerLeg", "LeftFoot",
 	"RightUpperLeg", "RightLowerLeg", "RightFoot",
+	"Torso",
+	"Left Arm", "Right Arm",
+	"Left Leg", "Right Leg",
 }
 
 function attachAccessory(sourceAccessory, char, hum)
@@ -11035,8 +11039,22 @@ function applyDescription(desc, speaker)
 		end
 	end
 
+	local srcHead, dstHead = rig:FindFirstChild("Head"), char:FindFirstChild("Head")
+	if srcHead and dstHead then
+		for _, item in ipairs(dstHead:GetChildren()) do
+			if item:IsA("Decal") or item:IsA("SpecialMesh") then
+				item:Destroy()
+			end
+		end
+		for _, item in ipairs(srcHead:GetChildren()) do
+			if item:IsA("Decal") or item:IsA("SpecialMesh") then
+				item:Clone().Parent = dstHead
+			end
+		end
+	end
+
 	for _, child in char:GetChildren() do
-		if child:IsA("Accessory") or child:IsA("Clothing") or child:IsA("ShirtGraphic") or child:IsA("BodyColors") then
+		if child:IsA("Accessory") or child:IsA("Clothing") or child:IsA("ShirtGraphic") or child:IsA("BodyColors") or child:IsA("CharacterMesh") then
 			child:Destroy()
 		end
 	end
@@ -11044,7 +11062,7 @@ function applyDescription(desc, speaker)
 	for _, child in rig:GetChildren() do
 		if child:IsA("Accessory") then
 			attachAccessory(child, char, hum)
-		elseif child:IsA("Clothing") or child:IsA("ShirtGraphic") or child:IsA("BodyColors") then
+		elseif child:IsA("Clothing") or child:IsA("ShirtGraphic") or child:IsA("BodyColors") or child:IsA("CharacterMesh") then
 			child:Clone().Parent = char
 		end
 	end
