@@ -11053,6 +11053,25 @@ function applyDescription(desc, speaker)
 		end
 	end
 
+	local srcHum = rig:FindFirstChildOfClass("Humanoid")
+	if srcHum and hum.RigType == Enum.HumanoidRigType.R15 then
+		local scaleNames = {
+			"BodyDepthScale",
+			"BodyHeightScale",
+			"BodyProportionScale",
+			"BodyTypeScale",
+			"BodyWidthScale",
+			"HeadScale",
+		}
+		for _, scaleName in ipairs(scaleNames) do
+			local srcVal = srcHum:FindFirstChild(scaleName)
+			local dstVal = hum:FindFirstChild(scaleName)
+			if srcVal and dstVal and srcVal:IsA("NumberValue") and dstVal:IsA("NumberValue") then
+				dstVal.Value = srcVal.Value
+			end
+		end
+	end
+
 	for _, child in char:GetChildren() do
 		if child:IsA("Accessory") or child:IsA("Clothing") or child:IsA("ShirtGraphic") or child:IsA("BodyColors") or child:IsA("CharacterMesh") then
 			child:Destroy()
