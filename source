@@ -11964,10 +11964,12 @@ end)
 
 addcmd("clickfor", {}, function(args, speaker)
 	clickFor = true
+	return "Enabled"
 end)
 
 addcmd("unclickfor", {}, function(args, speaker)
 	clickFor = false
+	return "Disabled"
 end)
 
 addcmd("clicktype", {}, function(args, speaker)
