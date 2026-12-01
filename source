@@ -10602,9 +10602,15 @@ addcmd("animation", {"anim"}, function(args, speaker)
 end)
 
 addcmd("emote", {"em"}, function(args, speaker)
+	if not isNumber(args[1]) then return end
+	local id = tonumber(args[1])
 	local humanoid = speaker.Character and speaker.Character:FindFirstChildWhichIsA("Humanoid")
-	local anim = humanoid:PlayEmoteAndGetAnimTrackById(args[1])
-	if args[2] then anim:AdjustSpeed(tostring(args[2])) end
+	if not humanoid then return end
+
+	local success, anim = humanoid:PlayEmoteAndGetAnimTrackById(id)
+	if success and anim and args[2] and isNumber(args[2]) then
+		anim:AdjustSpeed(tonumber(args[2]))
+	end
 end)
 
 addcmd('noanim',{},function(args, speaker)
