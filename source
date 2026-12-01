@@ -6,6 +6,8 @@ end
 pcall(function() getgenv().IY_LOADED = true end)
 if not game:IsLoaded() then game.Loaded:Wait() end
 
+currentVersion = "6.5"
+
 function missing(t, f, fallback)
 	if type(f) == t then return f end
 	return fallback
@@ -135,7 +137,7 @@ local function getcustomasset(asset)
 end
 
 if makefolder and isfolder and writefile and isfile then
-	pcall(function() -- good executor trust
+	pcall(function() -- current executors have a bad filesystem don't blame me
 		local assets = "https://raw.githubusercontent.com/infyiff/backup/refs/heads/main/"
 		for _, folder in {"infiniteyield", "infiniteyield/assets"} do
 			if not isfolder(folder) then
@@ -147,12 +149,10 @@ if makefolder and isfolder and writefile and isfile then
 				writefile(path, game:HttpGet((path:gsub("infiniteyield/", assets))))
 			end
 		end
-		-- honestly just blame your phone if the assets appear in your gallery
+		-- certain phones still have the assets appear in your gallery regardless of a .nomedia file
 		if IsOnMobile then writefile("infiniteyield/assets/.nomedia", "") end
 	end)
 end
-
-currentVersion = "6.4.2"
 
 ScaledHolder = Instance.new("Frame")
 Scale = Instance.new("UIScale")
@@ -2131,6 +2131,27 @@ function chatMessage(str)
 		TextChatService.TextChannels.RBXGeneral:SendAsync(str)
 	else
 		ReplicatedStorage.DefaultChatSystemChatEvents.SayMessageRequest:FireServer(str, "All")
+	end
+end
+
+function tryLoading(ls)
+	local success, err = pcall(function()
+    	loadstring(game:HttpGet(ls))()
+	end)
+
+	if not success then 
+   		notify("Load Failed", "Error: " .. tostring(err)) 
+	end
+end
+
+-- unused
+function tryLoadingAsync(ls)
+	local success, err = pcall(function()
+    	loadstring(game:HttpGetAsync(ls))()
+	end)
+
+	if not success then 
+   		notify("Load Failed", "Error: " .. tostring(err)) 
 	end
 end
 
@@ -4486,6 +4507,7 @@ CMDs[#CMDs + 1] = {NAME = 'moondex / mdex', DESC = 'Opens Dex by Moon'}
 CMDs[#CMDs + 1] = {NAME = 'remotespy / rspy', DESC = 'Opens Cobalt to intercept incoming and outgoing network traffic'}
 CMDs[#CMDs + 1] = {NAME = 'simplespy / sspy', DESC = 'Opens Simple Spy V3 to intercept remote calls from the client to the server'}
 CMDs[#CMDs + 1] = {NAME = 'audiologger / alogger', DESC = 'Opens Edges audio logger'}
+CMDs[#CMDs + 1] = {NAME = 'animationlogger / animlogger', DESC = 'Opens luarsky animation logger'}
 CMDs[#CMDs + 1] = {NAME = 'serverinfo / info', DESC = 'Gives you info about the server'}
 CMDs[#CMDs + 1] = {NAME = 'jobid', DESC = 'Copies the games JobId to your clipboard'}
 CMDs[#CMDs + 1] = {NAME = 'notifyjobid', DESC = 'Notifies you the games JobId'}
@@ -4624,7 +4646,7 @@ CMDs[#CMDs + 1] = {NAME = 'chatlogswebhook / logswebhook [url]', DESC = 'Set a D
 CMDs[#CMDs + 1] = {NAME = 'chat / say [text]', DESC = 'Makes you chat a string (possible mute bypass)'}
 CMDs[#CMDs + 1] = {NAME = 'parrot', DESC = 'Copy and chat what anyone says'}
 CMDs[#CMDs + 1] = {NAME = 'unparrot', DESC = 'Undoes parrot'}
-CMDs[#CMDs + 1] = {NAME = 'vsay [text]', DESC = 'Say anything uncensored (CLIENT)'}
+CMDs[#CMDs + 1] = {NAME = 'vsay [text] (CLIENT)', DESC = 'Say anything uncensored'}
 CMDs[#CMDs + 1] = {NAME = 'spam [text]', DESC = 'Makes you spam the chat'}
 CMDs[#CMDs + 1] = {NAME = 'unspam / nospam', DESC = 'Turns off spam'}
 CMDs[#CMDs + 1] = {NAME = 'whisper / pm [player] [text]', DESC = 'Makes you whisper a string to someone (possible mute bypass)'}
@@ -4645,11 +4667,11 @@ CMDs[#CMDs + 1] = {NAME = 'unmutevc [player]', DESC = 'Unmutes the voice chat of
 CMDs[#CMDs + 1] = {NAME = 'phonebook / call', DESC = 'Prompts the Roblox phonebook UI to let you call your friends. Needs voice chat enabled'}
 CMDs[#CMDs + 1] = {NAME = '', DESC = ''}
 CMDs[#CMDs + 1] = {NAME = 'esp', DESC = 'View all players and their status'}
-CMDs[#CMDs + 1] = {NAME = 'espteam', DESC = 'ESP but teammates are green and bad guys are red'}
+CMDs[#CMDs + 1] = {NAME = 'espteam', DESC = 'ESP but teammates are green and enemies are red'}
 CMDs[#CMDs + 1] = {NAME = 'noesp / unesp / unespteam', DESC = 'Removes ESP'}
 CMDs[#CMDs + 1] = {NAME = 'esptransparency [number]', DESC = 'Changes the transparency of ESP related commands'}
 CMDs[#CMDs + 1] = {NAME = 'partesp [part name]', DESC = 'Highlights a part'}
-CMDs[#CMDs + 1] = {NAME = 'unpartesp / nopartesp [part name]', DESC = 'removes partesp'}
+CMDs[#CMDs + 1] = {NAME = 'unpartesp / nopartesp [part name]', DESC = 'Removes partesp'}
 CMDs[#CMDs + 1] = {NAME = 'chams', DESC = 'ESP but without text in the way'}
 CMDs[#CMDs + 1] = {NAME = 'nochams / unchams', DESC = 'Removes chams'}
 CMDs[#CMDs + 1] = {NAME = 'locate [player]', DESC = 'View a single player and their status'}
@@ -4669,7 +4691,7 @@ CMDs[#CMDs + 1] = {NAME = 'freecamwaypoint / fcwp [name]', DESC = 'Moves / opens
 CMDs[#CMDs + 1] = {NAME = 'freecamgoto / fcgoto / fctp [player]', DESC = 'Moves / opens freecam to a player'}
 CMDs[#CMDs + 1] = {NAME = 'unfreecam / unfc', DESC = 'Disables freecam'}
 CMDs[#CMDs + 1] = {NAME = 'freecamspeed / fcspeed [num]', DESC = 'Adjusts freecam speed (default is 1)'}
-CMDs[#CMDs + 1] = {NAME = 'notifyfreecamposition / notifyfcpos', DESC = 'Noitifies you your freecam coordinates'}
+CMDs[#CMDs + 1] = {NAME = 'notifyfreecamposition / notifyfcpos', DESC = 'Notifies you your freecam coordinates'}
 CMDs[#CMDs + 1] = {NAME = 'copyfreecamposition / copyfcpos', DESC = 'Copies your freecam coordinates to your clipboard'}
 CMDs[#CMDs + 1] = {NAME = 'gotocamera / gotocam', DESC = 'Teleports you to the location of your camera'}
 CMDs[#CMDs + 1] = {NAME = 'tweengotocam / tgotocam', DESC = 'Tweens you to the location of your camera'}
@@ -4851,6 +4873,8 @@ CMDs[#CMDs + 1] = {NAME = 'unloopnobgui / unloopnoname', DESC = 'Disables loopno
 CMDs[#CMDs + 1] = {NAME = 'noarms', DESC = 'Removes your arms'}
 CMDs[#CMDs + 1] = {NAME = 'nolegs', DESC = 'Removes your legs'}
 CMDs[#CMDs + 1] = {NAME = 'nolimbs', DESC = 'Removes your limbs'}
+CMDs[#CMDs + 1] = {NAME = 'nohead / headless (CLIENT)', DESC = 'Hides your head'}
+CMDs[#CMDs + 1] = {NAME = 'rehead / unheadless (CLIENT)', DESC = 'Shows your head'}
 CMDs[#CMDs + 1] = {NAME = 'naked (CLIENT)', DESC = 'Removes your clothing'}
 CMDs[#CMDs + 1] = {NAME = 'noface / removeface', DESC = 'Removes your face'}
 CMDs[#CMDs + 1] = {NAME = 'blockhead', DESC = 'Turns your head into a block'}
@@ -4880,6 +4904,8 @@ CMDs[#CMDs + 1] = {NAME = 'replaceroot', DESC = 'Replaces your characters Humano
 CMDs[#CMDs + 1] = {NAME = 'clearcharappearance / clearchar / clrchar', DESC = 'Removes all accessory, shirt, pants, charactermesh, and bodycolors'}
 CMDs[#CMDs + 1] = {NAME = 'tpwalk / teleportwalk [num]', DESC = 'Teleports you to your move direction'}
 CMDs[#CMDs + 1] = {NAME = 'untpwalk / unteleportwalk', DESC = 'Undoes tpwalk / teleportwalk'}
+CMDs[#CMDs + 1] = {NAME = 'infpathtools', DESC = 'Makes your tools go in a infinity path'}
+CMDs[#CMDs + 1] = {NAME = 'uninfpathtools', DESC = 'Stops infpathtools command'}
 CMDs[#CMDs + 1] = {NAME = 'trip [num] [volatile]', DESC = 'Makes your character fall over (higher num = more velocity/force)'}
 CMDs[#CMDs + 1] = {NAME = 'wallwalk / walkonwalls', DESC = 'Walk on walls'}
 CMDs[#CMDs + 1] = {NAME = 'promptr6', DESC = 'Prompts the game to switch your rig type to R6'}
@@ -7585,29 +7611,51 @@ addcmd('toggleswim',{},function(args, speaker)
 	end
 end)
 
+function find_duplicate_wps(wpname_lc)
+	for i = #WayPoints, 1, -1 do
+		if tostring(WayPoints[i].NAME):lower() == wpname_lc then
+			table.remove(WayPoints, i)
+		end
+	end
+	if AllWaypoints ~= nil then
+		for i = #AllWaypoints, 1, -1 do
+			if tostring(AllWaypoints[i].NAME):lower() == wpname_lc and AllWaypoints[i].GAME == PlaceId then
+				table.remove(AllWaypoints, i)
+			end
+		end
+	end
+end
+
 addcmd('setwaypoint',{'swp','setwp','spos','saveposition','savepos'},function(args, speaker)
 	local WPName = tostring(getstring(1, args)) or ""
-	if getRoot(speaker.Character) then
-		notify('Modified Waypoints',"Created waypoint: "..getstring(1, args))
-		local torso = getRoot(speaker.Character)
-		WayPoints[#WayPoints + 1] = {NAME = WPName, COORD = {math.floor(torso.Position.X), math.floor(torso.Position.Y), math.floor(torso.Position.Z)}, GAME = PlaceId}
-		if AllWaypoints ~= nil then
-			AllWaypoints[#AllWaypoints + 1] = {NAME = WPName, COORD = {math.floor(torso.Position.X), math.floor(torso.Position.Y), math.floor(torso.Position.Z)}, GAME = PlaceId}
-		end
-	end	
+	local wpname_lc = WPName:lower()
+	local torso = getRoot(speaker.Character)
+	if not torso then return end
+
+	find_duplicate_wps(wpname_lc)
+
+	notify('Modified Waypoints',"Created waypoint: "..WPName)
+	local coords = {math.floor(torso.Position.X), math.floor(torso.Position.Y), math.floor(torso.Position.Z)}
+	WayPoints[#WayPoints + 1] = {NAME = WPName, COORD = coords, GAME = PlaceId}
+	if AllWaypoints ~= nil then
+		AllWaypoints[#AllWaypoints + 1] = {NAME = WPName, COORD = coords, GAME = PlaceId}
+	end
 	refreshwaypoints()
 	updatesaves()
 end)
 
 addcmd('waypointpos',{'wpp','setwaypointposition','setpos','setwaypointpos'},function(args, speaker)
-	local WPName = tostring(getstring(1, args))
+	local WPName = tostring(getstring(1, args)) or ""
+	local wpname_lc = WPName:lower()
 
 	local x, y, z = tonumber(args[2]), tonumber(args[3]), tonumber(args[4])
 	if not x or not y or not z then
 		return notify("Unable to Create Waypoint", "You must give a position in the format X Y Z.")
 	end
 
-	notify('Modified Waypoints',"Created waypoint: "..getstring(1, args))
+	find_duplicate_wps(wpname_lc)
+
+	notify('Modified Waypoints',"Created waypoint: "..WPName)
 	WayPoints[#WayPoints + 1] = {NAME = WPName, COORD = {x, y, z}, GAME = PlaceId}
 	if AllWaypoints ~= nil then
 		AllWaypoints[#AllWaypoints + 1] = {NAME = WPName, COORD = {x, y, z}, GAME = PlaceId}
@@ -7680,12 +7728,15 @@ local waypointwalkto = false
 WPactiveTween = nil
 
 function stopwpping(wphuman, wproot)
+	local wasWalking = waypointwalkto
 	waypointwalkto = false
 	if WPactiveTween then
 		WPactiveTween:Cancel()
 		WPactiveTween = nil
 	end
-	if wphuman then wphuman.WalkToPoint = wproot.Position end
+	if wphuman and wasWalking then
+		wphuman.WalkToPoint = wproot.Position
+	end
 end
 
 function waypointmover(WPName: string, mode: string, speaker: Player)
@@ -7766,6 +7817,7 @@ function waypointmover(WPName: string, mode: string, speaker: Player)
 					wphuman.Sit = false
 					task.wait(.1)
 				end
+				waypointwalkto = true
 				wphuman.WalkToPoint = TrueCoords
 			elseif mode == "pathfind" then
 				runPathfind(TrueCoords, nil)
@@ -7789,6 +7841,7 @@ function waypointmover(WPName: string, mode: string, speaker: Player)
 					wphuman.Sit = false
 					task.wait(.1)
 				end
+				waypointwalkto = true
 				wphuman.WalkToPoint = pwppos.Position
 			elseif mode == "pathfind" then
 				runPathfind(pwppos.Position, pwppos)
@@ -7826,7 +7879,7 @@ addcmd('walktowaypoint',{'wtwp'},function(args, speaker)
 	if not pwork then return notify("Waypoint Error", "Failed to move to waypoint.") end	
 end)
 
-addcmd('pathfindwalktowaypoint',{'pathfindwalktowp'},function(args, speaker)
+addcmd('pathfindwalktowaypoint',{'pathfindwalktowp', 'pfwtwp'},function(args, speaker)
 	local WPName = tostring(getstring(1, args))
 	local pwork = waypointmover(WPName, "pathfind", speaker)
 	if not pwork then return notify("Waypoint Error", "Failed to move to waypoint.") end	
@@ -8841,13 +8894,13 @@ addcmd('lookat',{},function(args, speaker)
 	end
 	speaker.CameraMaxZoomDistance = 0.5
 	speaker.CameraMinZoomDistance = 0.5
-	wait()
+	task.wait()
 	local players = getPlayer(args[1], speaker)
 	for i,v in pairs(players) do
 		local target = Players[v].Character
 		if target and target:FindFirstChild('Head') then
-			workspace.CurrentCamera.CFrame = CFrame.new(workspace.CurrentCamera.CFrame.p, target.Head.CFrame.p)
-			wait(0.1)
+			workspace.CurrentCamera.CFrame = CFrame.lookAt(workspace.CurrentCamera.CFrame.Position, target.Head.Position)
+			task.wait(0.1)
 		end
 	end
 	speaker.CameraMaxZoomDistance = preMaxZoom
@@ -9023,7 +9076,7 @@ addcmd("btools", {}, function(args, speaker)
 end)
 
 addcmd("f3x", {"fex"}, function(args, speaker)
-	loadstring(game:HttpGet("https://raw.githubusercontent.com/infyiff/backup/refs/heads/main/f3x.lua"))()
+	tryLoading("https://raw.githubusercontent.com/infyiff/backup/refs/heads/main/f3x.lua")
 end)
 
 addcmd("partpath", {"partname"}, function(args, speaker)
@@ -9091,7 +9144,7 @@ addcmd("promptr15", {}, function(args, speaker)
 end)
 
 addcmd("wallwalk", {"walkonwalls"}, function(args, speaker)
-	loadstring(game:HttpGet("https://raw.githubusercontent.com/infyiff/backup/main/wallwalker.lua"))()
+	tryLoading("https://raw.githubusercontent.com/infyiff/backup/main/wallwalker.lua")
 end)
 
 addcmd('age',{},function(args, speaker)
@@ -10177,6 +10230,22 @@ addcmd('nolegs',{'rlegs'},function(args, speaker)
 	end
 end)
 
+function makeheadless(speaker, pis)
+    local char = speaker.Character
+    local head = char and char:FindFirstChild("Head")
+    head.Transparency = (pis and 1) or 0
+    local face = head:FindFirstChildOfClass("Decal")
+    face.Transparency = (pis and 1) or 0
+end
+
+addcmd("nohead", {"headless"}, function(args, speaker)
+    makeheadless(speaker, true)
+end)
+
+addcmd("rehead", {"unheadless"}, function(args, speaker)
+    makeheadless(speaker, false)
+end)
+
 addcmd("sit", {}, function(args, speaker)
 	local hum = speaker.Character and speaker.Character:FindFirstChildOfClass('Humanoid')
 	hum.Sit = true
@@ -10583,15 +10652,17 @@ addcmd('animspeed', {}, function(args, speaker)
 end)
 
 addcmd('copyanimation',{'copyanim','copyemote'},function(args, speaker)
-	local players = getPlayer(args[1], speaker)
-	for _,v in ipairs(players)do
-		local char = Players[v].Character
-		for _, v1 in pairs(speaker.Character:FindFirstChildOfClass('Humanoid'):GetPlayingAnimationTracks()) do
+	local Humanoid = speaker.Character and speaker.Character:FindFirstChildWhichIsA('Humanoid')
+	local caiplrc = getPlayer(args[1], speaker)[1]
+	local caiplr = caiplrc and Players:FindFirstChild(caiplrc)
+	if caiplr then
+		local caiHumanoid = caiplr.Character and caiplr.Character:FindFirstChildWhichIsA('Humanoid')
+		for _, v1 in pairs(Humanoid:GetPlayingAnimationTracks()) do
 			v1:Stop()
 		end
-		for _, v1 in pairs(Players[v].Character:FindFirstChildOfClass('Humanoid'):GetPlayingAnimationTracks()) do
-			if not string.find(v1.Animation.AnimationId, "507768375") then
-				local ANIM = speaker.Character:FindFirstChildOfClass('Humanoid'):LoadAnimation(v1.Animation)
+		for _, v1 in pairs(caiHumanoid:GetPlayingAnimationTracks()) do
+			if not string.find(v1.Animation.AnimationId, "507768375") and not string.find(v1.Animation.AnimationId, "180435571") then
+				local ANIM = Humanoid:LoadAnimation(v1.Animation)
 				ANIM:Play(.1, 1, v1.Speed)
 				ANIM.TimePosition = v1.TimePosition
 				task.spawn(function()
@@ -10606,9 +10677,9 @@ end)
 
 addcmd("copyanimationid", {"copyanimid", "copyemoteid"}, function(args, speaker)
 	local copyAnimId = function(player)
-		local found = "Animations Copied"
-
-		for _, v in pairs(player.Character:FindFirstChildWhichIsA("Humanoid"):GetPlayingAnimationTracks()) do
+		local found = ""
+		local Humanoid = player.Character and player.Character:FindFirstChildWhichIsA("Humanoid")
+		for _, v in pairs(Humanoid:GetPlayingAnimationTracks()) do
 			local animationId = v.Animation.AnimationId
 			local assetId = animationId:find("rbxassetid://") and animationId:match("%d+")
 
@@ -10625,18 +10696,21 @@ addcmd("copyanimationid", {"copyanimid", "copyemoteid"}, function(args, speaker)
 			end
 		end
 
-		if found ~= "Animations Copied" then
+		if found ~= "" then
 			toClipboard(found)
 		else
 			notify("Animations", "No animations to copy")
 		end
 	end
 
+
+	local caiplr = speaker
 	if args[1] then
-		copyAnimId(Players[getPlayer(args[1], speaker)[1]])
-	else
-		copyAnimId(speaker)
+		local caiplrc = getPlayer(args[1], speaker)[1]
+		caiplr = caiplrc and Players:FindFirstChild(caiplrc)
 	end
+
+	if caiplr then copyAnimId(caiplr) end
 end)
 
 addcmd('stopanimations', {'stopanims', 'stopanim'}, function(args, speaker)
@@ -10678,34 +10752,33 @@ addcmd('loopanimation', {'loopanim'},function(args, speaker)
 	end
 end)
 
+function tp_pos_checks(enlist, speaker)
+	if #enlist < 3 then return end
+	local tpX = tonumber((enlist[1]:gsub(",", ""))) or 0
+	local tpY = tonumber((enlist[2]:gsub(",", ""))) or 0
+	local tpZ = tonumber((enlist[3]:gsub(",", ""))) or 0
+	local root = speaker.Character and getRoot(speaker.Character)
+	return tpX, tpY, tpZ, root
+end
+
 addcmd('tpposition',{'tppos'},function(args, speaker)
-	if #args < 3 then return end
-	local tpX,tpY,tpZ = tonumber((args[1]:gsub(",", ""))),tonumber((args[2]:gsub(",", ""))),tonumber((args[3]:gsub(",", "")))
-	local char = speaker.Character
-	if char and getRoot(char) then
-		getRoot(char).CFrame = CFrame.new(tpX,tpY,tpZ)
-	end
+	local tpX, tpY, tpZ, root = tp_pos_checks(args, speaker)
+	root.CFrame = CFrame.new(tpX,tpY,tpZ)
 end)
 
 addcmd('tweentpposition',{'ttppos'},function(args, speaker)
-	if #args < 3 then return end
-	local tpX,tpY,tpZ = tonumber((args[1]:gsub(",", ""))),tonumber((args[2]:gsub(",", ""))),tonumber((args[3]:gsub(",", "")))
-	local char = speaker.Character
-	if char and getRoot(char) then
-		TweenService:Create(getRoot(speaker.Character), TweenInfo.new(tweenSpeed, Enum.EasingStyle.Linear), {CFrame = CFrame.new(tpX,tpY,tpZ)}):Play()
-	end
+	local tpX, tpY, tpZ, root = tp_pos_checks(args, speaker)
+	TweenService:Create(root, TweenInfo.new(tweenSpeed, Enum.EasingStyle.Linear), {CFrame = CFrame.new(tpX,tpY,tpZ)}):Play()
 end)
 
 addcmd("offset", {}, function(args, speaker)
-    if #args < 3 then return end
-    speaker.Character:TranslateBy(Vector3.new(tonumber(args[1]) or 0, tonumber(args[2]) or 0, tonumber(args[3]) or 0))
+	local tpX, tpY, tpZ, root = tp_pos_checks(args, speaker)
+    speaker.Character:TranslateBy(Vector3.new(tpX, tpY, tpZ))
 end)
 
 addcmd("tweenoffset", {"toffset"}, function(args, speaker)
-    if #args < 3 then return end
-    local tpX, tpY, tpZ = tonumber(args[1]), tonumber(args[2]), tonumber(args[3])
-    local root = getRoot(speaker.Character)
-    local pos = root.Position + Vector3.new(tpX, tpY, tpZ)
+	local tpX, tpY, tpZ, root = tp_pos_checks(args, speaker)
+	local pos = root.Position + Vector3.new(tpX, tpY, tpZ)
     TweenService:Create(root, TweenInfo.new(tweenSpeed, Enum.EasingStyle.Linear), {CFrame = CFrame.new(pos)}):Play()
     breakVelocity()
 end)
@@ -11038,30 +11111,35 @@ end)
 
 addcmd("explorer", {"dex"}, function(args, speaker)
     notify("Loading", "Hold on a sec")
-    loadstring(game:HttpGet("https://github.com/AZYsGithub/DexPlusPlus/releases/latest/download/out.lua"))()
+    tryLoading("https://github.com/AZYsGithub/DexPlusPlus/releases/latest/download/out.lua")
 end)
 
 addcmd("moondex", {"mdex"}, function(args, speaker)
     notify("Loading", "Hold on a sec")
-    loadstring(game:HttpGet("https://raw.githubusercontent.com/infyiff/backup/main/dex.lua"))()
+    tryLoading("https://raw.githubusercontent.com/infyiff/backup/main/dex.lua")
 end)
 
 addcmd("remotespy", {"rspy", "cobalt", "cspy"}, function(args, speaker)
     notify("Loading", "Hold on a sec")
     -- Full credit to notpoiu, creator of Cobalt
-    loadstring(game:HttpGet("https://gitlab.com/upio/cobalt/-/releases/permalink/latest/downloads/Cobalt.luau"))()
+    tryLoading("https://gitlab.com/upio/cobalt/-/releases/permalink/latest/downloads/Cobalt.luau")
 end)
 
 addcmd("simplespy", {"sspy"}, function(args, speaker)
     notify("Loading", "Hold on a sec")
     -- Full credit to exx, creator of SimpleSpy
     -- also thanks to Amity for fixing
-    loadstring(game:HttpGet("https://raw.githubusercontent.com/infyiff/backup/main/SimpleSpyV3/main.lua"))()
+    tryLoading("https://raw.githubusercontent.com/infyiff/backup/main/SimpleSpyV3/main.lua")
 end)
 
 addcmd('audiologger',{'alogger'},function(args, speaker)
 	notify("Loading",'Hold on a sec')
-	loadstring(game:HttpGet(('https://raw.githubusercontent.com/infyiff/backup/main/audiologger.lua'),true))()
+	tryLoading('https://raw.githubusercontent.com/infyiff/backup/main/audiologger.lua')
+end)
+
+addcmd("animationlogger", {"animlogger"}, function(args, speaker)
+	notify("Loading", "Hold on a sec")
+	tryLoading("https://raw.githubusercontent.com/infyiff/backup/refs/heads/main/animationlogger.lua")
 end)
 
 local loopgoto = nil
@@ -11716,11 +11794,9 @@ addcmd('light', {}, function(args, speaker)
 end)
 
 addcmd('unlight', {'nolight'}, function(args, speaker)
-	local gothruall = parseBoolean(args[1]) == true
-
 	for _, v in pairs(speaker.Character:GetDescendants()) do
 		if v:IsA("PointLight") then
-			if v.Name ~= "AdminLight" and not gothruall then continue end
+			if v.Name ~= "AdminLight" and not parseBoolean(args[1]) then continue end
 			v:Destroy()
 		end
 	end
@@ -12213,35 +12289,40 @@ addcmd('restorelighting',{'rlighting'},function(args, speaker)
 end)
 
 addcmd('stun',{'platformstand'},function(args, speaker)
-	speaker.Character:FindFirstChildOfClass('Humanoid').PlatformStand = true
+	speaker.Character:FindFirstChildWhichIsA('Humanoid').PlatformStand = true
 end)
 
 addcmd('unstun',{'nostun','unplatformstand','noplatformstand'},function(args, speaker)
-	speaker.Character:FindFirstChildOfClass('Humanoid').PlatformStand = false
+	speaker.Character:FindFirstChildWhichIsA('Humanoid').PlatformStand = false
 end)
 
 addcmd('norotate',{'noautorotate'},function(args, speaker)
-	speaker.Character:FindFirstChildOfClass('Humanoid').AutoRotate  = false
+	speaker.Character:FindFirstChildWhichIsA('Humanoid').AutoRotate = false
 end)
 
 addcmd('unnorotate',{'autorotate'},function(args, speaker)
-	speaker.Character:FindFirstChildOfClass('Humanoid').AutoRotate  = true
+	speaker.Character:FindFirstChildWhichIsA('Humanoid').AutoRotate = true
 end)
 
-addcmd('enablestate',{},function(args, speaker)
-	local x = args[1]
-	if not tonumber(x) then
-		local x = Enum.HumanoidStateType[args[1]]
+function state_change(st, endis, speaker)
+	if not tonumber(st) then
+		st = Enum.HumanoidStateType[st]
 	end
-	speaker.Character:FindFirstChildOfClass("Humanoid"):SetStateEnabled(x, true)
+	if speaker.Character and speaker.Character:FindFirstChildWhichIsA("Humanoid") then
+		speaker.Character:FindFirstChildWhichIsA("Humanoid"):SetStateEnabled(st, endis)
+	end
+end
+
+addcmd('enablestate',{},function(args, speaker)
+	if args[1] then
+		state_change(args[1], true, speaker)
+	end
 end)
 
 addcmd('disablestate',{},function(args, speaker)
-	local x = args[1]
-	if not tonumber(x) then
-		local x = Enum.HumanoidStateType[args[1]]
+	if args[1] then
+		state_change(args[1], false, speaker)
 	end
-	speaker.Character:FindFirstChildOfClass("Humanoid"):SetStateEnabled(x, false)
 end)
 
 addcmd('drophats',{'drophat'},function(args, speaker)
@@ -12612,7 +12693,7 @@ addcmd("unclickfor", {}, function(args, speaker)
 end)
 
 addcmd("clicktype", {}, function(args, speaker)
-	clickType = args[1]:lower() or "bang"
+	clickType = args[1] and args[1]:lower() or "bang"
 	return "Assigned as " .. clickType
 end)
 
@@ -12649,7 +12730,6 @@ addcmd("handlekill", {"hkill"}, function(args, speaker)
 	if not firetouchinterest then
 		return notify("Incompatible Exploit", "Your exploit does not support this command (missing firetouchinterest)")
 	end
-	if not speaker.Character then return end
 	local tool = speaker.Character:FindFirstChildWhichIsA("Tool")
 	local handle = tool and tool:FindFirstChild("Handle")
 	if not handle then
@@ -12707,6 +12787,45 @@ end)
 addcmd("unteleportwalk", {"untpwalk"}, function(args, speaker)
     tpwalkStack = 0
     tpwalking:Disconnect()
+end)
+
+local infinitypathtool
+addcmd('infpathtools',{},function(args,speaker)
+    if tools(speaker) then
+        execCmd("uninfpathtools")
+
+        local theta = 0
+
+        local function calculateLemniscate(theta)
+            local x = math.cos(theta) / (.5 + math.sin(theta)^2)
+            local z = math.cos(theta) * math.sin(theta) / (.5 + math.sin(theta)^2)
+            return x, z
+        end
+
+        infinitypathtool = RunService.Heartbeat:Connect(function()
+			if not speaker.Character or not speaker:FindFirstChildOfClass("Backpack") then return end
+            for i, v in pairs(speaker.Character:GetChildren()) do
+                if v:IsA("Tool") then
+                    theta = theta + 0.02
+
+                    local X, Z = calculateLemniscate(theta)
+
+                    v.Grip = CFrame.new(X, Z, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1)
+                    v.Parent = speaker.Backpack
+                    v.Parent = speaker.Character
+                end
+            end
+        end)
+    else
+        notify('Tool Required', 'You need to have an item in your inventory to use this command')
+    end
+end)
+
+addcmd('uninfpathtools',{},function(args,speaker)
+	if infinitypathtool then
+    	infinitypathtool:Disconnect()
+    	infinitypathtool = nil
+	end
 end)
 
 addcmd('spin',{},function(args, speaker)
@@ -13228,8 +13347,8 @@ function tripov(speaker, tri, state)
 end
 
 addcmd("trip", {}, function(args, speaker)
-	local tripster = args[1] or 30
-	local volatile = args[2] or false
+	local tripster = tonumber(args[1]) or 30
+	local volatile = parseBoolean(args[2]) or false
 	if isNumber(tripster) then
 		tripov(speaker, tripster, volatile)
 	end
@@ -13546,10 +13665,11 @@ addcmd('thawunanchored',{'thawua','unfreezeunanchored','unfreezeua'},function(ar
 end)
 
 addcmd('tpunanchored',{'tpua'},function(args, speaker)
-	local tpuaplr = getPlayer(args[1], speaker)[1]
-	if not tpuaplr or not tpuaplr.Character then return end
+	local tpuaplrd = getPlayer(args[1], speaker)[1]
+	local tpuaplr = tpuaplrd and Players:FindFirstChild(tpuaplrd)
+
+	if not tpuaplrd or not tpuaplr.Character then return end
 	if not tpuaplr.Character:FindFirstChild('Head') then return end
-	if not speaker.Character then return end
 	local Forces = {}
 	
 	for _, part in pairs(workspace:GetDescendants()) do
