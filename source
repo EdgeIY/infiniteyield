@@ -8001,8 +8001,8 @@ addcmd('unguidelete',{'noguidelete'},function(args, speaker)
 	if deleteGuiInput then 
 		deleteGuiInput:Disconnect() 
 		deleteGuiInput = nil 
-		if args[1] ~= "nonotify" then notify('GUI Delete Disabled','GUI backspace delete has been disabled') end
 	end
+	if args[1] ~= "nonotify" then notify('GUI Delete Disabled','GUI backspace delete has been disabled') end
 end)
 
 local wasStayOpen = StayOpen
