@@ -10245,7 +10245,7 @@ addcmd("lay", {"laydown"}, function(args, speaker)
 end)
 
 climbtruss = nil
-addcmd("climb", {}, function(args, speaker)
+addcmd("climb", {"clamber"}, function(args, speaker)
 	execCmd("unclimb")
 	climbtruss = Instance.new("TrussPart", workspace)
 	climbtruss.Transparency = 0.8
@@ -10259,7 +10259,7 @@ addcmd("climb", {}, function(args, speaker)
 	end)
 end)
 
-addcmd("unclimb", {}, function(args, speaker)
+addcmd("unclimb", {"unclamber"}, function(args, speaker)
 	if climbstep then
 		climbstep:Disconnect()
 		climbstep = nil
