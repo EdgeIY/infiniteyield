@@ -12279,7 +12279,8 @@ function updreach(speaker, sizeX, sizeY, sizeZ)
 	execCmd('unreach')
 	task.wait()
 
-	local humanoid = speaker.Character:FindFirstChildOfClass('Humanoid')
+	local humanoid = speaker.Character and speaker.Character:FindFirstChildOfClass('Humanoid')
+	if not humanoid then return end
 
 	for _, v in pairs(speaker.Character:GetDescendants()) do
 		if v:IsA("Tool") and v:FindFirstChild("Handle") then
@@ -12290,12 +12291,16 @@ function updreach(speaker, sizeX, sizeY, sizeZ)
 			box.Name = "SelectionBoxCreated"
 			box.Adornee = v.Handle
 			box.Parent = v.Handle
-			
+
+			humanoid:UnequipTools()
+
+			v.Handle.CanCollide = false
 			v.Handle.Massless = true
 			v.Handle.Size = Vector3.new(sizeX, sizeY, sizeZ)
 			v.GripPos = Vector3.new(0, 0, 0)
-			
-			humanoid:UnequipTools()
+
+			task.wait()
+			humanoid:EquipTool(v)
 		end
 	end
 end
