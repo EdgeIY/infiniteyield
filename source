@@ -4884,8 +4884,8 @@ CMDs[#CMDs + 1] = {NAME = 'clickteleport', DESC = 'Go to Settings > Keybinds > A
 CMDs[#CMDs + 1] = {NAME = 'clickfor', DESC = 'Click a player to run (click type) (player)'}
 CMDs[#CMDs + 1] = {NAME = 'unclickfor', DESC = 'Disables clickfor'}
 CMDs[#CMDs + 1] = {NAME = 'clicktype [type]', DESC = 'Sets click type'}
-CMDs[#CMDs + 1] = {NAME = 'clicktouch', DESC = 'Click a part with a TouchTransmitter to firetouchinterest'}
-CMDs[#CMDs + 1] = {NAME = 'unclicktouch', DESC = 'Disables clicktouch'}
+CMDs[#CMDs + 1] = {NAME = 'clickfiretouch', DESC = 'Click a part with a TouchTransmitter to firetouchinterest'}
+CMDs[#CMDs + 1] = {NAME = 'unclickfiretouch', DESC = 'Disables clickfiretouch'}
 CMDs[#CMDs + 1] = {NAME = 'mouseteleport / mousetp', DESC = 'Teleports your character to your mouse. This is recommended as a keybind'}
 CMDs[#CMDs + 1] = {NAME = '', DESC = ''}
 CMDs[#CMDs + 1] = {NAME = 'tools', DESC = 'Copies tools from ReplicatedStorage and Lighting'}
@@ -11996,7 +11996,7 @@ addcmd("clicktype", {}, function(args, speaker)
 	return "Assigned as " .. clickType
 end)
 
-addcmd("clicktouch", {}, function(args, speaker)
+addcmd("clickfiretouch", {"clicktouch"}, function(args, speaker)
 	if firetouchinterest then
 		clickTouch = true
 	else
@@ -12004,7 +12004,7 @@ addcmd("clicktouch", {}, function(args, speaker)
 	end
 end)
 
-addcmd("unclicktouch", {}, function(args, speaker)
+addcmd("unclickfiretouch", {"unclicktouch"}, function(args, speaker)
 	clickTouch = false
 end)
 
