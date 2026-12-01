@@ -6334,8 +6334,9 @@ IYMouse.Button1Down:Connect(function()
 		local touch = IYMouse.Target:FindFirstChildOfClass("TouchTransmitter")
 		if touch then
 			local character = Players.LocalPlayer.Character
-			if character and getRoot(character) then
-				local hrp = getRoot(character)
+			local hrp = character and getRoot(character)
+
+			if hrp then
 				firetouchinterest(hrp, IYMouse.Target, 0)
 				task.wait()
 				firetouchinterest(hrp, IYMouse.Target, 1)
