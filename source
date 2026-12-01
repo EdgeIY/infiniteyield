@@ -8597,10 +8597,9 @@ addcmd('unviewwaypoint', {'unviewwp'}, function(args, speaker)
 		wpCamAnchor = nil
 	end
 	
-	local cam = workspace.CurrentCamera
-	cam.CameraType = Enum.CameraType.Custom
-	cam.CameraSubject = speaker.Character:FindFirstChildWhichIsA("Humanoid")
-	
+	workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
+	workspace.CurrentCamera.CameraSubject = speaker.Character:FindFirstChildWhichIsA('Humanoid')
+
 	if args[1] ~= "nonotify" then
 		notify('Unviewed', 'Returned camera to your character.')
 	end
@@ -8976,7 +8975,7 @@ end)
 addcmd('fixcam',{'restorecam'},function(args, speaker)
 	StopFreecam()
 	execCmd('unview')
-	workspace.CurrentCamera:remove()
+	workspace.CurrentCamera:Destroy()
 	wait(.1)
 	repeat wait() until speaker.Character ~= nil
 	workspace.CurrentCamera.CameraSubject = speaker.Character:FindFirstChildWhichIsA('Humanoid')
