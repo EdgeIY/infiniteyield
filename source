@@ -9443,13 +9443,15 @@ addcmd("orbit", {}, function(args, speaker)
 
 	local isr = getPlayer(args[1], speaker)[1]
 	local target = isr and Players:FindFirstChild(isr)
+	if not target then return end
 
 	if target ~= speaker then
 		local speed = tonumber(args[2]) or 0.2
 		local distance = tonumber(args[3]) or 6
-
 		notify("Orbit", "Started orbiting " .. formatUsername(target))
 		orbit(speaker, target, speed, distance)
+	else
+		notify("Orbit", "You cannot orbit around yourself.")
 	end
 end)
 
