@@ -11120,7 +11120,7 @@ end)
 
 addcmd("explorer", {"dex"}, function(args, speaker)
     notify("Loading", "Hold on a sec")
-    tryLoading("https://github.com/AZYsGithub/DexPlusPlus/releases/latest/download/out.lua")
+    tryLoading("https://raw.githubusercontent.com/infyiff/backup/refs/heads/main/dexplusplus.lua")
 end)
 
 addcmd("moondex", {"mdex"}, function(args, speaker)
