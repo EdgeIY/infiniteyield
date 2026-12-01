@@ -4676,7 +4676,7 @@ CMDs[#CMDs + 1] = {NAME = 'invisibleparts / invisparts (CLIENT)', DESC = 'Shows 
 CMDs[#CMDs + 1] = {NAME = 'uninvisibleparts / uninvisparts (CLIENT)', DESC = 'Makes parts affected by invisparts return to normal'}
 CMDs[#CMDs + 1] = {NAME = 'hidechar [player] (CLIENT)', DESC = 'Hides a player(s)'}
 CMDs[#CMDs + 1] = {NAME = 'loophidechar [player] (CLIENT)', DESC = 'Loophides a player(s)'}
-CMDs[#CMDs + 1] = {NAME = 'unhidechar [player] (CLIENT)', DESC = 'Unhides a player(s)'}
+CMDs[#CMDs + 1] = {NAME = 'unhidechar / showchar [player] (CLIENT)', DESC = 'Unhides a player(s)'}
 CMDs[#CMDs + 1] = {NAME = 'unloophidechar [player] (CLIENT)', DESC = 'Stops loophiding a player(s)'}
 CMDs[#CMDs + 1] = {NAME = 'deleteinvisparts / dip (CLIENT)', DESC = 'Deletes invisible parts'}
 CMDs[#CMDs + 1] = {NAME = 'gotopart [part name]', DESC = 'Moves your character to a part or multiple parts'}
