@@ -8895,8 +8895,9 @@ end
 
 function MFreeCamPipeline(speaker, pos)
 	if not FC_ControlModule then
-		FC_ControlModule = require(LocalPlayer.PlayerScripts:WaitForChild("PlayerModule"):WaitForChild("ControlModule"))
+		pcall(function() FC_ControlModule = require(LocalPlayer.PlayerScripts:WaitForChild("PlayerModule"):WaitForChild("ControlModule")) end)
 	end
+	if not FC_ControlModule then return end
 	MFreeCamKill(speaker)
 	MFreeCam(speaker, pos)
 end
