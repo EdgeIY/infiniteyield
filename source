@@ -8810,43 +8810,17 @@ FC_MULTIPLER = 2
 
 FCSelected = nil
 FC_ControlModule = nil
-if IsOnMobile then
-	pcall(function()
-		FC_ControlModule = require(LocalPlayer.PlayerScripts:WaitForChild("PlayerModule"):WaitForChild("ControlModule"))
-	end)
-end
+pcall(function()
+	FC_ControlModule = require(LocalPlayer.PlayerScripts:WaitForChild("PlayerModule"):WaitForChild("ControlModule"))
+end)
 
 function getNextMovement(deltaTime)
 	if UserInputService:GetFocusedTextBox() then return CFrame.new() end
 
 	local nextMove = Vector3.new()
 
-	if IsOnMobile and FC_ControlModule then
-		local moveVec = FC_ControlModule:GetMoveVector()
-		nextMove = nextMove + Vector3.new(moveVec.X, 0, moveVec.Z)
-	else
-		-- Left/Right
-		if UserInputService:IsKeyDown(Enum.KeyCode.A) or UserInputService:IsKeyDown(Enum.KeyCode.Left) then
-			nextMove = nextMove + Vector3.new(-1, 0, 0)
-		end
-		if UserInputService:IsKeyDown(Enum.KeyCode.D) or UserInputService:IsKeyDown(Enum.KeyCode.Right) then
-			nextMove = nextMove + Vector3.new(1, 0, 0)
-		end
-		-- Forward/Back
-		if UserInputService:IsKeyDown(Enum.KeyCode.W) or UserInputService:IsKeyDown(Enum.KeyCode.Up) then
-			nextMove = nextMove + Vector3.new(0, 0, -1)
-		end
-		if UserInputService:IsKeyDown(Enum.KeyCode.S) or UserInputService:IsKeyDown(Enum.KeyCode.Down) then
-			nextMove = nextMove + Vector3.new(0, 0, 1)
-		end
-		-- Up/Down
-		if UserInputService:IsKeyDown(Enum.KeyCode.Space) or UserInputService:IsKeyDown(Enum.KeyCode.E) then
-			nextMove = nextMove + Vector3.new(0, 1, 0)
-		end
-		if UserInputService:IsKeyDown(Enum.KeyCode.Q) then
-			nextMove = nextMove + Vector3.new(0, -1, 0)
-		end
-	end
+	local moveVec = FC_ControlModule:GetMoveVector()
+	nextMove = nextMove + Vector3.new(moveVec.X, 0, moveVec.Z)
 
 	if nextMove.Magnitude > 1 then
 		nextMove = nextMove.Unit
@@ -8882,6 +8856,8 @@ function MFreeCam(speaker, pos)
 		local pos = root.Position
 		root.CFrame = CFrame.new(pos, pos + look) * move
 	end)
+
+	MFreeCamSpeed()
 end
 
 function MFreeCamSpeed()
@@ -8918,9 +8894,11 @@ function MFreeCamKill(speaker)
 end
 
 function MFreeCamPipeline(speaker, pos)
+	if not FC_ControlModule then
+		FC_ControlModule = require(LocalPlayer.PlayerScripts:WaitForChild("PlayerModule"):WaitForChild("ControlModule"))
+	end
 	MFreeCamKill(speaker)
 	MFreeCam(speaker, pos)
-	MFreeCamSpeed()
 end
 
 addcmd("freecam", {"fcam", "fc"}, function(args, speaker)
@@ -8979,6 +8957,7 @@ addcmd('freecamgoto', {'fcgoto', 'freecamtp', 'fctp'}, function(args, speaker)
 	if not realfcplr then return end
 
 	local root = realfcplr.Character and getRoot(realfcplr.Character)
+	if not root then return end
 
 	if not IsOnMobile then
 		StartFreecam(root.CFrame)
