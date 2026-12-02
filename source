@@ -8811,7 +8811,7 @@ FC_MULTIPLER = 2
 FCSelected = nil
 FC_ControlModule = nil
 pcall(function()
-	FC_ControlModule = require(LocalPlayer.PlayerScripts:WaitForChild("PlayerModule"):WaitForChild("ControlModule"))
+	FC_ControlModule = require(Players.LocalPlayer.PlayerScripts:WaitForChild("PlayerModule"):WaitForChild("ControlModule"))
 end)
 
 function getNextMovement(deltaTime)
