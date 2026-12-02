@@ -8883,7 +8883,7 @@ function MFreeCamKill(speaker)
 	end
 	if FC_SpeedDown then FC_SpeedDown:Disconnect() FC_SpeedDown = nil end
 	if FC_SpeedUp then FC_SpeedUp:Disconnect() FC_SpeedUp = nil end
-
+	FCSPEED_ED = FCSPEED2
 	local char = speaker.Character
 	local hum = char and char:FindFirstChildWhichIsA("Humanoid")
 	local root = char and getRoot(speaker.Character)
