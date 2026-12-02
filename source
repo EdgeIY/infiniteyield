@@ -8738,7 +8738,6 @@ local PlayerState = {} do
 
 	function PlayerState.Push()
 		cameraFieldOfView = Camera.FieldOfView
-		Camera.FieldOfView = 70
 
 		cameraType = Camera.CameraType
 		Camera.CameraType = Enum.CameraType.Custom
@@ -8781,7 +8780,8 @@ function StartFreecam(pos)
 	if pos then
 		cameraCFrame = pos
 	end
-	cameraRot = Vector2.new()
+	local cx, cy = cameraCFrame:ToOrientation()
+	cameraRot = Vector2.new(cx, cy)
 	cameraPos = cameraCFrame.p
 	cameraFov = Camera.FieldOfView
 
