@@ -9959,7 +9959,7 @@ addcmd("toggleinvis", {}, function(args, speaker)
 end)
 
 addcmd('toolinvisible',{'toolinvis','tinvis'},function(args, speaker)
-	local Char = Players.LocalPlayer.Character
+	local Char = speaker.Character
 	local touched = false
 	local tpdback = false
 	local box = Instance.new('Part')
