@@ -8684,7 +8684,7 @@ end
 function GetFocusDistance(cameraFrame)
 	local znear = 0.1
 	local viewport = Camera.ViewportSize
-	local projy = 2 * math.tan(math.rad(cameraFov) / 2)
+	local projy = 2*math.tan(math.rad(cameraFov)/2)
 	local projx = viewport.x/viewport.y*projy
 	local fx = cameraFrame.RightVector
 	local fy = cameraFrame.UpVector
