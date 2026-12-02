@@ -8684,7 +8684,7 @@ end
 function GetFocusDistance(cameraFrame)
 	local znear = 0.1
 	local viewport = Camera.ViewportSize
-	local projy = 2*math.tan(cameraFov/2)
+	local projy = 2 * math.tan(math.rad(cameraFov) / 2)
 	local projx = viewport.x/viewport.y*projy
 	local fx = cameraFrame.RightVector
 	local fy = cameraFrame.UpVector
@@ -8754,7 +8754,7 @@ local PlayerState = {} do
 	end
 
 	function PlayerState.Pop()
-		Camera.FieldOfView = 70
+		Camera.FieldOfView = cameraFieldOfView
 
 		Camera.CameraType = cameraType
 		cameraType = nil
@@ -8799,7 +8799,6 @@ function StopFreecam()
     Input.StopCapture()
     RunService:UnbindFromRenderStep("Freecam")
     PlayerState.Pop()
-    workspace.Camera.FieldOfView = 70
     fcRunning = false
 end
 
