@@ -11145,26 +11145,37 @@ addcmd('unloopgoto',{'noloopgoto'},function(args, speaker)
 	loopgoto = nil
 end)
 
-addcmd('headsit',{},function(args, speaker)
+addcmd('headsit', {}, function(args, speaker)
 	local plr = getPlayer(args[1], speaker)[1]
-	if not plr then return end
+	local target = plr and Players:FindFirstChild(plr)
+	if not target then return end
+	if target == speaker then
+		notify('Headsit', 'You cannot use headsit on yourself.')
+		return
+	end
+		
 	execCmd("unheadsit")
-	if not speaker.Character or not speaker.Character:FindFirstChildOfClass('Humanoid') then return end
-	speaker.Character:FindFirstChildOfClass('Humanoid').Sit = true
+
+	local char = speaker.Character
+	local hum = char and char:FindFirstChildOfClass('Humanoid')
+	hum.Sit = true
+
 	headSit = RunService.Heartbeat:Connect(function()
-		if Players:FindFirstChild(Players[plr].Name) and Players[plr].Character ~= nil and getRoot(Players[plr].Character) and getRoot(speaker.Character) and speaker.Character:FindFirstChildOfClass('Humanoid').Sit == true then
-			getRoot(speaker.Character).CFrame = getRoot(Players[plr].Character).CFrame * CFrame.Angles(0,math.rad(0),0)* CFrame.new(0,1.6,0.4)
+		local sChar = speaker.Character
+		local sHum = sChar and sChar:FindFirstChildOfClass('Humanoid')
+		local tChar = target.Character
+		if target.Parent and tChar and getRoot(tChar) and sChar and getRoot(sChar) and sHum and sHum.Sit then
+			getRoot(sChar).CFrame = getRoot(tChar).CFrame * CFrame.new(0, 1.6, 0.4)
 		else
 			execCmd("unheadsit")
 		end
 	end)
 end)
 
-addcmd('unheadsit',{},function(args, speaker)
+addcmd('unheadsit', {'noheadsit'}, function(args, speaker)
 	if headSit then headSit:Disconnect() headSit = nil end
-	if speaker.Character and speaker.Character:FindFirstChildOfClass('Humanoid') then
-		speaker.Character:FindFirstChildOfClass('Humanoid').Sit = false
-	end
+	local hum = speaker.Character and speaker.Character:FindFirstChildOfClass('Humanoid')
+	hum.Sit = false
 end)
 
 addcmd('chat',{'say'},function(args, speaker)
