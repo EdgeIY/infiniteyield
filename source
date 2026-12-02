@@ -4684,7 +4684,9 @@ CMDs[#CMDs + 1] = {NAME = 'freecampos / fcpos [X Y Z]', DESC = 'Moves / opens fr
 CMDs[#CMDs + 1] = {NAME = 'freecamwaypoint / fcwp [name]', DESC = 'Moves / opens freecam to a waypoint'}
 CMDs[#CMDs + 1] = {NAME = 'freecamgoto / fcgoto / fctp [player]', DESC = 'Moves / opens freecam to a player'}
 CMDs[#CMDs + 1] = {NAME = 'unfreecam / unfc', DESC = 'Disables freecam'}
-CMDs[#CMDs + 1] = {NAME = 'freecamspeed / fcspeed [num]', DESC = 'Adjusts freecam speed (default is 1)'}
+CMDs[#CMDs + 1] = {NAME = 'freecamspeed / fcspeed [num]', DESC = 'Adjusts freecam speed (default is 1 on PC, 60 on mobile)'}
+CMDs[#CMDs + 1] = {NAME = 'fcmovefaster / fcmf [true/false]', DESC = 'Toggles holding click/touch to boost mobile freecam speed'}
+CMDs[#CMDs + 1] = {NAME = 'fcmfmultiplier / fcmfmulti [num]', DESC = 'Sets the speed multiplier for fcmovefaster (default is 2)'}
 CMDs[#CMDs + 1] = {NAME = 'notifyfreecamposition / notifyfcpos', DESC = 'Notifies you your freecam coordinates'}
 CMDs[#CMDs + 1] = {NAME = 'copyfreecamposition / copyfcpos', DESC = 'Copies your freecam coordinates to your clipboard'}
 CMDs[#CMDs + 1] = {NAME = 'gotocamera / gotocam', DESC = 'Teleports you to the location of your camera'}
@@ -8801,67 +8803,235 @@ function StopFreecam()
     fcRunning = false
 end
 
-addcmd("freecam", {"fcam", "fc"},function(args, speaker)
-    StartFreecam()
+FCSPEED2 = 60
+FCSPEED_ED = FCSPEED2
+FC_ASM = true
+FC_MULTIPLER = 2
+
+FCSelected = nil
+FC_ControlModule = nil
+if IsOnMobile then
+	pcall(function()
+		FC_ControlModule = require(LocalPlayer.PlayerScripts:WaitForChild("PlayerModule"):WaitForChild("ControlModule"))
+	end)
+end
+
+function getNextMovement(deltaTime)
+	if UserInputService:GetFocusedTextBox() then return CFrame.new() end
+
+	local nextMove = Vector3.new()
+
+	if IsOnMobile and FC_ControlModule then
+		local moveVec = FC_ControlModule:GetMoveVector()
+		nextMove = nextMove + Vector3.new(moveVec.X, 0, moveVec.Z)
+	else
+		-- Left/Right
+		if UserInputService:IsKeyDown(Enum.KeyCode.A) or UserInputService:IsKeyDown(Enum.KeyCode.Left) then
+			nextMove = nextMove + Vector3.new(-1, 0, 0)
+		end
+		if UserInputService:IsKeyDown(Enum.KeyCode.D) or UserInputService:IsKeyDown(Enum.KeyCode.Right) then
+			nextMove = nextMove + Vector3.new(1, 0, 0)
+		end
+		-- Forward/Back
+		if UserInputService:IsKeyDown(Enum.KeyCode.W) or UserInputService:IsKeyDown(Enum.KeyCode.Up) then
+			nextMove = nextMove + Vector3.new(0, 0, -1)
+		end
+		if UserInputService:IsKeyDown(Enum.KeyCode.S) or UserInputService:IsKeyDown(Enum.KeyCode.Down) then
+			nextMove = nextMove + Vector3.new(0, 0, 1)
+		end
+		-- Up/Down
+		if UserInputService:IsKeyDown(Enum.KeyCode.Space) or UserInputService:IsKeyDown(Enum.KeyCode.E) then
+			nextMove = nextMove + Vector3.new(0, 1, 0)
+		end
+		if UserInputService:IsKeyDown(Enum.KeyCode.Q) then
+			nextMove = nextMove + Vector3.new(0, -1, 0)
+		end
+	end
+
+	if nextMove.Magnitude > 1 then
+		nextMove = nextMove.Unit
+	end
+
+	return CFrame.new(nextMove * (FCSPEED_ED * deltaTime))
+end
+
+fc2camera = nil
+function MFreeCam(speaker, pos)
+	local char = speaker.Character
+	if not char or not getRoot(char) then return end
+
+	fcRunning = true
+
+	fc2camera = Instance.new("Part", workspace)
+	fc2camera.CanCollide = false
+	fc2camera.Anchored = true
+	fc2camera.Transparency = 1
+	fc2camera.Name = randomString()
+	fc2camera.CFrame = pos or (getRoot(char).CFrame + Vector3.new(0, 5, 0))
+
+	local root = fc2camera
+	-- currentPos = root.Position
+
+	local c = workspace.CurrentCamera
+	c.CameraSubject = root
+	getRoot(char).Anchored = true
+
+	FCSelected = RunService.RenderStepped:Connect(function(delta)
+		local look = c.CFrame.LookVector
+		local move = getNextMovement(delta)
+		local pos = root.Position
+		root.CFrame = CFrame.new(pos, pos + look) * move
+	end)
+end
+
+function MFreeCamSpeed()
+	FC_SpeedDown = IYMouse.Button1Down:Connect(function()
+		if FC_ASM then
+			FCSPEED_ED = FCSPEED2 * FC_MULTIPLER
+		end
+	end)
+	FC_SpeedUp = IYMouse.Button1Up:Connect(function()
+		FCSPEED_ED = FCSPEED2
+	end)
+end
+
+function MFreeCamKill(speaker)
+	fcRunning = false
+	if FCSelected then
+		FCSelected:Disconnect()
+		FCSelected = nil
+	end
+	if fc2camera then
+		fc2camera:Destroy()
+		fc2camera = nil
+	end
+	if FC_SpeedDown then FC_SpeedDown:Disconnect() FC_SpeedDown = nil end
+	if FC_SpeedUp then FC_SpeedUp:Disconnect() FC_SpeedUp = nil end
+
+	local char = speaker.Character
+	local hum = char and char:FindFirstChildWhichIsA("Humanoid")
+	local root = char and getRoot(speaker.Character)
+	if root then root.Anchored = false end
+	if hum then
+		workspace.CurrentCamera.CameraSubject = hum
+	end
+end
+
+function MFreeCamPipeline(speaker, pos)
+	MFreeCamKill(speaker)
+	MFreeCam(speaker, pos)
+	MFreeCamSpeed()
+end
+
+addcmd("freecam", {"fcam", "fc"}, function(args, speaker)
+	if not IsOnMobile then
+		StartFreecam()
+	else
+		MFreeCamPipeline(speaker)
+	end
 end)
 
-addcmd("freecampos", {"fcpos", "fcp", "freecamposition", "fcposition"},function(args, speaker)
-    if not args[1] then return end
-    local freecamPos = CFrame.new(args[1], args[2], args[3])
-    StartFreecam(freecamPos)
+addcmd("freecampos", {"fcpos", "fcp", "freecamposition", "fcposition"}, function(args, speaker)
+	local fcx, fcy, fcz = tonumber(args[1]), tonumber(args[2]), tonumber(args[3])
+	if not (fcx and fcy and fcz) then return end
+	local freecamPos = CFrame.new(fcx, fcy, fcz)
+	if not IsOnMobile then
+		StartFreecam(freecamPos)
+	else
+		MFreeCamPipeline(speaker, freecamPos)
+	end
 end)
 
-addcmd('freecamwaypoint',{'fcwp'},function(args, speaker)
+addcmd('freecamwaypoint', {'fcwp'}, function(args, speaker)
 	local WPName = tostring(getstring(1, args)):lower()
-	if not speaker.Character then return end
-	
+
 	for i, _ in pairs(WayPoints) do
 		local x = WayPoints[i].COORD[1]
 		local y = WayPoints[i].COORD[2]
 		local z = WayPoints[i].COORD[3]
 		if tostring(WayPoints[i].NAME):lower() == WPName then
-			StartFreecam(CFrame.new(x,y,z))
+			if not IsOnMobile then
+				StartFreecam(CFrame.new(x, y, z))
+			else
+				MFreeCamPipeline(speaker, CFrame.new(x, y, z))
+			end
+			return
 		end
 	end
-		
+
 	for i, _ in pairs(pWayPoints) do
 		if tostring(pWayPoints[i].NAME):lower() == WPName then
 			local pwppos = pWayPoints[i].COORD[1]
 			if not pwppos or not pwppos.Parent then continue end
-			StartFreecam(CFrame.new(pwppos.Position))
+			if not IsOnMobile then
+				StartFreecam(CFrame.new(pwppos.Position))
+			else
+				MFreeCamPipeline(speaker, CFrame.new(pwppos.Position))
+			end
+			return
 		end
 	end
 end)
 
-addcmd('freecamgoto',{'fcgoto','freecamtp','fctp'},function(args, speaker)
-	local players = getPlayer(args[1], speaker)
-	for i,v in pairs(players) do
-		StartFreecam(getRoot(Players[v].Character).CFrame)
+addcmd('freecamgoto', {'fcgoto', 'freecamtp', 'fctp'}, function(args, speaker)
+	local fcgplr = getPlayer(args[1], speaker)[1]
+	local realfcplr = fcgplr and Players:FindFirstChild(fcgplr)
+	if not realfcplr then return end
+
+	local root = realfcplr.Character and getRoot(realfcplr.Character)
+
+	if not IsOnMobile then
+		StartFreecam(root.CFrame)
+	else
+		MFreeCamPipeline(speaker, root.CFrame)
 	end
 end)
 
-addcmd('unfreecam',{'nofreecam','unfc','nofc'},function(args, speaker)
-	StopFreecam()
-end)
-
-addcmd('freecamspeed',{'fcspeed'},function(args, speaker)
-	local FCspeed = args[1] or 1
-	if isNumber(FCspeed) then
-		NAV_KEYBOARD_SPEED = Vector3.new(FCspeed, FCspeed, FCspeed)
+addcmd('unfreecam', {'nofreecam', 'unfc', 'nofc'}, function(args, speaker)
+	if not IsOnMobile then
+		StopFreecam()
+	else
+		MFreeCamKill(speaker)
 	end
 end)
 
-addcmd('notifyfreecamposition',{'notifyfcpos'},function(args, speaker)
+addcmd('freecamspeed', {'fcspeed'}, function(args, speaker)
+	if not IsOnMobile then
+		local FCspeed = args[1] or 1
+		if isNumber(FCspeed) then
+			NAV_KEYBOARD_SPEED = Vector3.new(FCspeed, FCspeed, FCspeed)
+		end
+	else
+		FCSPEED2 = tonumber(args[1]) or 60
+		FCSPEED_ED = FCSPEED2
+	end
+end)
+
+addcmd("fcmovefaster", {"fcmf"}, function(args, speaker)
+	if not IsOnMobile then
+		return "This command is only applicable on mobile."
+	end
+	FC_ASM = parseBoolean(args[1], not FC_ASM)
+end)
+
+addcmd("fcmfmultiplier", {"fcmfmulti"}, function(args, speaker)
+	if not IsOnMobile then
+		return "This command is only applicable on mobile."
+	end
+	FC_MULTIPLER = tonumber(args[1]) or 2
+end)
+
+addcmd('notifyfreecamposition', {'notifyfcpos'}, function(args, speaker)
 	if fcRunning then
-		local X,Y,Z = workspace.CurrentCamera.CFrame.Position.X,workspace.CurrentCamera.CFrame.Position.Y,workspace.CurrentCamera.CFrame.Position.Z
+		local X, Y, Z = workspace.CurrentCamera.CFrame.Position.X, workspace.CurrentCamera.CFrame.Position.Y, workspace.CurrentCamera.CFrame.Position.Z
 		local Format, Round = string.format, math.round
 		notify("Current Position", Format("%s, %s, %s", Round(X), Round(Y), Round(Z)))
 	end
 end)
 
-addcmd('copyfreecamposition',{'copyfcpos'},function(args, speaker)
+addcmd('copyfreecamposition', {'copyfcpos'}, function(args, speaker)
 	if fcRunning then
-		local X,Y,Z = workspace.CurrentCamera.CFrame.Position.X,workspace.CurrentCamera.CFrame.Position.Y,workspace.CurrentCamera.CFrame.Position.Z
+		local X, Y, Z = workspace.CurrentCamera.CFrame.Position.X, workspace.CurrentCamera.CFrame.Position.Y, workspace.CurrentCamera.CFrame.Position.Z
 		local Format, Round = string.format, math.round
 		toClipboard(Format("%s, %s, %s", Round(X), Round(Y), Round(Z)))
 	end
