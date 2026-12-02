@@ -12352,7 +12352,7 @@ addcmd('usetools', {}, function(args, speaker)
 
 	for _, v in ipairs(Backpack:GetChildren()) do
 		if v:IsA("Tool") then
-			v.Parent = speaker.Character
+			v.Parent = Character
 			task.spawn(function()
 				for p = 1, amo do
 					v:Activate()
