@@ -4510,7 +4510,7 @@ CMDs[#CMDs + 1] = {NAME = 'joinjobid [jobid]', DESC = 'Joins a server using its 
 CMDs[#CMDs + 1] = {NAME = 'rejoin / rj [reposition]', DESC = 'Makes you rejoin the game'}
 CMDs[#CMDs + 1] = {NAME = 'inviteprompt [player]', DESC = 'Prompts the user of your choice that they had invited you. Requires a rejoin to function.'}
 CMDs[#CMDs + 1] = {NAME = 'autorejoin / autorj', DESC = 'Automatically rejoins the server if you get kicked/disconnected'}
-CMDs[#CMDs + 1] = {NAME = 'serverhop / shop', DESC = 'Teleports you to a different server'}
+CMDs[#CMDs + 1] = {NAME = 'serverhop / shop [small]', DESC = 'Teleports you to a different server. If small = true, tries joining smallest'}
 CMDs[#CMDs + 1] = {NAME = 'gameteleport / gametp [place ID]', DESC = 'Joins a game by ID'}
 CMDs[#CMDs + 1] = {NAME = 'antiidle / antiafk', DESC = 'Prevents the game from kicking you for being idle/AFK'}
 CMDs[#CMDs + 1] = {NAME = 'datalimit [num]', DESC = 'Sets outgoing KBPS limit'}
@@ -7103,14 +7103,26 @@ end)
 
 addcmd("serverhop", {"shop"}, function(args, speaker)
 	-- thanks to Amity for fixing
+	local findingsmallest = parseBoolean(args[1]) or false
+	local svsort = findingsmallest and "Asc" or "Desc"
+	local lowestplrcount = math.huge
 	local servers = {}
-	local req = game:HttpGet("https://games.roblox.com/v1/games/" .. PlaceId .. "/servers/Public?sortOrder=Desc&limit=100&excludeFullGames=true")
+	local req = game:HttpGet("https://games.roblox.com/v1/games/" .. PlaceId .. "/servers/Public?sortOrder=" .. svsort .. "&limit=100&excludeFullGames=true")
 	local body = HttpService:JSONDecode(req)
 
 	if body and body.data then
 		for i, v in next, body.data do
 			if type(v) == "table" and tonumber(v.playing) and tonumber(v.maxPlayers) and v.playing < v.maxPlayers and v.id ~= JobId then
-				table.insert(servers, 1, v.id)
+				if findingsmallest then
+					if v.playing < lowestplrcount then
+						lowestplrcount = v.playing
+						servers = { v.id }
+					elseif v.playing == lowestplrcount then
+						table.insert(servers, v.id)
+					end
+				else
+					table.insert(servers, 1, v.id)
+				end
 			end
 		end
 	end
@@ -7930,43 +7942,44 @@ addcmd('cleargamewaypoints', {'cgamewp'}, function(args, speaker)
 	notify('Modified Waypoints', 'Deleted game waypoints')
 end)
 
-local coreGuiTypeNames = {
-	-- predefined aliases
+coreGuiTypeNames = {
 	["inventory"] = Enum.CoreGuiType.Backpack,
 	["leaderboard"] = Enum.CoreGuiType.PlayerList,
 	["emotes"] = Enum.CoreGuiType.EmotesMenu
 }
 
--- Load the full list of enums
 for _, enumItem in ipairs(Enum.CoreGuiType:GetEnumItems()) do
 	coreGuiTypeNames[enumItem.Name:lower()] = enumItem
+end
+
+function coreguiupd(upw, ttdt)
+	if upw == "reset" then
+		StarterGui:SetCore("ResetButtonCallback", ttdt)
+	else
+		local coreGuiType = coreGuiTypeNames[upw]
+		if coreGuiType then
+			StarterGui:SetCoreGuiEnabled(coreGuiType, ttdt)
+		else 
+			notify("Invalid CoreGui", "Could not find CoreGui type: ".. upw)
+		end
+	end
 end
 
 addcmd('enable',{},function(args, speaker)
 	local input = args[1] and args[1]:lower()
 	if input then
-		if input == "reset" then
-			StarterGui:SetCore("ResetButtonCallback", true)
-		else
-			local coreGuiType = coreGuiTypeNames[input]
-			if coreGuiType then
-				StarterGui:SetCoreGuiEnabled(coreGuiType, true)
-			end
-		end
+		coreguiupd(input, true)
+	else
+		notify("Missing CoreGui", "Please enter the CoreGui item to enable.")
 	end
 end)
 
 addcmd('disable',{},function(args, speaker)
 	local input = args[1] and args[1]:lower()
 	if input then
-		if input == "reset" then
-			StarterGui:SetCore("ResetButtonCallback", false)
-		else
-			local coreGuiType = coreGuiTypeNames[input]
-			if coreGuiType then
-				StarterGui:SetCoreGuiEnabled(coreGuiType, false)
-			end
-		end
+		coreguiupd(input, false)
+	else
+		notify("Missing CoreGui", "Please enter the CoreGui item to disable.")
 	end
 end)
 
@@ -11049,7 +11062,7 @@ end)
 
 addcmd('tools',{'gears'},function(args, speaker)
 	local function copy(instance)
-		for i,c in pairs(instance:GetChildren())do
+		for i, c in pairs(instance:GetChildren()) do
 			if c:IsA('Tool') or c:IsA('HopperBin') then
 				c:Clone().Parent = speaker:FindFirstChildOfClass("Backpack")
 			end
@@ -11057,14 +11070,6 @@ addcmd('tools',{'gears'},function(args, speaker)
 		end
 	end
 	copy(Lighting)
-	local function copy(instance)
-		for i,c in pairs(instance:GetChildren())do
-			if c:IsA('Tool') or c:IsA('HopperBin') then
-				c:Clone().Parent = speaker:FindFirstChildOfClass("Backpack")
-			end
-			copy(c)
-		end
-	end
 	copy(ReplicatedStorage)
 	notify('Tools','Copied tools from ReplicatedStorage and Lighting')
 end)
@@ -12693,10 +12698,12 @@ end)
 
 addcmd("clickfor", {}, function(args, speaker)
 	clickFor = true
+	return "Enabled! Click Type: ".. clickType
 end)
 
 addcmd("unclickfor", {}, function(args, speaker)
 	clickFor = false
+	return "Disabled!"
 end)
 
 addcmd("clicktype", {}, function(args, speaker)
