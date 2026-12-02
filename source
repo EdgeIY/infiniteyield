@@ -9418,46 +9418,46 @@ addcmd('clientbring',{'cbring'},function(args, speaker)
 end)
 
 local bringT = {}
-addcmd('loopbring',{},function(args, speaker)
+
+addcmd('loopbring', {}, function(args, speaker)
 	local players = getPlayer(args[1], speaker)
-	for i,v in pairs(players) do
-		task.spawn(function()
-			if Players[v].Name ~= speaker.Name and not FindInTable(bringT, Players[v].Name) then
-				table.insert(bringT, Players[v].Name)
-				local plrName = Players[v].Name
-				local pchar=Players[v].Character
-				local distance = 3
-				if args[2] and isNumber(args[2]) then
-					distance = args[2]
-				end
-				local lDelay = 0
-				if args[3] and isNumber(args[3]) then
-					lDelay = args[3]
-				end
-				repeat
-					for i,c in pairs(players) do
-						if Players:FindFirstChild(v) then
-							pchar = Players[v].Character
-							if pchar~= nil and Players[v].Character ~= nil and getRoot(pchar) and speaker.Character ~= nil and getRoot(speaker.Character) then
-								getRoot(pchar).CFrame = getRoot(speaker.Character).CFrame + Vector3.new(distance,1,0)
-							end
-							wait(lDelay)
-						else 
-							for a,b in pairs(bringT) do if b == plrName then table.remove(bringT, a) end end
-						end
+	local distance = tonumber(args[2]) or 3
+	local lDelay = tonumber(args[3]) or 0
+
+	for _, name in pairs(players) do
+		local plr = Players:FindFirstChild(name)
+		if plr and plr ~= speaker and not bringT[plr] then
+			bringT[plr] = true
+
+			task.spawn(function()
+				while bringT[plr] and plr.Parent do
+					local sRoot = speaker.Character and getRoot(speaker.Character)
+					local tRoot = plr.Character and getRoot(plr.Character)
+
+					if sRoot and tRoot then
+						tRoot.CFrame = sRoot.CFrame + Vector3.new(distance, 1, 0)
 					end
-				until not FindInTable(bringT, plrName)
-			end
-		end)
+
+					task.wait(lDelay)
+				end
+				bringT[plr] = nil
+			end)
+		end
 	end
 end)
 
-addcmd('unloopbring',{'noloopbring'},function(args, speaker)
+addcmd('unloopbring', {'noloopbring'}, function(args, speaker)
+	if not args[1] then
+		table.clear(bringT)
+		return
+	end
+
 	local players = getPlayer(args[1], speaker)
-	for i,v in pairs(players)do
-		task.spawn(function()
-			for a,b in pairs(bringT) do if b == Players[v].Name then table.remove(bringT, a) end end
-		end)
+	for _, name in pairs(players) do
+		local plr = Players:FindFirstChild(name)
+		if plr then
+			bringT[plr] = nil
+		end
 	end
 end)
 
