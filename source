@@ -8841,15 +8841,56 @@ addcmd('uninvisibleparts',{'uninvisparts'},function(args, speaker)
 end)
 
 lh_active_users = {}
+saved_states = {}
 hideConn = nil
+hideable_effects = {
+    ParticleEmitter = true,
+    Trail = true,
+    Beam = true,
+    Fire = true,
+    Smoke = true,
+    Sparkles = true,
+    Highlight = true,
+    BillboardGui = true,
+    SurfaceGui = true
+}
 
-function hide_char(plrs, trn)
+function hide_char(plrs, hide)
     for _, v in pairs(plrs) do
         local plrvi = Players:FindFirstChild(v)
         if plrvi and plrvi.Character then
-            for _, descendant in pairs(plrvi.Character:GetDescendants()) do
-                if (descendant:IsA("BasePart") or descendant:IsA("Decal")) and descendant.Name ~= "HumanoidRootPart" then
-                    descendant.Transparency = trn
+            if hide then
+                saved_states[v] = saved_states[v] or {}
+				for inst in pairs(saved_states[v]) do
+    				if not inst.Parent then
+        				saved_states[v][inst] = nil
+    				end
+				end
+                for _, descendant in pairs(plrvi.Character:GetDescendants()) do
+                    if (descendant:IsA("BasePart") or descendant:IsA("Decal")) and descendant.Name ~= "HumanoidRootPart" then
+                        if saved_states[v][descendant] == nil then
+                            saved_states[v][descendant] = descendant.Transparency
+                        end
+                        descendant.Transparency = 1
+                    elseif hideable_effects[descendant.ClassName] then
+                        if saved_states[v][descendant] == nil then
+                            saved_states[v][descendant] = descendant.Enabled
+                        end
+                        descendant.Enabled = false
+                    end
+                end
+            else
+                if saved_states[v] then
+                    for descendant, orig_val in pairs(saved_states[v]) do
+                        if descendant and descendant.Parent then
+                            if descendant:IsA("BasePart") or descendant:IsA("Decal") then
+                                descendant.Transparency = orig_val
+                            elseif hideable_effects[descendant.ClassName] then
+                                descendant.Enabled = orig_val
+                            end
+                        end
+                    end
+                    saved_states[v] = nil
                 end
             end
         end
@@ -8858,16 +8899,17 @@ end
 
 function hide_loop_toggle()
     if next(lh_active_users) and not hideConn then
-        hideConn = RunService.Stepped:Connect(function()
+        hideConn = RunService.Heartbeat:Connect(function()
             for name in pairs(lh_active_users) do
                 if Players:FindFirstChild(name) then
-                    hide_char({name}, 1)
+                    hide_char({name}, true)
                 else
                     lh_active_users[name] = nil
+                    saved_states[name] = nil
                 end
             end
 
-			if not next(lh_active_users) then
+            if not next(lh_active_users) then
                 hide_loop_toggle()
             end
         end)
@@ -8879,7 +8921,7 @@ end
 
 addcmd('hidechar', {}, function(args, speaker)
     local plrs = getPlayer(args[1], speaker)
-    if plrs then hide_char(plrs, 1) end
+    if plrs then hide_char(plrs, true) end
 end)
 
 addcmd('loophidechar', {}, function(args, speaker)
@@ -8894,7 +8936,7 @@ end)
 
 addcmd('unhidechar', {'showchar'}, function(args, speaker)
     local plrs = getPlayer(args[1], speaker)
-    if plrs then hide_char(plrs, 0) end
+    if plrs then hide_char(plrs, false) end
 end)
 
 addcmd('unloophidechar', {}, function(args, speaker)
@@ -8905,7 +8947,7 @@ addcmd('unloophidechar', {}, function(args, speaker)
         lh_active_users[v] = nil
     end
     hide_loop_toggle()
-    hide_char(plrs, 0)
+    hide_char(plrs, false)
 end)
 
 addcmd("btools", {}, function(args, speaker)
