@@ -4627,6 +4627,8 @@ CMDs[#CMDs + 1] = {NAME = 'walktoposition / walktopos [X Y Z]', DESC = 'Makes yo
 CMDs[#CMDs + 1] = {NAME = 'spawnpoint / spawn [delay]', DESC = 'Sets a position where you will spawn'}
 CMDs[#CMDs + 1] = {NAME = 'nospawnpoint / nospawn', DESC = 'Removes your custom spawn point'}
 CMDs[#CMDs + 1] = {NAME = 'flashback / diedtp', DESC = 'Teleports you to where you last died'}
+CMDs[#CMDs + 1] = {NAME = 'autoflashback / autodiedtp [delay]', DESC = 'Flashback but automatic'}
+CMDs[#CMDs + 1] = {NAME = 'unautoflashback / unautodiedtp', DESC = 'Disables autoflashback'}
 CMDs[#CMDs + 1] = {NAME = 'walltp', DESC = 'Teleports you above/over any wall you run into'}
 CMDs[#CMDs + 1] = {NAME = 'nowalltp / unwalltp', DESC = 'Disables walltp'}
 CMDs[#CMDs + 1] = {NAME = 'teleporttool / tptool', DESC = 'Gives you a teleport tool'}
@@ -5106,6 +5108,7 @@ end
 
 isClipped = true
 spDelay = 0.1
+autoFlashBack = false
 Players.LocalPlayer.CharacterAdded:Connect(function()
 	NOFLY()
 	floating = false
@@ -5117,7 +5120,10 @@ Players.LocalPlayer.CharacterAdded:Connect(function()
 	repeat wait() until getRoot(Players.LocalPlayer.Character)
 
 	pcall(function()
-		if spawnpoint and not refreshCmd and spawnpos ~= nil then
+		if autoFlashBack and not refreshCmd then
+			wait(spDelay)
+			execCmd("flashback")
+		elseif spawnpoint and not refreshCmd and spawnpos ~= nil then
 			wait(spDelay)
 			getRoot(Players.LocalPlayer.Character).CFrame = spawnpos
 		end
@@ -11868,6 +11874,17 @@ addcmd('flashback',{'diedtp'},function(args, speaker)
 		end
 		getRoot(speaker.Character).CFrame = lastDeath
 	end
+end)
+
+addcmd('autoflashback',{'autodiedtp'},function(args, speaker)
+	autoFlashBack = true
+	spDelay = tonumber(args[1]) or 0.1
+	return notify("Auto Flash Back", "Enabled")
+end)
+
+addcmd('unautoflashback',{'unautodiedtp'},function(args, speaker)
+	autoFlashBack = false
+	return notify("Auto Flash Back", "Disabled")
 end)
 
 spinhats = nil
