@@ -11018,38 +11018,36 @@ end)
 
 local loopgoto = nil
 addcmd('loopgoto', {}, function(args, speaker)
-	local players = getPlayer(args[1], speaker)
-	for i, v in pairs(players) do
-		if Players[v] ~= speaker then
-			loopgoto = nil
-			if speaker.Character:FindFirstChildOfClass('Humanoid') and speaker.Character:FindFirstChildOfClass('Humanoid').SeatPart then
-				speaker.Character:FindFirstChildOfClass('Humanoid').Sit = false
-				wait(.1)
-			end
-			loopgoto = Players[v]
-			local distance = 3
-			if args[2] and isNumber(args[2]) then
-				distance = args[2]
-			end
-			local lDelay = 0
-			if args[3] and isNumber(args[3]) then
-				lDelay = args[3]
-			end
-			repeat
-				if Players:FindFirstChild(v) then
-					if Players[v].Character ~= nil then
-						getRoot(speaker.Character).CFrame = getRoot(Players[v].Character).CFrame + Vector3.new(distance,1,0)
-					end
-					wait(lDelay)
-				else
-					loopgoto = nil
-				end
-			until loopgoto ~= Players[v]
-		end
+	execCmd("unloopgoto")
+	local lgplr = getPlayer(args[1], speaker)[1]
+	local lgplrfr = lgplr and Players:FindFirstChild(lgplr)
+	if not lgplrfr or lgplrfr == speaker then return end
+
+	local hum = speaker.Character and speaker.Character:FindFirstChildOfClass('Humanoid')
+	if hum and hum.SeatPart then
+		hum.Sit = false
+		task.wait(0.1)
 	end
+
+	loopgoto = lgplrfr
+	local distance = tonumber(args[2]) or 3
+	local lDelay = tonumber(args[3]) or 0
+
+	repeat
+		if lgplrfr.Parent then
+			local sRoot = speaker.Character and getRoot(speaker.Character)
+			local tRoot = lgplrfr.Character and getRoot(lgplrfr.Character)
+			if sRoot and tRoot then
+				sRoot.CFrame = tRoot.CFrame + Vector3.new(distance, 1, 0)
+			end
+			task.wait(lDelay)
+		else
+			loopgoto = nil
+		end
+	until loopgoto ~= lgplrfr
 end)
 
-addcmd('unloopgoto',{'noloopgoto'}, function(args, speaker)
+addcmd('unloopgoto', {'noloopgoto'}, function(args, speaker)
 	loopgoto = nil
 end)
 
