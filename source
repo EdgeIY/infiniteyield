@@ -4095,12 +4095,6 @@ Close.MouseButton1Click:Connect(function()
 	KeybindsFrame:TweenPosition(UDim2.new(0, 0, 0, 175), "InOut", "Quart", 0.5, true, nil)
 end)
 
-Keybinds.MouseButton1Click:Connect(function()
-	KeybindsFrame:TweenPosition(UDim2.new(0, 0, 0, 0), "InOut", "Quart", 0.5, true, nil)
-	wait(0.5)
-	SettingsHolder.Visible = false
-end)
-
 Add.MouseButton1Click:Connect(function()
 	KeybindEditor:TweenPosition(UDim2.new(0.5, -180, 0, 260), "InOut", "Quart", 0.5, true, nil)
 end)
@@ -6187,9 +6181,9 @@ Add_2.MouseButton1Click:Connect(function()
 		if string.find(Cmdbar_2.Text, "\\\\") or string.find(Cmdbar_3.Text, "\\\\") then
 			notify('Keybind Error','Only use one backslash to keybind multiple commands into one keybind or command')
 		else
-			if newToggle and Cmdbar_3.Text ~= '' and Cmdbar_2.text ~= '' then
+			if newToggle and Cmdbar_3.Text ~= '' and Cmdbar_2.Text ~= '' then
 				addbind(Cmdbar_2.Text,keyPressed,false,Cmdbar_3.Text)
-			elseif not newToggle and Cmdbar_2.text ~= '' then
+			elseif not newToggle and Cmdbar_2.Text ~= '' then
 				addbind(Cmdbar_2.Text,keyPressed,bindChosenKeyUp)
 			else
 				return
@@ -10551,8 +10545,14 @@ addcmd("animation", {"anim"}, function(args, speaker)
 end)
 
 addcmd("emote", {"em"}, function(args, speaker)
-	local anim = humanoid:PlayEmoteAndGetAnimTrackById(args[1])
-	if args[2] then anim:AdjustSpeed(tostring(args[2])) end
+	if not isNumber(args[1]) then return end
+	local id = tonumber(args[1])
+	local humanoid = speaker.Character and speaker.Character:FindFirstChildWhichIsA("Humanoid")
+
+	local success, anim = humanoid:PlayEmoteAndGetAnimTrackById(id)
+	if success and anim and args[2] and isNumber(args[2]) then
+		anim:AdjustSpeed(tonumber(args[2]))
+	end
 end)
 
 addcmd('noanim',{},function(args, speaker)
