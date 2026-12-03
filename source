@@ -4587,6 +4587,10 @@ CMDs[#CMDs + 1] = {NAME = 'togglefloat', DESC = 'Toggles float'}
 CMDs[#CMDs + 1] = {NAME = 'swim', DESC = 'Allows you to swim in the air'}
 CMDs[#CMDs + 1] = {NAME = 'unswim / noswim', DESC = 'Stops you from swimming everywhere'}
 CMDs[#CMDs + 1] = {NAME = 'toggleswim', DESC = 'Toggles swimming'}
+CMDs[#CMDs + 1] = {NAME = 'antichartp / antictp [safe] [snap]', DESC = 'Stops your character being teleported'}
+CMDs[#CMDs + 1] = {NAME = 'unantichartp / unantictp', DESC = 'Disables antichartp'}
+CMDs[#CMDs + 1] = {NAME = 'antitpsafe [number]', DESC = 'Sets the safe movement threshold for antichartp'}
+CMDs[#CMDs + 1] = {NAME = 'antitpsnap [number]', DESC = 'Sets the snap distance threshold for antichartp'}
 CMDs[#CMDs + 1] = {NAME = '', DESC = ''}
 CMDs[#CMDs + 1] = {NAME = 'setwaypoint / swp [name]', DESC = 'Sets a waypoint at your position'}
 CMDs[#CMDs + 1] = {NAME = 'waypointpos / wpp [name] [X Y Z]', DESC = 'Sets a waypoint with specified coordinates'}
@@ -7605,6 +7609,54 @@ addcmd('toggleswim',{},function(args, speaker)
 	else
 		execCmd('swim')
 	end
+end)
+
+safeThreshold = 6
+snapThreshold = 15
+addcmd('antichartp', {'antictp'}, function(args, speaker)
+	execCmd("unantichartp nonotify")
+
+	if args[1] then safeThreshold = tonumber(args[1]) or safeThreshold end
+	if args[2] then snapThreshold = tonumber(args[2]) or snapThreshold end
+
+	local lastCFrame, lastRoot
+
+	antitpchr = RunService.RenderStepped:Connect(function()
+		local hrp = speaker.Character and getRoot(speaker.Character)
+		if not hrp then return end
+
+		if hrp ~= lastRoot then
+			lastRoot = hrp
+			lastCFrame = hrp.CFrame
+			return
+		end
+
+		local distance = (hrp.Position - lastCFrame.Position).Magnitude
+		if distance <= safeThreshold then
+			lastCFrame = hrp.CFrame
+		elseif distance > snapThreshold then
+			hrp.CFrame = lastCFrame
+		end
+	end)
+	notify("Anti Char TP", string.format("Enabled (Safe: %s | Snap: %s)", safeThreshold, snapThreshold))
+end)
+
+addcmd('unantichartp', {'unantictp'}, function(args, speaker)
+	if antitpchr then
+		antitpchr:Disconnect()
+		antitpchr = nil
+	end
+	if args[1] ~= "nonotify" then notify("Anti Char TP", "Disabled.") end
+end)
+
+addcmd('antitpsafe', {}, function(args, speaker)
+	safeThreshold = tonumber(args[1]) or 6
+	notify("Anti Char TP", "Safe threshold set to " .. safeThreshold)
+end)
+
+addcmd('antitpsnap', {}, function(args, speaker)
+	snapThreshold = tonumber(args[1]) or 15
+	notify("Anti Char TP", "Snap threshold set to " .. snapThreshold)
 end)
 
 function find_duplicate_wps(wpname_lc)
