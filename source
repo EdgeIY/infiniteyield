@@ -10976,7 +10976,7 @@ end)
 addcmd("breadcrumbs", {"crumbs"}, function(args, speaker)
     startTrail("breadcrumbs", speaker, {
         duration = tonumber(args[1]) or 30,
-        yOffset = 3,
+        yOffset = 2.85,
         lockY = false,
         canCollide = false,
         transparency = 0.5,
