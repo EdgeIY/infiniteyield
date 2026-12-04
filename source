@@ -12516,9 +12516,7 @@ addcmd("toolcircle", {"tc"}, function(args, speaker)
 		elseif cimode == "lance" or cimode == "la" then
 			g = CFrame.new(0, 0, math.clamp(math.tan(angle), -5, 5) * scale) * CFrame.Angles(math.rad(90), 0, angle)
 		else
-			local x = circrad * math.cos(angle)
-			local z = circrad * math.sin(angle)
-			g = CFrame.new(x, z, 1) * CFrame.Angles(math.rad(90), 0, angle)
+			g = CFrame.Angles(0, angle, 0) * CFrame.new(0, 0, circrad)
 		end
 
 		if not tc_grips[item] then
