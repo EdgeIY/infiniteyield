@@ -12479,7 +12479,6 @@ end)
 
 tcActive = false
 tc_grips = {}
-
 addcmd("toolcircle", {"tc"}, function(args, speaker)
 	local char = speaker.Character
 	local tchum = char and char:FindFirstChildOfClass("Humanoid")
@@ -12488,7 +12487,8 @@ addcmd("toolcircle", {"tc"}, function(args, speaker)
 
 	tcActive = false
 	tchum:UnequipTools()
-	task.wait(0.1)
+	task.wait()
+	tcActive = true
 
 	local tools = {}
 	for _, item in ipairs(tbp:GetChildren()) do
@@ -12497,7 +12497,6 @@ addcmd("toolcircle", {"tc"}, function(args, speaker)
 		end
 	end
 
-	tcActive = true
 	local circrad = tonumber(args[1]) or 10
 	local scale = circrad / 2
 	local cimode = (args[2] or "horizontal"):lower()
@@ -12527,16 +12526,18 @@ addcmd("toolcircle", {"tc"}, function(args, speaker)
 		end
 
 		local toolact, toolchange, ancstool, tdied
-
 		local function cleanup()
-			if toolact then toolact:Disconnect() end
-			if toolchange then toolchange:Disconnect() end
-			if ancstool then ancstool:Disconnect() end
-			if tdied then tdied:Disconnect() end
+			toolact:Disconnect()
+			toolchange:Disconnect()
+			ancstool:Disconnect()
+			tdied:Disconnect()
 
-			if not tcActive and tc_grips[item] then
-				item.Grip = tc_grips[item]
-				tc_grips[item] = nil
+			if not tcActive then
+				local orig = tc_grips[item]
+				if orig then
+					item.Grip = orig
+					tc_grips[item] = nil
+				end
 			end
 		end
 
@@ -12547,8 +12548,8 @@ addcmd("toolcircle", {"tc"}, function(args, speaker)
 			item:Activate()
 		end)
 
-		toolchange = item:GetPropertyChangedSignal("Grip"):Connect(function()
-			if item.Grip ~= g then
+		toolchange = item.Changed:Connect(function(p)
+			if p == "Grip" and item.Grip ~= g then
 				item.Grip = g
 			end
 		end)
@@ -12571,9 +12572,12 @@ addcmd("untoolcircle", {"untc"}, function(args, speaker)
 	tchum:UnequipTools()
 
 	for _, item in ipairs(tbp:GetChildren()) do
-		if item:IsA("Tool") and tc_grips[item] then
-			item.Grip = tc_grips[item]
-			tc_grips[item] = nil
+		if item:IsA("Tool") then
+			local orig = tc_grips[item]
+			if orig then
+				item.Grip = orig
+				tc_grips[item] = nil
+			end
 		end
 	end
 end)
