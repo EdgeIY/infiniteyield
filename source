@@ -8236,6 +8236,7 @@ partEspTrigger = nil
 pecolor = "Lime green"
 
 function createPartEsp(part, tag)
+	if part:FindFirstChild(tag) then return end
 	local a = Instance.new("BoxHandleAdornment")
 	a.Name = tag
 	a.Parent = part
@@ -8262,7 +8263,7 @@ function partAdded(part)
 			createPartEsp(part, pName .. "_PESP")
 		end
 		if FindInTable(CNespParts, cName) then
-			createPartEsp(part, cName .. "_CNPESP")
+			createPartEsp(part, cName .. "_PCNESP")
 		end
 	end
 end
@@ -8296,15 +8297,15 @@ function removePartEsp(targetTable, suffix, args)
 		end
 	else
 		table.clear(targetTable)
-		if #espParts == 0 and #CNespParts == 0 and partEspTrigger then
-			partEspTrigger:Disconnect()
-			partEspTrigger = nil
-		end
 		for _, v in pairs(workspace:GetDescendants()) do
 			if v:IsA("BoxHandleAdornment") and v.Name:sub(-#suffix) == suffix then
 				v:Destroy()
 			end
 		end
+	end
+	if #espParts == 0 and #CNespParts == 0 and partEspTrigger then
+		partEspTrigger:Disconnect()
+		partEspTrigger = nil
 	end
 end
 
@@ -8313,7 +8314,7 @@ addcmd('partesp',{},function(args, speaker)
 end)
 
 addcmd('cnpartesp',{'classnamepartesp'},function(args, speaker)
-	togglePartEsp(CNespParts, "_CNPESP", true, args)
+	togglePartEsp(CNespParts, "_PCNESP", true, args)
 end)
 
 addcmd('unpartesp',{'nopartesp'},function(args, speaker)
@@ -8321,7 +8322,7 @@ addcmd('unpartesp',{'nopartesp'},function(args, speaker)
 end)
 
 addcmd('uncnpartesp',{'nocnpartesp', 'unclassnamepartesp', 'noclassnamepartesp'},function(args, speaker)
-	removePartEsp(CNespParts, "_CNPESP", args)
+	removePartEsp(CNespParts, "_PCNESP", args)
 end)
 
 addcmd('partespcolor',{},function(args, speaker)
