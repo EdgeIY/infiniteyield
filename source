@@ -12480,6 +12480,7 @@ end)
 tcActive = false
 tc_disgatt = randomString()
 addcmd("toolcircle", {"tc"}, function(args, speaker)
+	local ok, err = xpcall(function()
 	local char = speaker.Character
 	local tchum = char and char:FindFirstChildOfClass("Humanoid")
 	local tbp = speaker:FindFirstChildOfClass("Backpack")
@@ -12528,11 +12529,6 @@ addcmd("toolcircle", {"tc"}, function(args, speaker)
 			item:SetAttribute(tc_disgatt, item.Grip)
 		end
 
-		tdied = tchum.Died:Connect(function()
-			tcActive = false
-			cleanup()
-		end)
-
 		item.Grip = g
 		item.Parent = char
 
@@ -12563,6 +12559,15 @@ addcmd("toolcircle", {"tc"}, function(args, speaker)
 		end
 
 		ancstool = item.AncestryChanged:Connect(cleanup)
+		tdied = tchum.Died:Connect(function()
+			tcActive = false
+			cleanup()
+		end)
+	end
+	end, debug.traceback)
+
+	if not ok then
+		warn("[toolcircle error]:\n" .. tostring(err))
 	end
 end)
 
