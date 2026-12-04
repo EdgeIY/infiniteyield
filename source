@@ -7511,7 +7511,7 @@ addcmd('float', {'platform'},function(args, speaker)
 				floatName = nil
 			end)
 			local function floatPadLoop()
-				if pchar:FindFirstChild(floatName) and getRoot(pchar) then
+				if pchar and pchar:FindFirstChild(floatName) and getRoot(pchar) then
 					floatPart.CFrame = getRoot(pchar).CFrame * CFrame.new(0, floatPoint, 0)
 				else
 					floatingFunc:Disconnect()
