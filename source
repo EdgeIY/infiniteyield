@@ -4962,7 +4962,7 @@ CMDs[#CMDs + 1] = {NAME = 'boxreach [num]', DESC = 'Increases the hitbox of your
 CMDs[#CMDs + 1] = {NAME = 'unreach / noreach', DESC = 'Turns off reach'}
 CMDs[#CMDs + 1] = {NAME = 'grippos [X Y Z]', DESC = 'Changes your current tools grip position'}
 CMDs[#CMDs + 1] = {NAME = 'usetools [amount] [delay]', DESC = 'Activates all tools in your backpack at the same time'}
-CMDs[#CMDs + 1] = {NAME = 'toolcircle [radius] [h/v/li/s/w/la]', DESC = 'Creates a tool circle (mode: vertical/line/spiral/wave/lance)'}
+CMDs[#CMDs + 1] = {NAME = 'toolcircle [radius] [v/li/s/w/la]', DESC = 'Creates a tool circle (mode: vertical/line/spiral/wave/lance)'}
 CMDs[#CMDs + 1] = {NAME = 'untoolcircle', DESC = 'Removes the tool circle and returns tool grips'}
 CMDs[#CMDs + 1] = {NAME = '', DESC = ''}
 CMDs[#CMDs + 1] = {NAME = 'addalias [cmd] [alias]', DESC = 'Adds an alias to a command'}
