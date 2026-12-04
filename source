@@ -9179,7 +9179,7 @@ addcmd("unfeatherfall", {"unfef"}, function(args, speaker)
 	workspace.Gravity = oldGrav
 end)
 
-addcmd("fefvelocity", {"fefvelocitytarget", "fefvelotarget"}, function(args, speaker)
+addcmd("fefvelocity", {"fefvelo", "fefvelocitytarget", "fefvelotarget"}, function(args, speaker)
 	fefVeloTarget = tonumber(args[1]) or -1
 end)
 
