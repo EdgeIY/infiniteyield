@@ -4962,7 +4962,7 @@ CMDs[#CMDs + 1] = {NAME = 'boxreach [num]', DESC = 'Increases the hitbox of your
 CMDs[#CMDs + 1] = {NAME = 'unreach / noreach', DESC = 'Turns off reach'}
 CMDs[#CMDs + 1] = {NAME = 'grippos [X Y Z]', DESC = 'Changes your current tools grip position'}
 CMDs[#CMDs + 1] = {NAME = 'usetools [amount] [delay]', DESC = 'Activates all tools in your backpack at the same time'}
-CMDs[#CMDs + 1] = {NAME = 'toolcircle [radius] [h/v/li/s/w/la]', DESC = 'Creates a tool circle (mode: horizontal/vertical/line/spiral/wave/lance)'}
+CMDs[#CMDs + 1] = {NAME = 'toolcircle [radius] [h/v/li/s/w/la]', DESC = 'Creates a tool circle (mode: vertical/line/spiral/wave/lance)'}
 CMDs[#CMDs + 1] = {NAME = 'untoolcircle', DESC = 'Removes the tool circle and returns tool grips'}
 CMDs[#CMDs + 1] = {NAME = '', DESC = ''}
 CMDs[#CMDs + 1] = {NAME = 'addalias [cmd] [alias]', DESC = 'Adds an alias to a command'}
@@ -12499,7 +12499,7 @@ addcmd("toolcircle", {"tc"}, function(args, speaker)
 
 	local circrad = tonumber(args[1]) or 10
 	local scale = circrad / 2
-	local cimode = (args[2] or "horizontal"):lower()
+	local cimode = (args[2] or "vertical"):lower()
 
 	for i, item in ipairs(tools) do
 		local angle = (i - 1) * (math.pi * 2 / #tools)
@@ -12516,7 +12516,8 @@ addcmd("toolcircle", {"tc"}, function(args, speaker)
 		elseif cimode == "lance" or cimode == "la" then
 			g = CFrame.new(0, 0, math.clamp(math.tan(angle), -5, 5) * scale) * CFrame.Angles(math.rad(90), 0, angle)
 		else
-			g = CFrame.Angles(0, angle, 0) * CFrame.new(0, 0, circrad)
+			cimode = "vertical"
+			g = CFrame.new(0, 0, circrad) * CFrame.Angles(math.rad(90), 0, angle)
 		end
 
 		if not tc_grips[item] then
