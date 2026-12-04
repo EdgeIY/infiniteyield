@@ -4962,6 +4962,8 @@ CMDs[#CMDs + 1] = {NAME = 'boxreach [num]', DESC = 'Increases the hitbox of your
 CMDs[#CMDs + 1] = {NAME = 'unreach / noreach', DESC = 'Turns off reach'}
 CMDs[#CMDs + 1] = {NAME = 'grippos [X Y Z]', DESC = 'Changes your current tools grip position'}
 CMDs[#CMDs + 1] = {NAME = 'usetools [amount] [delay]', DESC = 'Activates all tools in your backpack at the same time'}
+CMDs[#CMDs + 1] = {NAME = 'toolcircle [radius] [h/v/li/s/w/la]', DESC = 'Creates a tool circle (mode: horizontal/vertical/line/spiral/wave/lance)'}
+CMDs[#CMDs + 1] = {NAME = 'untoolcircle', DESC = 'Removes the tool circle and returns tool grips'}
 CMDs[#CMDs + 1] = {NAME = '', DESC = ''}
 CMDs[#CMDs + 1] = {NAME = 'addalias [cmd] [alias]', DESC = 'Adds an alias to a command'}
 CMDs[#CMDs + 1] = {NAME = 'removealias [alias]', DESC = 'Removes a custom alias'}
@@ -12472,6 +12474,110 @@ addcmd('usetools', {}, function(args, speaker)
 			end
 			v.Parent = Backpack
 		end)
+	end
+end)
+
+tcActive = false
+tc_disgatt = randomString()
+addcmd("toolcircle", {"tc"}, function(args, speaker)
+	local char = speaker.Character
+	local tchum = char and char:FindFirstChildOfClass("Humanoid")
+	local tbp = speaker:FindFirstChildOfClass("Backpack")
+	if not (tchum and tbp) then return end
+
+	tcActive = false
+	tchum:UnequipTools()
+	tcActive = true
+
+	local tools = {}
+	for _, item in ipairs(tbp:GetChildren()) do
+		if item:IsA("Tool") then
+			table.insert(tools, item)
+		end
+	end
+
+	local circrad = tonumber(args[1]) or 10
+	local scale = circrad / 2
+	local cimode = (args[2] or "horizontal"):lower()
+
+	for i, item in ipairs(tools) do
+		local angle = (i - 1) * (math.pi * 2 / #tools)
+		local g
+
+		if cimode == "vertical" or cimode == "v" then
+			g = CFrame.new(0, 0, circrad) * CFrame.Angles(math.rad(90), 0, angle)
+		elseif cimode == "line" or cimode == "li" then
+			g = CFrame.new((i - #tools / 2) * scale, 0, 0) * CFrame.Angles(math.rad(90), 0, 0)
+		elseif cimode == "spiral" or cimode == "s" then
+			g = CFrame.new((angle / 3) * scale, 0, 0) * CFrame.Angles(math.rad(90), 0, angle * 2)
+		elseif cimode == "wave" or cimode == "w" then
+			g = CFrame.new(math.clamp(math.tan(angle), -3, 3) * scale, 0, 0) * CFrame.Angles(math.rad(90), 0, angle)
+		elseif cimode == "lance" or cimode == "la" then
+			g = CFrame.new(0, 0, math.clamp(math.tan(angle), -5, 5) * scale) * CFrame.Angles(math.rad(90), 0, angle)
+		else
+			local x = circrad * math.cos(angle)
+			local z = circrad * math.sin(angle)
+			g = CFrame.new(x, 1, z) * CFrame.Angles(0, -angle, 0)
+		end
+
+		if not item:GetAttribute(tc_disgatt) then
+			item:SetAttribute(tc_disgatt, item.Grip)
+		end
+
+		item.Grip = g
+		item.Parent = char
+
+		local toolact = IYMouse.Button1Down:Connect(function()
+			item:Activate()
+		end)
+
+		local toolchange = item.Changed:Connect(function(p)
+			if p == "Grip" and item.Grip ~= g then
+				item.Grip = g
+			end
+		end)
+
+		local ancstool, tdied
+		local function cleanup()
+			toolact:Disconnect()
+			toolchange:Disconnect()
+			ancstool:Disconnect()
+			tdied:Disconnect()
+
+			if not tcActive then
+				local orig = item:GetAttribute(tc_disgatt)
+				if orig then
+					item.Grip = orig
+					item:SetAttribute(tc_disgatt, nil)
+				end
+			end
+		end
+
+		ancstool = item.AncestryChanged:Connect(cleanup)
+		tdied = tchum.Died:Connect(function()
+			tcActive = false
+			cleanup()
+		end)
+	end
+end)
+
+addcmd("untoolcircle", {"untc"}, function(args, speaker)
+	tcActive = false
+	local char = speaker.Character
+	local tchum = char and char:FindFirstChildOfClass("Humanoid")
+	local tbp = speaker:FindFirstChildOfClass("Backpack")
+	if not (tchum and tbp) then return end
+
+	tchum:UnequipTools()
+
+	for _, item in ipairs(tbp:GetChildren()) do
+		if item:IsA("Tool") then
+			local orig = item:GetAttribute(tc_disgatt)
+			if orig then
+				item.Grip = orig
+				item:SetAttribute(tc_disgatt, nil)
+			end
+		end
 	end
 end)
 
