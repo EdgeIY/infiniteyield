@@ -13362,6 +13362,16 @@ addcmd('marble', {'ball'}, function(args, speaker)
         if UserInputService:GetFocusedTextBox() then
             return
         end
+
+		if IsOnMobile then
+			local moveDir = humanoid.MoveDirection
+        	if moveDir.Magnitude > 0 then
+           		local rollAxis = Vector3.new(moveDir.Z, 0, -moveDir.X).Unit
+            	ball.AssemblyAngularVelocity += rollAxis * delta * SPEED_MULTIPLIER
+			end
+			return
+        end
+
         if UserInputService:IsKeyDown(Enum.KeyCode.W) then
             ball.AssemblyAngularVelocity -= Camera.CFrame.RightVector * delta * SPEED_MULTIPLIER
         end
