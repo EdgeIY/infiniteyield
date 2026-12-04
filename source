@@ -12518,7 +12518,7 @@ addcmd("toolcircle", {"tc"}, function(args, speaker)
 		else
 			local x = circrad * math.cos(angle)
 			local z = circrad * math.sin(angle)
-			g = CFrame.new(x, 1, z) * CFrame.Angles(0, -angle, 0)
+			g = (item.Grip - item.Grip.Position) + Vector3.new(x, 1, z)
 		end
 
 		if not tc_grips[item] then
