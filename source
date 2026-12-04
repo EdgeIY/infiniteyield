@@ -12487,7 +12487,10 @@ addcmd("toolcircle", {"tc"}, function(args, speaker)
 
 	tcActive = false
 	tchum:UnequipTools()
-	task.wait()
+	while char:FindFirstChildOfClass("Tool") do
+    	char.ChildRemoved:Wait()
+	end
+
 	tcActive = true
 
 	local tools = {}
