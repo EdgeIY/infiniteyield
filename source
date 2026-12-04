@@ -4904,6 +4904,10 @@ CMDs[#CMDs + 1] = {NAME = 'infpathtools', DESC = 'Makes your tools go in a infin
 CMDs[#CMDs + 1] = {NAME = 'uninfpathtools', DESC = 'Stops infpathtools command'}
 CMDs[#CMDs + 1] = {NAME = 'trip [num] [volatile]', DESC = 'Makes your character fall over (higher num = more velocity/force)'}
 CMDs[#CMDs + 1] = {NAME = 'wallwalk / walkonwalls', DESC = 'Walk on walls'}
+CMDs[#CMDs + 1] = {NAME = 'featherfall / fef', DESC = 'Makes you fall more slowly'}
+CMDs[#CMDs + 1] = {NAME = 'unfeatherfall / unfef', DESC = 'Disables feather falling'}
+CMDs[#CMDs + 1] = {NAME = 'fefvelocity / fefvelocitytarget / fefvelotarget [num]', DESC = 'Sets the falling speed threshold for feather falling'}
+CMDs[#CMDs + 1] = {NAME = 'fefgravity / fefgrav [num]', DESC = 'Sets the target gravity while feather falling'}
 CMDs[#CMDs + 1] = {NAME = 'promptr6', DESC = 'Prompts the game to switch your rig type to R6'}
 CMDs[#CMDs + 1] = {NAME = 'promptr15', DESC = 'Prompts the game to switch your rig type to R15'}
 CMDs[#CMDs + 1] = {NAME = '', DESC = ''}
@@ -9142,6 +9146,45 @@ end)
 
 addcmd("wallwalk", {"walkonwalls"}, function(args, speaker)
 	tryLoading("https://raw.githubusercontent.com/infyiff/backup/main/wallwalker.lua")
+end)
+
+fefVeloTarget = -1
+fefGrav = 20
+oldGrav = workspace.Gravity 
+addcmd("featherfall", {"fef"}, function(args, speaker)
+	execCmd("unfeatherfall")
+	oldGrav = workspace.Gravity
+	local root = speaker.Character and getRoot(speaker.Character)
+	if not root then return end
+
+	ffloop = RunService.Stepped:Connect(function()
+		if not root or not root.Parent then
+			execCmd("unfeatherfall")
+			return
+		end
+					
+		if root.AssemblyLinearVelocity.Y < fefVeloTarget then
+			workspace.Gravity = fefGrav
+		else
+			workspace.Gravity = oldGrav
+		end
+	end)
+end)
+
+addcmd("unfeatherfall", {"unfef"}, function(args, speaker)
+	if ffloop then
+		ffloop:Disconnect()
+		ffloop = nil
+	end
+	workspace.Gravity = oldGrav
+end)
+
+addcmd("fefvelocity", {"fefvelo", "fefvelocitytarget", "fefvelotarget"}, function(args, speaker)
+	fefVeloTarget = tonumber(args[1]) or -1
+end)
+
+addcmd("fefgravity", {"fefgrav"}, function(args, speaker)
+	fefGrav = tonumber(args[1]) or 20
 end)
 
 addcmd('age',{},function(args, speaker)
