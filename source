@@ -12480,17 +12480,17 @@ end)
 tcActive = false
 tc_disgatt = randomString()
 addcmd("toolcircle", {"tc"}, function(args, speaker)
-	local ok, err = xpcall(function()
-	local char = speaker.Character
+	print("[TC 1] Started! speaker =", speaker)
+	local char = speaker and speaker.Character
 	local tchum = char and char:FindFirstChildOfClass("Humanoid")
-	local tbp = speaker:FindFirstChildOfClass("Backpack")
+	local tbp = speaker and speaker:FindFirstChildOfClass("Backpack")
+	print("[TC 2] char =", char, "hum =", tchum, "bp =", tbp)
 	if not (tchum and tbp) then return end
 
 	tcActive = false
 	tchum:UnequipTools()
 	task.wait(0.1)
-
-	tcActive = true
+	print("[TC 3] Unequipped! Items in backpack:", #tbp:GetChildren())
 
 	local tools = {}
 	for _, item in ipairs(tbp:GetChildren()) do
@@ -12498,7 +12498,9 @@ addcmd("toolcircle", {"tc"}, function(args, speaker)
 			table.insert(tools, item)
 		end
 	end
+	print("[TC 4] Found tools:", #tools)
 
+	tcActive = true
 	local circrad = tonumber(args[1]) or 10
 	local scale = circrad / 2
 	local cimode = (args[2] or "horizontal"):lower()
@@ -12527,25 +12529,13 @@ addcmd("toolcircle", {"tc"}, function(args, speaker)
 			item:SetAttribute(tc_disgatt, item.Grip)
 		end
 
-		item.Grip = g
-		item.Parent = char
+		local toolact, toolchange, ancstool, tdied
 
-		local toolact = IYMouse.Button1Down:Connect(function()
-			item:Activate()
-		end)
-
-		local toolchange = item.Changed:Connect(function(p)
-			if p == "Grip" and item.Grip ~= g then
-				item.Grip = g
-			end
-		end)
-
-		local ancstool, tdied
 		local function cleanup()
-			toolact:Disconnect()
-			toolchange:Disconnect()
-			ancstool:Disconnect()
-			tdied:Disconnect()
+			if toolact then toolact:Disconnect() end
+			if toolchange then toolchange:Disconnect() end
+			if ancstool then ancstool:Disconnect() end
+			if tdied then tdied:Disconnect() end
 
 			if not tcActive then
 				local orig = item:GetAttribute(tc_disgatt)
@@ -12556,16 +12546,25 @@ addcmd("toolcircle", {"tc"}, function(args, speaker)
 			end
 		end
 
+		item.Grip = g
+		item.Parent = char
+		print("[TC 5] Equipped:", item.Name, "Parent is now:", item.Parent)
+
+		toolact = IYMouse.Button1Down:Connect(function()
+			item:Activate()
+		end)
+
+		toolchange = item:GetPropertyChangedSignal("Grip"):Connect(function()
+			if item.Grip ~= g then
+				item.Grip = g
+			end
+		end)
+
 		ancstool = item.AncestryChanged:Connect(cleanup)
 		tdied = tchum.Died:Connect(function()
 			tcActive = false
 			cleanup()
 		end)
-	end
-	end, debug.traceback)
-
-	if not ok then
-		warn("[toolcircle error]:\n" .. tostring(err))
 	end
 end)
 
