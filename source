@@ -12478,19 +12478,17 @@ addcmd('usetools', {}, function(args, speaker)
 end)
 
 tcActive = false
-tc_disgatt = randomString()
+tc_grips = {}
+
 addcmd("toolcircle", {"tc"}, function(args, speaker)
-	print("[TC 1] Started! speaker =", speaker)
-	local char = speaker and speaker.Character
+	local char = speaker.Character
 	local tchum = char and char:FindFirstChildOfClass("Humanoid")
-	local tbp = speaker and speaker:FindFirstChildOfClass("Backpack")
-	print("[TC 2] char =", char, "hum =", tchum, "bp =", tbp)
+	local tbp = speaker:FindFirstChildOfClass("Backpack")
 	if not (tchum and tbp) then return end
 
 	tcActive = false
 	tchum:UnequipTools()
 	task.wait(0.1)
-	print("[TC 3] Unequipped! Items in backpack:", #tbp:GetChildren())
 
 	local tools = {}
 	for _, item in ipairs(tbp:GetChildren()) do
@@ -12498,7 +12496,6 @@ addcmd("toolcircle", {"tc"}, function(args, speaker)
 			table.insert(tools, item)
 		end
 	end
-	print("[TC 4] Found tools:", #tools)
 
 	tcActive = true
 	local circrad = tonumber(args[1]) or 10
@@ -12525,8 +12522,8 @@ addcmd("toolcircle", {"tc"}, function(args, speaker)
 			g = CFrame.new(x, 1, z) * CFrame.Angles(0, -angle, 0)
 		end
 
-		if not item:GetAttribute(tc_disgatt) then
-			item:SetAttribute(tc_disgatt, item.Grip)
+		if not tc_grips[item] then
+			tc_grips[item] = item.Grip
 		end
 
 		local toolact, toolchange, ancstool, tdied
@@ -12537,18 +12534,14 @@ addcmd("toolcircle", {"tc"}, function(args, speaker)
 			if ancstool then ancstool:Disconnect() end
 			if tdied then tdied:Disconnect() end
 
-			if not tcActive then
-				local orig = item:GetAttribute(tc_disgatt)
-				if orig then
-					item.Grip = orig
-					item:SetAttribute(tc_disgatt, nil)
-				end
+			if not tcActive and tc_grips[item] then
+				item.Grip = tc_grips[item]
+				tc_grips[item] = nil
 			end
 		end
 
 		item.Grip = g
 		item.Parent = char
-		print("[TC 5] Equipped:", item.Name, "Parent is now:", item.Parent)
 
 		toolact = IYMouse.Button1Down:Connect(function()
 			item:Activate()
@@ -12578,12 +12571,9 @@ addcmd("untoolcircle", {"untc"}, function(args, speaker)
 	tchum:UnequipTools()
 
 	for _, item in ipairs(tbp:GetChildren()) do
-		if item:IsA("Tool") then
-			local orig = item:GetAttribute(tc_disgatt)
-			if orig then
-				item.Grip = orig
-				item:SetAttribute(tc_disgatt, nil)
-			end
+		if item:IsA("Tool") and tc_grips[item] then
+			item.Grip = tc_grips[item]
+			tc_grips[item] = nil
 		end
 	end
 end)
