@@ -12487,6 +12487,7 @@ addcmd("toolcircle", {"tc"}, function(args, speaker)
 
 	tcActive = false
 	tchum:UnequipTools()
+	task.wait()
 	tcActive = true
 
 	local tools = {}
