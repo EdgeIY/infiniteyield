@@ -13417,8 +13417,10 @@ addcmd('unmarble', {'unball'}, function(args, speaker)
 		originalShape = nil
     end
 
-    humanoid.PlatformStand = false
-	Camera.CameraSubject = humanoid
+    if humanoid then
+    	humanoid.PlatformStand = false
+		Camera.CameraSubject = humanoid
+	end
 end)
 
 addcmd("removeads", {"adblock"}, function(args, speaker)
