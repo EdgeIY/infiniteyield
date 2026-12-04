@@ -12528,6 +12528,11 @@ addcmd("toolcircle", {"tc"}, function(args, speaker)
 			item:SetAttribute(tc_disgatt, item.Grip)
 		end
 
+		tdied = tchum.Died:Connect(function()
+			tcActive = false
+			cleanup()
+		end)
+
 		item.Grip = g
 		item.Parent = char
 
@@ -12558,10 +12563,6 @@ addcmd("toolcircle", {"tc"}, function(args, speaker)
 		end
 
 		ancstool = item.AncestryChanged:Connect(cleanup)
-		tdied = tchum.Died:Connect(function()
-			tcActive = false
-			cleanup()
-		end)
 	end
 end)
 
