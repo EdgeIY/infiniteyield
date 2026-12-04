@@ -8642,10 +8642,8 @@ addcmd('tweengotocamera',{'tweengotocam','tgotocam','ttocam'},function(args, spe
 end)
 
 addcmd('fov',{},function(args, speaker)
-	local fov = args[1] or 70
-	if isNumber(fov) then
-		workspace.CurrentCamera.FieldOfView = tonumber(fov)
-	end
+	local fov = tonumber(args[1]) or 70
+	workspace.CurrentCamera.FieldOfView = fov
 end)
 
 local preMaxZoom = Players.LocalPlayer.CameraMaxZoomDistance
