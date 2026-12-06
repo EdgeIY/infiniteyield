@@ -4794,7 +4794,6 @@ CMDs[#CMDs + 1] = {NAME = 'maxslopeangle / msa [num]', DESC = 'Adjusts MaxSlopeA
 CMDs[#CMDs + 1] = {NAME = 'gravity / grav [num] (CLIENT)', DESC = 'Change your gravity'}
 CMDs[#CMDs + 1] = {NAME = 'sit', DESC = 'Makes your character sit'}
 CMDs[#CMDs + 1] = {NAME = 'lay / laydown', DESC = 'Makes your character lay down'}
-CMDs[#CMDs + 1] = {NAME = 'unlay / unlaydown', DESC = 'Stops your character lay down'}
 CMDs[#CMDs + 1] = {NAME = 'sitwalk', DESC = 'Makes your character sit while still being able to walk'}
 CMDs[#CMDs + 1] = {NAME = 'nosit', DESC = 'Prevents your character from sitting'}
 CMDs[#CMDs + 1] = {NAME = 'unnosit', DESC = 'Disables nosit'}
@@ -9993,15 +9992,6 @@ addcmd("lay", {"laydown"}, function(args, speaker)
 	task.wait(0.1)
 	getRoot(speaker.Character).CFrame = getRoot(speaker.Character).CFrame * CFrame.Angles(math.pi * 0.5, 0, 0)
 	execCmd("stopanims")
-end)
-
-addcmd("unlay", {"unlaydown"}, function(args, speaker)
-	local humanoid = speaker.Character:FindFirstChildWhichIsA("Humanoid")
-	local root = getRoot(speaker.Character)
-	root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, select(2, root.CFrame:ToOrientation()), 0)
-	task.wait(0.1)
-	humanoid.Sit = false
-	execCmd("refreshanims")
 end)
 
 addcmd("sitwalk", {}, function(args, speaker)
