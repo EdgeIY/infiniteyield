@@ -9840,11 +9840,13 @@ end)
 addcmd("raknetdesync", {"rnd"}, function(args, speaker)
 	if not (raknet and raknet.desync) then return notify("Incompatible Exploit", "Your exploit does not support this command (missing raknet.desync())") end
 	raknet.desync(true)
+	return "Enabled"
 end)
 
 addcmd("unraknetdesync", {"unrnd"}, function(args, speaker)
 	if not (raknet and raknet.desync) then return notify("Incompatible Exploit", "Your exploit does not support this command (missing raknet.desync())") end
 	raknet.desync(false)
+	return "Disabled"
 end)
 
 addcmd("hipheight", {"hheight"}, function(args, speaker)
