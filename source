@@ -4787,7 +4787,7 @@ CMDs[#CMDs + 1] = {NAME = 'loopjumppower / loopjp [num]', DESC = 'Loops your jum
 CMDs[#CMDs + 1] = {NAME = 'unloopjumppower / unloopjp', DESC = 'Turns off loopjumppower'}
 CMDs[#CMDs + 1] = {NAME = 'maxslopeangle / msa [num]', DESC = 'Adjusts MaxSlopeAngle'}
 CMDs[#CMDs + 1] = {NAME = 'gravity / grav [num] (CLIENT)', DESC = 'Change your gravity'}
-CMDs[#CMDs + 1] = {NAME = 'infsimrad', DESC = 'Infinite simulation radius'}
+CMDs[#CMDs + 1] = {NAME = 'infsimrad', DESC = 'Tries to make the simulation radius infinite'}
 CMDs[#CMDs + 1] = {NAME = 'setfflag [flag] [value]', DESC = 'Changes the value of a FastFlag'}
 CMDs[#CMDs + 1] = {NAME = 'raknetdesync / rnd', DESC = 'Enables RakNet desync'}
 CMDs[#CMDs + 1] = {NAME = 'unraknetdesync / unrnd', DESC = 'Disables RakNet desync'}
@@ -9812,10 +9812,12 @@ addcmd("gravity", {"grav"}, function(args, speaker)
 end)
 
 addcmd("infsimrad", {"infsimradius", "infsimulationradius"}, function(args, speaker)
-    if typeof(sethiddenproperty) == "function" then
-        pcall(sethiddenproperty, LocalPlayer, "MaximumSimulationRadius", 1e9)
-        pcall(sethiddenproperty, LocalPlayer, "SimulationRadius", 1e9)
-    end
+    if sethidden then
+        pcall(sethidden, speaker, "MaximumSimulationRadius", 1e9)
+        pcall(sethidden, speaker, "SimulationRadius", 1e9)
+    else
+		notify("Incompatible Exploit", "Your exploit does not support this command (missing sethiddenproperty)")
+	end
 end)
 
 addcmd("setfflag", {"fflag", "setflag"}, function(args, speaker)
