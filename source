@@ -4943,6 +4943,8 @@ CMDs[#CMDs + 1] = {NAME = 'clickteleport', DESC = 'Go to Settings > Keybinds > A
 CMDs[#CMDs + 1] = {NAME = 'clickfor', DESC = 'Click a player to run (click type) (player)'}
 CMDs[#CMDs + 1] = {NAME = 'unclickfor', DESC = 'Disables clickfor'}
 CMDs[#CMDs + 1] = {NAME = 'clicktype [type]', DESC = 'Sets click type'}
+CMDs[#CMDs + 1] = {NAME = 'clickfiretouch', DESC = 'Click a part with a TouchTransmitter to firetouchinterest'}
+CMDs[#CMDs + 1] = {NAME = 'unclickfiretouch', DESC = 'Disables clickfiretouch'}
 CMDs[#CMDs + 1] = {NAME = 'mouseteleport / mousetp', DESC = 'Teleports your character to your mouse. This is recommended as a keybind'}
 CMDs[#CMDs + 1] = {NAME = 'mousewalkto / mousewt', DESC = 'Makes your character walk to your mouse'}
 CMDs[#CMDs + 1] = {NAME = '', DESC = ''}
@@ -6346,6 +6348,7 @@ end
 
 clickFor = false
 clickType = "bang"
+clickTouch = false
 IYMouse.Button1Down:Connect(function()
 	for i,v in pairs(binds) do
 		if v.COMMAND == 'clicktp' then
@@ -6379,6 +6382,18 @@ IYMouse.Button1Down:Connect(function()
 				end
 			end
 		end)
+	elseif clickTouch and IYMouse.Target then
+		local touch = IYMouse.Target:FindFirstChildOfClass("TouchTransmitter")
+		if touch then
+			local character = Players.LocalPlayer.Character
+			local hrp = character and getRoot(character)
+
+			if hrp then
+				firetouchinterest(hrp, IYMouse.Target, 0)
+				task.wait()
+				firetouchinterest(hrp, IYMouse.Target, 1)
+			end
+		end
 	end
 end)
 
@@ -12763,10 +12778,12 @@ end)
 
 addcmd("clickfor", {}, function(args, speaker)
 	clickFor = true
+	return "Enabled"
 end)
 
 addcmd("unclickfor", {}, function(args, speaker)
 	clickFor = false
+	return "Disabled"
 end)
 
 addcmd("clicktype", {}, function(args, speaker)
@@ -12774,11 +12791,22 @@ addcmd("clicktype", {}, function(args, speaker)
 	return "Assigned as " .. clickType
 end)
 
-addcmd("antifling", {}, function(args, speaker)
-	if antifling then
-		antifling:Disconnect()
-		antifling = nil
+addcmd("clickfiretouch", {"clicktouch"}, function(args, speaker)
+	if firetouchinterest then
+		clickTouch = true
+		return "Enabled"
+	else
+		notify("Incompatible Exploit", "Your exploit does not support this command (missing firetouchinterest)")
 	end
+end)
+
+addcmd("unclickfiretouch", {"unclicktouch"}, function(args, speaker)
+	clickTouch = false
+	return "Disabled"
+end)
+
+addcmd("antifling", {}, function(args, speaker)
+	execCmd("unantifling")
 	antifling = RunService.Stepped:Connect(function()
 		for _, player in pairs(Players:GetPlayers()) do
 			if player ~= speaker and player.Character then
