@@ -4678,9 +4678,8 @@ CMDs[#CMDs + 1] = {NAME = 'togglexray', DESC = 'Toggles xray'}
 CMDs[#CMDs + 1] = {NAME = '', DESC = ''}
 CMDs[#CMDs + 1] = {NAME = 'view / spectate [player]', DESC = 'View a player'}
 CMDs[#CMDs + 1] = {NAME = 'viewpart / viewp [part name]', DESC = 'View a part'}
-CMDs[#CMDs + 1] = {NAME = 'unview / unspectate', DESC = 'Stops viewing player/part'}
 CMDs[#CMDs + 1] = {NAME = 'viewwaypoint / viewwp [name]', DESC = 'View a waypoint'}
-CMDs[#CMDs + 1] = {NAME = 'unviewwaypoint / unviewwp', DESC = 'Stops viewing a waypoint'}
+CMDs[#CMDs + 1] = {NAME = 'unview / unspectate', DESC = 'Stops viewing player/part/waypoint'}
 CMDs[#CMDs + 1] = {NAME = 'freecam / fcam / fc', DESC = 'Allows you to freely move camera around the game'}
 CMDs[#CMDs + 1] = {NAME = 'freecampos / fcpos [X Y Z]', DESC = 'Moves / opens freecam in a certain position'}
 CMDs[#CMDs + 1] = {NAME = 'freecamwaypoint / fcwp [name]', DESC = 'Moves / opens freecam to a waypoint'}
@@ -8527,22 +8526,48 @@ addcmd('viewpart',{'viewp'},function(args, speaker)
 	end
 end)
 
-addcmd('unview',{'unspectate'},function(args, speaker)
+addcmd('unview', {'unspectate', 'unviewwaypoint', 'unviewwp'}, function(args, speaker)
 	StopFreecam()
+
+	local wasViewing = false
+
 	if viewing ~= nil then
 		viewing = nil
-		notify('Spectate','View turned off')
+		wasViewing = true
 	end
+
 	if viewDied then
 		viewDied:Disconnect()
-		viewChanged:Disconnect()
+		viewDied = nil
 	end
-	workspace.CurrentCamera.CameraSubject = speaker.Character
+
+	if viewChanged then
+		viewChanged:Disconnect()
+		viewChanged = nil
+	end
+
+	if wpCamAnchor then
+		wpCamAnchor:Destroy()
+		wpCamAnchor = nil
+		wasViewing = true
+	end
+
+	local cam = workspace.CurrentCamera
+	cam.CameraType = Enum.CameraType.Custom
+
+	local char = speaker.Character
+	if char then
+		cam.CameraSubject = char:FindFirstChildWhichIsA('Humanoid') or char
+	end
+
+	if wasViewing and args[1] ~= "nonotify" then
+		notify('Unviewed', 'Returned camera to your character.')
+	end
 end)
 
 wpCamAnchor = nil
 addcmd('viewwaypoint', {'viewwp'}, function(args, speaker)
-	execCmd("unviewwp nonotify")
+	execCmd("unview nonotify")
 	local WPName = tostring(getstring(1, args)) or ""
 	local wpname_lc = WPName:lower()
 	local cam = workspace.CurrentCamera
@@ -8589,20 +8614,6 @@ addcmd('viewwaypoint', {'viewwp'}, function(args, speaker)
 	end
 
 	notify("Waypoint Error", "No waypoint of name: ".. WPName)
-end)
-
-addcmd('unviewwaypoint', {'unviewwp'}, function(args, speaker)
-	if wpCamAnchor then
-		wpCamAnchor:Destroy()
-		wpCamAnchor = nil
-	end
-	
-	workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
-	workspace.CurrentCamera.CameraSubject = speaker.Character:FindFirstChildWhichIsA('Humanoid')
-
-	if args[1] ~= "nonotify" then
-		notify('Unviewed', 'Returned camera to your character.')
-	end
 end)
 
 fcRunning = false
