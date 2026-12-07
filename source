@@ -4943,8 +4943,8 @@ CMDs[#CMDs + 1] = {NAME = 'clickteleport', DESC = 'Go to Settings > Keybinds > A
 CMDs[#CMDs + 1] = {NAME = 'clickfor', DESC = 'Click a player to run (click type) (player)'}
 CMDs[#CMDs + 1] = {NAME = 'unclickfor', DESC = 'Disables clickfor'}
 CMDs[#CMDs + 1] = {NAME = 'clicktype [type]', DESC = 'Sets click type'}
-CMDs[#CMDs + 1] = {NAME = 'clickfiretouch', DESC = 'Click a part with a TouchTransmitter to firetouchinterest'}
-CMDs[#CMDs + 1] = {NAME = 'unclickfiretouch', DESC = 'Disables clickfiretouch'}
+CMDs[#CMDs + 1] = {NAME = 'clickfiretouch / clicktouch', DESC = 'Click a part with a TouchTransmitter to firetouchinterest'}
+CMDs[#CMDs + 1] = {NAME = 'unclickfiretouch / unclicktouch', DESC = 'Disables clickfiretouch'}
 CMDs[#CMDs + 1] = {NAME = 'mouseteleport / mousetp', DESC = 'Teleports your character to your mouse. This is recommended as a keybind'}
 CMDs[#CMDs + 1] = {NAME = 'mousewalkto / mousewt', DESC = 'Makes your character walk to your mouse'}
 CMDs[#CMDs + 1] = {NAME = '', DESC = ''}
@@ -6378,12 +6378,13 @@ IYMouse.Button1Down:Connect(function()
 			if tmodel and tmodel:FindFirstChild("Humanoid") then
 				local target = Players:GetPlayerFromCharacter(tmodel)
 				if target and target ~= Players.LocalPlayer then
-					execCmd(clickType .. " " .. target.Name) -- potential feat: save clickType to a file?
+					execCmd(clickType .. " " .. target.Name)
 				end
 			end
 		end)
 	elseif clickTouch and IYMouse.Target then
-		local touch = IYMouse.Target:FindFirstChildOfClass("TouchTransmitter")
+        -- FindFirstChildOfClass("TouchTransmitter")
+		local touch = IYMouse.Target:FindFirstChildWhichIsA("TouchTransmitter", true)
 		if touch then
 			local character = Players.LocalPlayer.Character
 			local hrp = character and getRoot(character)
