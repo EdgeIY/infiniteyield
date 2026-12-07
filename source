@@ -8240,20 +8240,19 @@ addcmd("unantilag", {"unboostfps", "unlowgraphics", "highgraphics"}, function(ar
 end)
 
 normal_fps = nil
-if getfpscap and type(getfpscap) == "function" then
+if getfpscap then
 	normal_fps = getfpscap()
 end
 
 addcmd("setfpscap", {"fpscap", "maxfps"}, function(args, speaker)
 	execCmd("removefpscap")
 
-	if args[1] and args[1]:lower() == "none" then return end
 	local fpsCap = tonumber(args[1]) or 100000
 	if fpsCap <= 0 then
 		return notify("Invalid argument", "FPS Cap must be greater than 0.")
 	end
 
-	if setfpscap and type(setfpscap) == "function" then
+	if getfpscap then
 		setfpscap(fpsCap)
 	else
 		local targetFrameTime = 1 / fpsCap
@@ -8268,7 +8267,7 @@ end)
 
 addcmd("removefpscap", {"unfpscap"}, function(args, speaker)
 	if fpscaploop then fpscaploop:Disconnect() fpscaploop = nil end
-	if setfpscap and type(setfpscap) == "function" then
+	if getfpscap then
 		setfpscap(normal_fps or 1000)
 	end
 end)
