@@ -12000,13 +12000,15 @@ end)
 addcmd("clickfiretouch", {"clicktouch"}, function(args, speaker)
 	if firetouchinterest then
 		clickTouch = true
+		return "Enabled"
 	else
-		notify("Incompatible Exploit","Your exploit does not support this command (missing firetouchinterest)")
+		notify("Incompatible Exploit", "Your exploit does not support this command (missing firetouchinterest)")
 	end
 end)
 
 addcmd("unclickfiretouch", {"unclicktouch"}, function(args, speaker)
 	clickTouch = false
+	return "Disabled"
 end)
 
 addcmd("antifling", {}, function(args, speaker)
