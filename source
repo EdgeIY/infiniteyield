@@ -8493,25 +8493,23 @@ end)
 viewing = nil
 addcmd('view',{'spectate'},function(args, speaker)
 	execCmd("unview nonotify")
-	local players = getPlayer(args[1], speaker)
-	for i,v in pairs(players) do
-		if viewDied then
-			viewDied:Disconnect()
-			viewChanged:Disconnect()
-		end
-		viewing = Players[v]
+	local viewpl = getPlayer(args[1], speaker)[1]
+    local realviewpl = viewpl and Players:FindFirstChild(viewpl)
+	viewing = realviewpl
+	workspace.CurrentCamera.CameraSubject = viewing.Character
+	notify('Spectate','Viewing ' .. realviewpl.Name)
+	local function viewDiedFunc()
+		realviewpl.Character:WaitForChild("HumanoidRootPart")
 		workspace.CurrentCamera.CameraSubject = viewing.Character
-		notify('Spectate','Viewing ' .. Players[v].Name)
-		local function viewDiedFunc()
-			repeat wait() until Players[v].Character ~= nil and getRoot(Players[v].Character)
-			workspace.CurrentCamera.CameraSubject = viewing.Character
-		end
-		viewDied = Players[v].CharacterAdded:Connect(viewDiedFunc)
-		local function viewChangedFunc()
-			workspace.CurrentCamera.CameraSubject = viewing.Character
-		end
-		viewChanged = workspace.CurrentCamera:GetPropertyChangedSignal("CameraSubject"):Connect(viewChangedFunc)
 	end
+	
+	viewDied = realviewpl.CharacterAdded:Connect(viewDiedFunc)
+		
+	local function viewChangedFunc()
+		workspace.CurrentCamera.CameraSubject = viewing.Character
+	end
+		
+	viewChanged = workspace.CurrentCamera:GetPropertyChangedSignal("CameraSubject"):Connect(viewChangedFunc)
 end)
 
 addcmd('viewpart',{'viewp'},function(args, speaker)
