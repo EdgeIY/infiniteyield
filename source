@@ -8492,7 +8492,7 @@ end)
 
 viewing = nil
 addcmd('view',{'spectate'},function(args, speaker)
-	StopFreecam()
+	execCmd("unview nonotify")
 	local players = getPlayer(args[1], speaker)
 	for i,v in pairs(players) do
 		if viewDied then
@@ -8515,15 +8515,71 @@ addcmd('view',{'spectate'},function(args, speaker)
 end)
 
 addcmd('viewpart',{'viewp'},function(args, speaker)
-	StopFreecam()
+    execCmd("unview nonotify")
 	if args[1] then
+        local vpname = getstring(1, args):lower() 
 		for i,v in pairs(workspace:GetDescendants()) do
-			if v.Name:lower() == getstring(1, args):lower() and v:IsA("BasePart") then
+			if v.Name:lower() == vpname and v:IsA("BasePart") then
+                viewing = true
 				wait(0.1)
 				workspace.CurrentCamera.CameraSubject = v
+                return
 			end
 		end
 	end
+end)
+
+wpCamAnchor = nil
+addcmd('viewwaypoint', {'viewwp'}, function(args, speaker)
+	execCmd("unview nonotify")
+	local WPName = tostring(getstring(1, args)) or ""
+	local wpname_lc = WPName:lower()
+	local cam = workspace.CurrentCamera
+
+	for _, wp in pairs(WayPoints) do
+		if tostring(wp.NAME):lower() == wpname_lc then			
+			local target_wp_pos = Vector3.new(wp.COORD[1], wp.COORD[2], wp.COORD[3])
+			if workspace.StreamingEnabled then
+				task.spawn(speaker.RequestStreamAroundAsync, speaker, target_wp_pos, 5)
+			end
+
+			wpCamAnchor = Instance.new("Part")
+			wpCamAnchor.Anchored = true
+			wpCamAnchor.CanCollide = false
+			wpCamAnchor.Transparency = 1
+			wpCamAnchor.Size = Vector3.new(1, 1, 1)
+			wpCamAnchor.Position = target_wp_pos
+			wpCamAnchor.Parent = workspace
+			
+			cam.CameraType = Enum.CameraType.Custom
+			cam.CameraSubject = wpCamAnchor
+            viewing = true
+			notify('Viewing Waypoint', 'Now viewing "' .. wp.NAME .. '"')
+			return
+		end
+	end
+
+	for _, pwp in pairs(pWayPoints) do
+		if tostring(pwp.NAME):lower() == wpname_lc then
+			local target_wp_part = pwp.COORD[1]
+			if not target_wp_part or not target_wp_part.Parent then
+				notify('Waypoint Error', 'Waypoint part no longer exists.')
+				return
+			end
+
+			if workspace.StreamingEnabled then
+				task.spawn(speaker.RequestStreamAroundAsync, speaker, target_wp_part.Position, 5)
+			end
+						
+			cam.CameraType = Enum.CameraType.Custom
+			cam.CameraSubject = target_wp_part
+            viewing = true
+			notify('Viewing Waypoint', 'Now viewing "' .. pwp.NAME .. '"')
+			return
+		end
+	end
+
+	notify("Waypoint Error", "No waypoint of name: ".. WPName)
 end)
 
 addcmd('unview', {'unspectate', 'unviewwaypoint', 'unviewwp'}, function(args, speaker)
@@ -8563,57 +8619,6 @@ addcmd('unview', {'unspectate', 'unviewwaypoint', 'unviewwp'}, function(args, sp
 	if wasViewing and args[1] ~= "nonotify" then
 		notify('Unviewed', 'Returned camera to your character.')
 	end
-end)
-
-wpCamAnchor = nil
-addcmd('viewwaypoint', {'viewwp'}, function(args, speaker)
-	execCmd("unview nonotify")
-	local WPName = tostring(getstring(1, args)) or ""
-	local wpname_lc = WPName:lower()
-	local cam = workspace.CurrentCamera
-
-	for _, wp in pairs(WayPoints) do
-		if tostring(wp.NAME):lower() == wpname_lc then			
-			local target_wp_pos = Vector3.new(wp.COORD[1], wp.COORD[2], wp.COORD[3])
-			if workspace.StreamingEnabled then
-				task.spawn(speaker.RequestStreamAroundAsync, speaker, target_wp_pos, 5)
-			end
-
-			wpCamAnchor = Instance.new("Part")
-			wpCamAnchor.Anchored = true
-			wpCamAnchor.CanCollide = false
-			wpCamAnchor.Transparency = 1
-			wpCamAnchor.Size = Vector3.new(1, 1, 1)
-			wpCamAnchor.Position = target_wp_pos
-			wpCamAnchor.Parent = workspace
-			
-			cam.CameraType = Enum.CameraType.Custom
-			cam.CameraSubject = wpCamAnchor
-			notify('Viewing Waypoint', 'Now viewing "' .. wp.NAME .. '"')
-			return
-		end
-	end
-
-	for _, pwp in pairs(pWayPoints) do
-		if tostring(pwp.NAME):lower() == wpname_lc then
-			local target_wp_part = pwp.COORD[1]
-			if not target_wp_part or not target_wp_part.Parent then
-				notify('Waypoint Error', 'Waypoint part no longer exists.')
-				return
-			end
-
-			if workspace.StreamingEnabled then
-				task.spawn(speaker.RequestStreamAroundAsync, speaker, target_wp_part.Position, 5)
-			end
-						
-			cam.CameraType = Enum.CameraType.Custom
-			cam.CameraSubject = target_wp_part
-			notify('Viewing Waypoint', 'Now viewing "' .. pwp.NAME .. '"')
-			return
-		end
-	end
-
-	notify("Waypoint Error", "No waypoint of name: ".. WPName)
 end)
 
 fcRunning = false
