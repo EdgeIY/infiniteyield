@@ -8252,7 +8252,7 @@ addcmd("setfpscap", {"fpscap", "maxfps"}, function(args, speaker)
 		return notify("Invalid argument", "FPS Cap must be greater than 0.")
 	end
 
-	if getfpscap then
+	if setfpscap then
 		setfpscap(fpsCap)
 	else
 		local targetFrameTime = 1 / fpsCap
@@ -8267,7 +8267,7 @@ end)
 
 addcmd("removefpscap", {"unfpscap"}, function(args, speaker)
 	if fpscaploop then fpscaploop:Disconnect() fpscaploop = nil end
-	if getfpscap then
+	if setfpscap then
 		setfpscap(normal_fps or 1000)
 	end
 end)
