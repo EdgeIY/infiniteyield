@@ -11471,29 +11471,28 @@ end)
 
 cdnradius = 20
 addcmd('firenearcds', {'firenearcd'}, function(args, speaker)
+	if not fireclickdetector then 
+		return notify("Incompatible Exploit", "Your exploit does not support this command (missing fireclickdetector)") 
+	end
+
 	cdnradius = tonumber(args[1]) or cdnradius
-	
 	local rootPart = getRoot(speaker.Character)
 
-	if fireclickdetector then
-		for _, descendant in ipairs(workspace:GetDescendants()) do
-			if descendant:IsA("ClickDetector") then
-				local parent = descendant.Parent
-				local targetPos = nil
+	for _, descendant in ipairs(workspace:GetDescendants()) do
+		if descendant:IsA("ClickDetector") then
+			local parent = descendant.Parent
+			local targetPos = nil
 				
-				if parent:IsA("BasePart") then
-					targetPos = parent.Position
-				elseif parent:IsA("Model") then
-					targetPos = parent:GetPivot().Position
-				end
+			if parent:IsA("BasePart") then
+				targetPos = parent.Position
+			elseif parent:IsA("Model") then
+				targetPos = parent:GetPivot().Position
+			end
 				
-				if targetPos and (rootPart.Position - targetPos).Magnitude <= cdnradius then
-					fireclickdetector(descendant)
-				end
+			if targetPos and (rootPart.Position - targetPos).Magnitude <= cdnradius then
+				fireclickdetector(descendant)
 			end
 		end
-	else
-		notify("Incompatible Exploit", "Your exploit does not support this command (missing fireclickdetector)")
 	end
 end)
 
@@ -11532,24 +11531,23 @@ end)
 
 touchradius = 20
 addcmd('fireneartouch', {'fireneartouches'}, function(args, speaker)
+	if not firetouchinterest then
+		return notify("Incompatible Exploit", "Your exploit does not support this command (missing firetouchinterest)")
+	end
+
 	touchradius = tonumber(args[1]) or touchradius
-	
 	local rootPart = getRoot(speaker.Character)
 
-	if firetouchinterest then
-		for _, descendant in ipairs(workspace:GetDescendants()) do
-			if descendant:IsA("TouchTransmitter") then
-				local parent = descendant.Parent
-				if parent and parent:IsA("BasePart") then
-					if (rootPart.Position - parent.Position).Magnitude <= touchradius then
-						firetouchinterest(rootPart, parent, 0)
-						firetouchinterest(rootPart, parent, 1)
-					end
+	for _, descendant in ipairs(workspace:GetDescendants()) do
+		if descendant:IsA("TouchTransmitter") then
+			local parent = descendant.Parent
+			if parent and parent:IsA("BasePart") then
+				if (rootPart.Position - parent.Position).Magnitude <= touchradius then
+					firetouchinterest(rootPart, parent, 0)
+					firetouchinterest(rootPart, parent, 1)
 				end
 			end
 		end
-	else
-		notify("Incompatible Exploit", "Your exploit does not support this command (missing firetouchinterest)")
 	end
 end)
 
