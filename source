@@ -4608,6 +4608,7 @@ CMDs[#CMDs + 1] = {NAME = 'flashback / diedtp', DESC = 'Teleports you to where y
 CMDs[#CMDs + 1] = {NAME = 'walltp', DESC = 'Teleports you above/over any wall you run into'}
 CMDs[#CMDs + 1] = {NAME = 'nowalltp / unwalltp', DESC = 'Disables walltp'}
 CMDs[#CMDs + 1] = {NAME = 'teleporttool / tptool', DESC = 'Gives you a teleport tool'}
+CMDs[#CMDs + 1] = {NAME = 'walktotool / wttool', DESC = 'Gives you a walk to tool'}
 CMDs[#CMDs + 1] = {NAME = '', DESC = ''}
 CMDs[#CMDs + 1] = {NAME = 'logs', DESC = 'Opens the logs GUI'}
 CMDs[#CMDs + 1] = {NAME = 'chatlogs / clogs', DESC = 'Log what people say or whisper'}
@@ -4914,6 +4915,7 @@ CMDs[#CMDs + 1] = {NAME = 'clickfor', DESC = 'Click a player to run (click type)
 CMDs[#CMDs + 1] = {NAME = 'unclickfor', DESC = 'Disables clickfor'}
 CMDs[#CMDs + 1] = {NAME = 'clicktype [type]', DESC = 'Sets click type'}
 CMDs[#CMDs + 1] = {NAME = 'mouseteleport / mousetp', DESC = 'Teleports your character to your mouse. This is recommended as a keybind'}
+CMDs[#CMDs + 1] = {NAME = 'mousewalkto / mousewt', DESC = 'Makes your character walk to your mouse'}
 CMDs[#CMDs + 1] = {NAME = '', DESC = ''}
 CMDs[#CMDs + 1] = {NAME = 'tools', DESC = 'Copies tools from ReplicatedStorage and Lighting'}
 CMDs[#CMDs + 1] = {NAME = 'notools / removetools / deletetools', DESC = 'Removes tools from character and backpack'}
@@ -10725,6 +10727,19 @@ addcmd("mouseteleport", {"mousetp"}, function(args, speaker)
     end
 end)
 
+addcmd('mousewalkto', {'mousewt', 'mousewalktoposition'}, function(args, speaker)
+    local hum = speaker.Character:FindFirstChildOfClass('Humanoid')
+	if hum.SeatPart then
+		hum.Sit = false
+		task.wait(.1)
+	end
+    local root = getRoot(speaker.Character)
+    local pos = IYMouse.Hit
+    if root and pos then
+        hum.WalkToPoint = Vector3.new(pos.X, pos.Y + 3, pos.Z)
+    end
+end)
+
 addcmd("tptool", {"teleporttool"}, function(args, speaker)
     local TpTool = Instance.new("Tool")
     TpTool.Name = "Teleport Tool"
@@ -10736,6 +10751,24 @@ addcmd("tptool", {"teleporttool"}, function(args, speaker)
         if not root or not pos then return end
         root.CFrame = CFrame.new(pos.X, pos.Y + 3, pos.Z, select(4, root.CFrame:components()))
         breakVelocity()
+    end)
+end)
+
+addcmd("wttool", {"walktotool"}, function(args, speaker)
+    local TpTool = Instance.new("Tool")
+    TpTool.Name = "Walk To Tool"
+    TpTool.RequiresHandle = false
+    TpTool.Parent = speaker:FindFirstChildOfClass("Backpack")
+    TpTool.Activated:Connect(function()
+        local root = getRoot(speaker.Character)
+        local pos = IYMouse.Hit
+        if not root or not pos then return end
+        local hum = speaker.Character:FindFirstChildOfClass('Humanoid')
+		if hum.SeatPart then
+			hum.Sit = false
+			task.wait(.1)
+		end
+        hum.WalkToPoint = Vector3.new(pos.X, pos.Y + 3, pos.Z)
     end)
 end)
 
