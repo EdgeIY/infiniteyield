@@ -4067,6 +4067,38 @@ SaveChatlogs.MouseButton1Down:Connect(function()
 	end
 end)
 
+function updateFallbackCache(silent)
+	if not Fback then return end
+	if not writefileExploit() or not readfileExploit() then
+    	if not silent then notify("Fallback Mode", "Your exploit does not support file saving.") end
+    	return
+	end
+
+	local url = "https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source"
+	local ok, src = pcall(game.HttpGet, game, url)
+	local hasCache, cached = readfile("IYfile", true)
+
+	if not ok or type(src) ~= "string" or #src == 0 then
+		getgenv().__IY_fallback_is = hasCache
+		if not silent then
+			notify("Fallback Mode", hasCache and "GitHub unreachable; local cache (IYfile) preserved." or "GitHub unreachable and no local cache found.")
+		end
+		return
+	end
+
+	getgenv().__IY_fallback_is = false
+	if hasCache and cached == src then
+		if not silent then
+			notify("Fallback Mode", "Local cache (IYfile) is already up to date.")
+		end
+	else
+		writefile("IYfile", src, true)
+		if not silent then
+			notify("Fallback Mode", "Updated local cache (IYfile).")
+		end
+	end
+end
+
 if Fback then task.spawn(updateFallbackCache, true) end
 
 if isLegacyChat then
@@ -6653,38 +6685,6 @@ addcmd('discord', {'support', 'help'}, function(args, speaker)
 		})
 	end
 end)
-
-function updateFallbackCache(silent)
-	if not Fback then return end
-	if not writefileExploit() or not readfileExploit() then
-    	notify("Fallback Mode", "Your exploit does not support file saving.")
-    	return
-	end
-
-	local url = "https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source"
-	local ok, src = pcall(game.HttpGet, game, url)
-	local hasCache, cached = readfile("IYfile", true)
-
-	if not ok or type(src) ~= "string" or #src == 0 then
-		getgenv().__IY_fallback_is = hasCache
-		if not silent then
-			notify("Fallback Mode", hasCache and "GitHub unreachable; local cache (IYfile) preserved." or "GitHub unreachable and no local cache found.")
-		end
-		return
-	end
-
-	getgenv().__IY_fallback_is = false
-	if hasCache and cached == src then
-		if not silent then
-			notify("Fallback Mode", "Local cache (IYfile) is already up to date.")
-		end
-	else
-		writefile("IYfile", src, true)
-		if not silent then
-			notify("Fallback Mode", "Updated local cache (IYfile).")
-		end
-	end
-end
 
 addcmd('fbackmode', {}, function(args, speaker)
 	if args[1] then
