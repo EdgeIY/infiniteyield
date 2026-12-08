@@ -9406,11 +9406,15 @@ end)
 function orbit(speaker, targ, speed, distance)
 	local root = getRoot(speaker.Character)
 	local humanoid = speaker.Character and speaker.Character:FindFirstChildWhichIsA("Humanoid")
-	if not (root and humanoid) then return end
+	if not (root and humanoid) then return false end
 
 	local rotation = 0
 	local isPlayer = vtype(targ, "Instance")
-
+	local targetRoot
+	if isPlayer then
+		targetRoot = targ.Character and getRoot(targ.Character)
+		if not targetRoot then return false end
+	end
 	orbit1 = RunService.Stepped:Connect(function()
 		local targetPos
 
@@ -9420,8 +9424,7 @@ function orbit(speaker, targ, speed, distance)
 		end
 
 		if isPlayer then
-			local targetRoot = targ.Character and getRoot(targ.Character)
-			if not targetRoot then
+			if not targetRoot or not targetRoot.Parent then
 				execCmd("unorbit")
 				return
 			end
@@ -9442,6 +9445,8 @@ function orbit(speaker, targ, speed, distance)
 	orbit3 = humanoid.Seated:Connect(function(value)
 		if value then execCmd("unorbit") end
 	end)
+
+	return true
 end
 
 addcmd("orbit", {}, function(args, speaker)
@@ -9454,8 +9459,12 @@ addcmd("orbit", {}, function(args, speaker)
 	if target ~= speaker then
 		local speed = tonumber(args[2]) or 0.2
 		local distance = tonumber(args[3]) or 6
-		orbit(speaker, target, speed, distance)
-		notify("Orbit", "Started orbiting " .. formatUsername(target))
+		local orbch = orbit(speaker, target, speed, distance)
+		if orbch then 
+			notify("Orbit", "Started orbiting " .. formatUsername(target)) 
+		else
+			notify("Orbit", "Failed to orbit (character missing)")
+		end
 	else
 		notify("Orbit", "You cannot orbit around yourself.")
 	end
@@ -9474,8 +9483,12 @@ addcmd("orbitpos", {}, function(args, speaker)
 	local speed = tonumber(args[4]) or 0.2
 	local distance = tonumber(args[5]) or 6
 
-	orbit(speaker, targetPos, speed, distance)
-	notify("Orbit", "Started orbiting position")
+	local orbch = orbit(speaker, targetPos, speed, distance)
+	if orbch then 
+		notify("Orbit", "Started orbiting position") 	
+	else
+		notify("Orbit", "Failed to orbit (character missing)")
+	end
 end)
 
 addcmd("unorbit", {}, function(args, speaker)
