@@ -4630,6 +4630,7 @@ CMDs[#CMDs + 1] = {NAME = 'flashback / diedtp', DESC = 'Teleports you to where y
 CMDs[#CMDs + 1] = {NAME = 'walltp', DESC = 'Teleports you above/over any wall you run into'}
 CMDs[#CMDs + 1] = {NAME = 'nowalltp / unwalltp', DESC = 'Disables walltp'}
 CMDs[#CMDs + 1] = {NAME = 'teleporttool / tptool', DESC = 'Gives you a teleport tool'}
+CMDs[#CMDs + 1] = {NAME = 'walktotool / wttool', DESC = 'Gives you a walk to tool'}
 CMDs[#CMDs + 1] = {NAME = 'tweentptool / tweenteleporttool', DESC = 'Gives you a tween teleport tool'}
 CMDs[#CMDs + 1] = {NAME = '', DESC = ''}
 CMDs[#CMDs + 1] = {NAME = 'logs', DESC = 'Opens the logs GUI'}
@@ -4719,12 +4720,14 @@ CMDs[#CMDs + 1] = {NAME = 'tweengotomodel / tgotomodel [part name]', DESC = 'Twe
 CMDs[#CMDs + 1] = {NAME = 'gotopartdelay / gotomodeldelay [num]', DESC = 'Adjusts how quickly you teleport to each part (default is 0.1)'}
 CMDs[#CMDs + 1] = {NAME = 'bringpart [part name] (CLIENT)', DESC = 'Moves a part or multiple parts to your character'}
 CMDs[#CMDs + 1] = {NAME = 'bringpartclass / bpc [class name] (CLIENT)', DESC = 'Moves a part or multiple parts to your character based on classname'}
-CMDs[#CMDs + 1] = {NAME = 'noclickdetectorlimits / nocdlimits', DESC = 'Sets all click detectors MaxActivationDistance to math.huge'}
-CMDs[#CMDs + 1] = {NAME = 'fireclickdetectors / firecd [name]', DESC = 'Uses all click detectors in a game or uses the optional name'}
-CMDs[#CMDs + 1] = {NAME = 'firetouchinterests / touchinterests [name]', DESC = 'Uses all touchinterests in a game or uses the optional name'}
-CMDs[#CMDs + 1] = {NAME = 'noproximitypromptlimits / nopplimits', DESC = 'Sets all proximity prompts MaxActivationDistance to math.huge'}
-CMDs[#CMDs + 1] = {NAME = 'fireproximityprompts / firepp [name]', DESC = 'Uses all proximity prompts in a game or uses the optional name'}
-CMDs[#CMDs + 1] = {NAME = 'instantproximityprompts / instantpp', DESC = 'Disable the cooldown for proximity prompts'}
+CMDs[#CMDs + 1] = {NAME = 'fireclickdetectors / firecd [name]', DESC = 'Uses all ClickDetectors in a game or uses the optional name'}
+CMDs[#CMDs + 1] = {NAME = 'firenearcds / firenearcd [radius]', DESC = 'Fires all ClickDetectors within the given radius'}
+CMDs[#CMDs + 1] = {NAME = 'noclickdetectorlimits / nocdlimits', DESC = 'Sets all ClickDetectors MaxActivationDistance to math.huge'}
+CMDs[#CMDs + 1] = {NAME = 'firetouchinterests / touchinterests [name]', DESC = 'Uses all TouchTransmitters in a game or uses the optional name'}
+CMDs[#CMDs + 1] = {NAME = 'fireneartouch / fireneartouches [radius]', DESC = 'Fires all TouchTransmitters within the given radius'}
+CMDs[#CMDs + 1] = {NAME = 'fireproximityprompts / firepp [name]', DESC = 'Uses all ProximityPrompts in a game or uses the optional name'}
+CMDs[#CMDs + 1] = {NAME = 'noproximitypromptlimits / nopplimits', DESC = 'Sets all ProximityPrompts MaxActivationDistance to math.huge'}
+CMDs[#CMDs + 1] = {NAME = 'instantproximityprompts / instantpp', DESC = 'Disable the cooldown for ProximityPrompts'}
 CMDs[#CMDs + 1] = {NAME = 'uninstantproximityprompts / uninstantpp', DESC = 'Undo the cooldown removal'}
 CMDs[#CMDs + 1] = {NAME = 'disableproximityprompts / disablepp', DESC = 'Disables all proximity prompts'}
 CMDs[#CMDs + 1] = {NAME = 'enableproximityprompts / enablepp', DESC = 'Undoes disableproximityprompts'}
@@ -4940,7 +4943,10 @@ CMDs[#CMDs + 1] = {NAME = 'clickteleport', DESC = 'Go to Settings > Keybinds > A
 CMDs[#CMDs + 1] = {NAME = 'clickfor', DESC = 'Click a player to run (click type) (player)'}
 CMDs[#CMDs + 1] = {NAME = 'unclickfor', DESC = 'Disables clickfor'}
 CMDs[#CMDs + 1] = {NAME = 'clicktype [type]', DESC = 'Sets click type'}
+CMDs[#CMDs + 1] = {NAME = 'clickfiretouch / clicktouch', DESC = 'Click a part with a TouchTransmitter to firetouchinterest'}
+CMDs[#CMDs + 1] = {NAME = 'unclickfiretouch / unclicktouch', DESC = 'Disables clickfiretouch'}
 CMDs[#CMDs + 1] = {NAME = 'mouseteleport / mousetp', DESC = 'Teleports your character to your mouse. This is recommended as a keybind'}
+CMDs[#CMDs + 1] = {NAME = 'mousewalkto / mousewt', DESC = 'Makes your character walk to your mouse'}
 CMDs[#CMDs + 1] = {NAME = '', DESC = ''}
 CMDs[#CMDs + 1] = {NAME = 'tools', DESC = 'Copies tools from ReplicatedStorage and Lighting'}
 CMDs[#CMDs + 1] = {NAME = 'notools / removetools / deletetools', DESC = 'Removes tools from character and backpack'}
@@ -6342,6 +6348,7 @@ end
 
 clickFor = false
 clickType = "bang"
+clickTouch = false
 IYMouse.Button1Down:Connect(function()
 	for i,v in pairs(binds) do
 		if v.COMMAND == 'clicktp' then
@@ -6371,10 +6378,23 @@ IYMouse.Button1Down:Connect(function()
 			if tmodel and tmodel:FindFirstChild("Humanoid") then
 				local target = Players:GetPlayerFromCharacter(tmodel)
 				if target and target ~= Players.LocalPlayer then
-					execCmd(clickType .. " " .. target.Name) -- potential feat: save clickType to a file?
+					execCmd(clickType .. " " .. target.Name)
 				end
 			end
 		end)
+	elseif clickTouch and IYMouse.Target then
+        -- FindFirstChildOfClass("TouchTransmitter")
+		local touch = IYMouse.Target:FindFirstChildWhichIsA("TouchTransmitter", true)
+		if touch then
+			local character = Players.LocalPlayer.Character
+			local hrp = character and getRoot(character)
+
+			if hrp then
+				firetouchinterest(hrp, IYMouse.Target, 0)
+				task.wait()
+				firetouchinterest(hrp, IYMouse.Target, 1)
+			end
+		end
 	end
 end)
 
@@ -10839,6 +10859,19 @@ addcmd("mouseteleport", {"mousetp"}, function(args, speaker)
     end
 end)
 
+addcmd('mousewalkto', {'mousewt', 'mousewalktoposition'}, function(args, speaker)
+    local hum = speaker.Character:FindFirstChildOfClass('Humanoid')
+	if hum.SeatPart then
+		hum.Sit = false
+		task.wait(.1)
+	end
+    local root = getRoot(speaker.Character)
+    local pos = IYMouse.Hit
+    if root and pos then
+        hum.WalkToPoint = Vector3.new(pos.X, pos.Y + 3, pos.Z)
+    end
+end)
+
 addcmd("tptool", {"teleporttool"}, function(args, speaker)
     local TpTool = Instance.new("Tool")
     TpTool.Name = "Teleport Tool"
@@ -10850,6 +10883,24 @@ addcmd("tptool", {"teleporttool"}, function(args, speaker)
         if not root or not pos then return end
         root.CFrame = CFrame.new(pos.X, pos.Y + 3, pos.Z, select(4, root.CFrame:components()))
         breakVelocity()
+    end)
+end)
+
+addcmd("wttool", {"walktotool"}, function(args, speaker)
+    local TpTool = Instance.new("Tool")
+    TpTool.Name = "Walk To Tool"
+    TpTool.RequiresHandle = false
+    TpTool.Parent = speaker:FindFirstChildOfClass("Backpack")
+    TpTool.Activated:Connect(function()
+        local root = getRoot(speaker.Character)
+        local pos = IYMouse.Hit
+        if not root or not pos then return end
+        local hum = speaker.Character:FindFirstChildOfClass('Humanoid')
+		if hum.SeatPart then
+			hum.Sit = false
+			task.wait(.1)
+		end
+        hum.WalkToPoint = Vector3.new(pos.X, pos.Y + 3, pos.Z)
     end)
 end)
 
@@ -11612,6 +11663,52 @@ addcmd('gotopartdelay',{},function(args, speaker)
 	end
 end)
 
+addcmd('fireclickdetectors',{'firecd','firecds'}, function(args, speaker)
+	if not fireclickdetector then 
+		return notify("Incompatible Exploit", "Your exploit does not support this command (missing fireclickdetector)") 
+	end
+
+	local touname
+	if args[1] then
+		touname = getstring(1, args):lower()
+	end
+	
+	for _, descendant in ipairs(workspace:GetDescendants()) do
+		if descendant:IsA("ClickDetector") then
+			if not touname or (descendant.Name:lower() == touname or descendant.Parent.Name:lower() == touname) then
+				fireclickdetector(descendant)
+			end
+		end
+	end
+end)
+
+cdnradius = 20
+addcmd('firenearcds', {'firenearcd'}, function(args, speaker)
+	if not fireclickdetector then 
+		return notify("Incompatible Exploit", "Your exploit does not support this command (missing fireclickdetector)") 
+	end
+
+	cdnradius = tonumber(args[1]) or cdnradius
+	local rootPart = getRoot(speaker.Character)
+
+	for _, descendant in ipairs(workspace:GetDescendants()) do
+		if descendant:IsA("ClickDetector") then
+			local parent = descendant.Parent
+			local targetPos = nil
+				
+			if parent:IsA("BasePart") then
+				targetPos = parent.Position
+			elseif parent:IsA("Model") then
+				targetPos = parent:GetPivot().Position
+			end
+				
+			if targetPos and (rootPart.Position - targetPos).Magnitude <= cdnradius then
+				fireclickdetector(descendant)
+			end
+		end
+	end
+end)
+
 addcmd('noclickdetectorlimits',{'nocdlimits','removecdlimits'},function(args, speaker)
 	for i,v in ipairs(workspace:GetDescendants()) do
 		if v:IsA("ClickDetector") then
@@ -11620,24 +11717,69 @@ addcmd('noclickdetectorlimits',{'nocdlimits','removecdlimits'},function(args, sp
 	end
 end)
 
-addcmd('fireclickdetectors',{'firecd','firecds'}, function(args, speaker)
-	if fireclickdetector then
-		if args[1] then
-			local name = getstring(1, args):lower()
-			for _, descendant in ipairs(workspace:GetDescendants()) do
-				if descendant:IsA("ClickDetector") and descendant.Name:lower() == name or descendant.Parent.Name:lower() == name then
-					fireclickdetector(descendant)
-				end
-			end
-		else
-			for _, descendant in ipairs(workspace:GetDescendants()) do
-				if descendant:IsA("ClickDetector") then
-					fireclickdetector(descendant)
+addcmd('touchinterests', {'touchinterest', 'firetouchinterests', 'firetouchinterest'}, function(args, speaker)
+	if not firetouchinterest then
+		return notify("Incompatible Exploit", "Your exploit does not support this command (missing firetouchinterest)")
+	end
+
+	local rootPart = speaker.Character and (getRoot(speaker.Character) or speaker.Character:FindFirstChildWhichIsA("BasePart"))
+
+	local touname
+	if args[1] then
+		touname = getstring(1, args):lower()
+	end
+
+	for _, descendant in ipairs(workspace:GetDescendants()) do
+		if descendant:IsA("TouchTransmitter") then
+			local parent = descendant.Parent
+			if parent and parent:IsA("BasePart") then
+				if not touname or (descendant.Name:lower() == touname or parent.Name:lower() == touname) then
+					firetouchinterest(rootPart, parent, 0)
+					firetouchinterest(rootPart, parent, 1)
 				end
 			end
 		end
-	else
-		notify("Incompatible Exploit", "Your exploit does not support this command (missing fireclickdetector)")
+	end
+end)
+
+touchradius = 20
+addcmd('fireneartouch', {'fireneartouches'}, function(args, speaker)
+	if not firetouchinterest then
+		return notify("Incompatible Exploit", "Your exploit does not support this command (missing firetouchinterest)")
+	end
+
+	touchradius = tonumber(args[1]) or touchradius
+	local rootPart = getRoot(speaker.Character)
+
+	for _, descendant in ipairs(workspace:GetDescendants()) do
+		if descendant:IsA("TouchTransmitter") then
+			local parent = descendant.Parent
+			if parent and parent:IsA("BasePart") then
+				if (rootPart.Position - parent.Position).Magnitude <= touchradius then
+					firetouchinterest(rootPart, parent, 0)
+					firetouchinterest(rootPart, parent, 1)
+				end
+			end
+		end
+	end
+end)
+
+addcmd('fireproximityprompts',{'firepp'},function(args, speaker)
+	if not fireproximityprompt then 
+		return notify("Incompatible Exploit", "Your exploit does not support this command (missing fireproximityprompt)")
+	end
+
+	local proxiname
+	if args[1] then
+		proxiname = getstring(1, args):lower()
+	end
+	
+	for _, descendant in ipairs(workspace:GetDescendants()) do
+		if descendant:IsA("ProximityPrompt") then
+			if not proxiname or (descendant.Name:lower() == proxiname or descendant.Parent.Name:lower() == proxiname) then
+				fireproximityprompt(descendant)
+			end
+		end
 	end
 end)
 
@@ -11646,27 +11788,6 @@ addcmd('noproximitypromptlimits',{'nopplimits','removepplimits'},function(args, 
 		if v:IsA("ProximityPrompt") then
 			v.MaxActivationDistance = math.huge
 		end
-	end
-end)
-
-addcmd('fireproximityprompts',{'firepp'},function(args, speaker)
-	if fireproximityprompt then
-		if args[1] then
-			local name = getstring(1, args)
-			for _, descendant in ipairs(workspace:GetDescendants()) do
-				if descendant:IsA("ProximityPrompt") and descendant.Name == name or descendant.Parent.Name == name then
-					fireproximityprompt(descendant)
-				end
-			end
-		else
-			for _, descendant in ipairs(workspace:GetDescendants()) do
-				if descendant:IsA("ProximityPrompt") then
-					fireproximityprompt(descendant)
-				end
-			end
-		end
-	else
-		notify("Incompatible Exploit", "Your exploit does not support this command (missing fireproximityprompt)")
 	end
 end)
 
@@ -12136,41 +12257,6 @@ addcmd('dupetools', {'clonetools'}, function(args, speaker)
 			Tools = {}
 		end
 		TempPos = TempPos + Vector3.new(10, math.random(-5, 5), 0)
-	end
-end)
-
-addcmd('touchinterests', {'touchinterest', 'firetouchinterests', 'firetouchinterest'}, function(args, speaker)
-	local Root = getRoot(speaker.Character) or speaker.Character:FindFirstChildWhichIsA("BasePart")
-
-	if not firetouchinterest then
-		notify("Incompatible Exploit", "Your exploit does not support this command (missing firetouchinterest)")
-		return
-	end
-
-	local function Touch(x)
-		x = x.FindFirstAncestorWhichIsA(x, "Part")
-		if x then
-			return task.spawn(function()
-				firetouchinterest(x, Root, 1, wait() and firetouchinterest(x, Root, 0))
-			end)
-		end
-		x.CFrame = Root.CFrame
-	end
-
-	if args[1] then
-		local name = getstring(1, args):lower()
-		print(name..' -name')
-		for _, v in ipairs(workspace:GetDescendants()) do
-			if v:IsA("TouchTransmitter") and v.Name:lower() == name or v.Parent.Name:lower() == name then
-				Touch(v)
-			end
-		end
-	else
-		for _, v in ipairs(workspace:GetDescendants()) do
-			if v.IsA(v, "TouchTransmitter") then
-				Touch(v)
-			end
-		end
 	end
 end)
 
@@ -12726,10 +12812,12 @@ end)
 
 addcmd("clickfor", {}, function(args, speaker)
 	clickFor = true
+	return "Enabled! Click Type: ".. clickType
 end)
 
 addcmd("unclickfor", {}, function(args, speaker)
 	clickFor = false
+	return "Disabled!"
 end)
 
 addcmd("clicktype", {}, function(args, speaker)
@@ -12737,11 +12825,22 @@ addcmd("clicktype", {}, function(args, speaker)
 	return "Assigned as " .. clickType
 end)
 
-addcmd("antifling", {}, function(args, speaker)
-	if antifling then
-		antifling:Disconnect()
-		antifling = nil
+addcmd("clickfiretouch", {"clicktouch"}, function(args, speaker)
+	if firetouchinterest then
+		clickTouch = true
+		return "Enabled!"
+	else
+		notify("Incompatible Exploit", "Your exploit does not support this command (missing firetouchinterest)")
 	end
+end)
+
+addcmd("unclickfiretouch", {"unclicktouch"}, function(args, speaker)
+	clickTouch = false
+	return "Disabled!"
+end)
+
+addcmd("antifling", {}, function(args, speaker)
+	execCmd("unantifling")
 	antifling = RunService.Stepped:Connect(function()
 		for _, player in pairs(Players:GetPlayers()) do
 			if player ~= speaker and player.Character then
