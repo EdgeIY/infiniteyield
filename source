@@ -4904,6 +4904,10 @@ CMDs[#CMDs + 1] = {NAME = 'infpathtools', DESC = 'Makes your tools go in a infin
 CMDs[#CMDs + 1] = {NAME = 'uninfpathtools', DESC = 'Stops infpathtools command'}
 CMDs[#CMDs + 1] = {NAME = 'trip [num] [volatile]', DESC = 'Makes your character fall over (higher num = more velocity/force)'}
 CMDs[#CMDs + 1] = {NAME = 'wallwalk / walkonwalls', DESC = 'Walk on walls'}
+CMDs[#CMDs + 1] = {NAME = 'featherfall / fef', DESC = 'Makes you fall more slowly'}
+CMDs[#CMDs + 1] = {NAME = 'unfeatherfall / unfef', DESC = 'Disables feather falling'}
+CMDs[#CMDs + 1] = {NAME = 'fefvelocity / fefvelocitytarget / fefvelotarget [num]', DESC = 'Sets the falling speed threshold for feather falling'}
+CMDs[#CMDs + 1] = {NAME = 'fefgravity / fefgrav [num]', DESC = 'Sets the target gravity while feather falling'}
 CMDs[#CMDs + 1] = {NAME = 'promptr6', DESC = 'Prompts the game to switch your rig type to R6'}
 CMDs[#CMDs + 1] = {NAME = 'promptr15', DESC = 'Prompts the game to switch your rig type to R15'}
 CMDs[#CMDs + 1] = {NAME = '', DESC = ''}
@@ -7552,23 +7556,29 @@ addcmd('togglefloat',{},function(args, speaker)
 end)
 
 swimming = false
-local oldgrav = workspace.Gravity
 local swimbeat = nil
-addcmd('swim',{},function(args, speaker)
+
+addcmd('swim', {}, function(args, speaker)
 	if not swimming and speaker and speaker.Character and speaker.Character:FindFirstChildWhichIsA("Humanoid") then
-		oldgrav = workspace.Gravity
-		workspace.Gravity = 0
+		if ffloop then
+			execCmd("unfeatherfall")
+		end
+		setGravity(0)
+		
 		local swimDied = function()
-			workspace.Gravity = oldgrav
+			setGravity(oldGrav)
 			swimming = false
 		end
+		
 		local Humanoid = speaker.Character:FindFirstChildWhichIsA("Humanoid")
 		gravReset = Humanoid.Died:Connect(swimDied)
+		
 		local enums = Enum.HumanoidStateType:GetEnumItems()
 		table.remove(enums, table.find(enums, Enum.HumanoidStateType.None))
 		for i, v in pairs(enums) do
 			Humanoid:SetStateEnabled(v, false)
 		end
+		
 		Humanoid:ChangeState(Enum.HumanoidStateType.Swimming)
 		swimbeat = RunService.Heartbeat:Connect(function()
 			pcall(function()
@@ -7579,9 +7589,9 @@ addcmd('swim',{},function(args, speaker)
 	end
 end)
 
-addcmd('unswim',{'noswim'},function(args, speaker)
+addcmd('unswim', {'noswim'}, function(args, speaker)
 	if speaker and speaker.Character and speaker.Character:FindFirstChildWhichIsA("Humanoid") then
-		workspace.Gravity = oldgrav
+		setGravity(oldGrav)
 		swimming = false
 		if gravReset then
 			gravReset:Disconnect()
@@ -9144,6 +9154,64 @@ addcmd("wallwalk", {"walkonwalls"}, function(args, speaker)
 	tryLoading("https://raw.githubusercontent.com/infyiff/backup/main/wallwalker.lua")
 end)
 
+fefVeloTarget = -1
+fefGrav = 20
+expectedGrav = workspace.Gravity
+oldGrav = workspace.Gravity
+
+workspace:GetPropertyChangedSignal("Gravity"):Connect(function()
+	if workspace.Gravity ~= expectedGrav then
+		oldGrav = workspace.Gravity
+		expectedGrav = workspace.Gravity
+	end
+end)
+
+function setGravity(val)
+	expectedGrav = val
+	workspace.Gravity = val
+end
+
+addcmd("featherfall", {"fef"}, function(args, speaker)
+	if ffloop then
+		execCmd("unfeatherfall")
+	end
+	local root = speaker.Character and getRoot(speaker.Character)
+	if not root then return end
+
+	ffloop = RunService.Stepped:Connect(function()
+		if not root or not root.Parent then
+			execCmd("unfeatherfall")
+			return
+		end
+					
+		if root.AssemblyLinearVelocity.Y < fefVeloTarget then
+			if workspace.Gravity ~= fefGrav then
+				setGravity(fefGrav)
+			end
+		else
+			if workspace.Gravity ~= oldGrav then
+				setGravity(oldGrav)
+			end
+		end
+	end)
+end)
+
+addcmd("unfeatherfall", {"unfef"}, function(args, speaker)
+	if ffloop then
+		ffloop:Disconnect()
+		ffloop = nil
+	end
+	setGravity(oldGrav)
+end)
+
+addcmd("fefvelocity", {"fefvelo", "fefvelocitytarget", "fefvelotarget"}, function(args, speaker)
+	fefVeloTarget = tonumber(args[1]) or -1
+end)
+
+addcmd("fefgravity", {"fefgrav"}, function(args, speaker)
+	fefGrav = tonumber(args[1]) or 20
+end)
+
 addcmd('age',{},function(args, speaker)
 	local players = getPlayer(args[1], speaker)
 	local ages = {}
@@ -10111,9 +10179,9 @@ addcmd("maxslopeangle", {"msa"}, function(args, speaker)
 end)
 
 addcmd("gravity", {"grav"}, function(args, speaker)
-	local grav = args[1] or oldgrav
+	local grav = args[1] or oldGrav
 	if isNumber(grav) then
-		workspace.Gravity = grav
+		setGravity(tonumber(grav))
 	end
 end)
 
