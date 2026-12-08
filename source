@@ -6652,51 +6652,44 @@ addcmd('discord', {'support', 'help'}, function(args, speaker)
 	end
 end)
 
+function updateFallbackCache(silent)
+	if not Fback or not writefileExploit() or not readfileExploit() then return end
+
+	local url = "https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source"
+	local ok, src = pcall(game.HttpGet, game, url)
+	local hasCache, cached = readfile("IYfile", true)
+
+	if not ok or type(src) ~= "string" or #src == 0 then
+		getgenv().__IY_fallback_is = hasCache
+		if not silent then
+			notify("Fallback Mode", hasCache and "GitHub unreachable; local cache (IYfile) preserved." or "GitHub unreachable and no local cache found.")
+		end
+		return
+	end
+
+	getgenv().__IY_fallback_is = false
+	if hasCache and cached == src then
+		if not silent then
+			notify("Fallback Mode", "Local cache (IYfile) is already up to date.")
+		end
+	else
+		writefile("IYfile", src, true)
+		if not silent then
+			notify("Fallback Mode", "Updated local cache (IYfile).")
+		end
+	end
+end
+
 addcmd('fbackmode', {}, function(args, speaker)
-    if args[1] then
-        Fback = parseBoolean(args[1], Fback)
-        updatesaves()
-    end
-    notify("Fallback Mode", Fback and "Enabled" or "Disabled")
+	if args[1] then
+		Fback = parseBoolean(args[1], Fback)
+		updatesaves()
+	end
+	notify("Fallback Mode", Fback and "Enabled" or "Disabled")
 
-    if not Fback then return end
-
-    local url = "https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source"
-    local ok, src = pcall(game.HttpGet, game, url)
-
-    local bad = not ok
-        or type(src) ~= "string"
-        or #src == 0
-
-    if bad then
-        if isfile("IYfile") then
-            getgenv().__IY_fallback_is = true
-            loadstring(readfile("IYfile"))()
-        else
-            getgenv().__IY_fallback_is = false
-        end
-        return
-    end
-
-    local n = 0
-    for _ in src:gmatch("\n") do n = n + 1 end
-    if #src > 0 and src:sub(-1) ~= "\n" then n = n + 1 end
-
-    local old
-    if isfile("IYfile") then
-        local first = readfile("IYfile"):match("^%-%- (%d+)")
-        old = tonumber(first)
-    end
-
-    if old == n then
-        getgenv().__IY_fallback_is = true
-        loadstring(readfile("IYfile"))()
-    else
-        getgenv().__IY_fallback_is = false
-        local m = ("-- %d\n"):format(n) .. src
-        writefile("IYfile", m)
-        loadstring(m)()
-    end
+	if Fback then
+		updateFallbackCache(false)
+	end
 end)
 
 addcmd('keepiy', {}, function(args, speaker)
