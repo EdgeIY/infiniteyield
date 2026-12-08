@@ -4067,6 +4067,8 @@ SaveChatlogs.MouseButton1Down:Connect(function()
 	end
 end)
 
+if Fback then task.spawn(updateFallbackCache, true) end
+
 if isLegacyChat then
 	for _, plr in pairs(Players:GetPlayers()) do
 		ChatLog(plr)
@@ -6653,7 +6655,11 @@ addcmd('discord', {'support', 'help'}, function(args, speaker)
 end)
 
 function updateFallbackCache(silent)
-	if not Fback or not writefileExploit() or not readfileExploit() then return end
+	if not Fback then return end
+	if not writefileExploit() or not readfileExploit() then
+    	notify("Fallback Mode", "Your exploit does not support file saving.")
+    	return
+	end
 
 	local url = "https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source"
 	local ok, src = pcall(game.HttpGet, game, url)
