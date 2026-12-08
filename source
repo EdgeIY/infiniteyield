@@ -9152,8 +9152,11 @@ fefVeloTarget = -1
 fefGrav = 20
 oldGrav = workspace.Gravity 
 addcmd("featherfall", {"fef"}, function(args, speaker)
-	execCmd("unfeatherfall")
-	oldGrav = workspace.Gravity
+	if not ffloop then
+		oldGrav = workspace.Gravity
+	else
+		execCmd("unfeatherfall")
+	end
 	local root = speaker.Character and getRoot(speaker.Character)
 	if not root then return end
 
