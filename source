@@ -12479,105 +12479,141 @@ end)
 
 tcActive = false
 tc_grips = {}
+tc_conns = {}
+
 addcmd("toolcircle", {"tc"}, function(args, speaker)
+	execCmd("untoolcircle nonotify")
+
 	local char = speaker.Character
 	local tchum = char and char:FindFirstChildOfClass("Humanoid")
 	local tbp = speaker:FindFirstChildOfClass("Backpack")
 	if not (tchum and tbp) then return end
 
-	tcActive = false
 	tchum:UnequipTools()
 	task.wait()
 	tcActive = true
 
 	local tools = {}
 	for _, item in ipairs(tbp:GetChildren()) do
-		if item:IsA("Tool") then
+		if item:IsA("Tool") and item:FindFirstChild("Handle") then
 			table.insert(tools, item)
 		end
 	end
 
+	if #tools == 0 then
+		notify("Tool Circle", "No valid tools found in backpack")
+		return
+	end
+
 	local circrad = tonumber(args[1]) or 10
-	local scale = circrad / 2
 	local cimode = (args[2] or "vertical"):lower()
+	local speed = tonumber(args[3]) or (cimode == "orbit" and 2 or 0)
+	local scale = circrad / 2
+	local phase = 0
+
+	local function getGrip(i, count, offset)
+		local angle = (i - 1) * (math.pi * 2 / count) + offset
+
+		if cimode == "orbit" or cimode == "o" then
+			return CFrame.new(math.cos(angle) * circrad, 1.5, math.sin(angle) * circrad)
+		elseif cimode == "line" or cimode == "li" then
+			return CFrame.new((i - count / 2) * scale, 0, 0) * CFrame.Angles(math.rad(90), 0, 0)
+		elseif cimode == "spiral" or cimode == "s" then
+			return CFrame.new((angle / 3) * scale, 0, 0) * CFrame.Angles(math.rad(90), 0, angle * 2)
+		elseif cimode == "wave" or cimode == "w" then
+			return CFrame.new(math.clamp(math.tan(angle), -3, 3) * scale, 0, 0) * CFrame.Angles(math.rad(90), 0, angle)
+		elseif cimode == "lance" or cimode == "la" then
+			return CFrame.new(0, 0, math.clamp(math.tan(angle), -5, 5) * scale) * CFrame.Angles(math.rad(90), 0, angle)
+		else
+			return CFrame.new(0, 0, circrad) * CFrame.Angles(math.rad(90), 0, angle)
+		end
+	end
 
 	for i, item in ipairs(tools) do
-		local angle = (i - 1) * (math.pi * 2 / #tools)
-		local g
-
-		if cimode == "vertical" or cimode == "v" then
-			g = CFrame.new(0, 0, circrad) * CFrame.Angles(math.rad(90), 0, angle)
-		elseif cimode == "line" or cimode == "li" then
-			g = CFrame.new((i - #tools / 2) * scale, 0, 0) * CFrame.Angles(math.rad(90), 0, 0)
-		elseif cimode == "spiral" or cimode == "s" then
-			g = CFrame.new((angle / 3) * scale, 0, 0) * CFrame.Angles(math.rad(90), 0, angle * 2)
-		elseif cimode == "wave" or cimode == "w" then
-			g = CFrame.new(math.clamp(math.tan(angle), -3, 3) * scale, 0, 0) * CFrame.Angles(math.rad(90), 0, angle)
-		elseif cimode == "lance" or cimode == "la" then
-			g = CFrame.new(0, 0, math.clamp(math.tan(angle), -5, 5) * scale) * CFrame.Angles(math.rad(90), 0, angle)
-		else
-			cimode = "vertical"
-			g = CFrame.new(0, 0, circrad) * CFrame.Angles(math.rad(90), 0, angle)
-		end
-
 		if not tc_grips[item] then
 			tc_grips[item] = item.Grip
 		end
 
-		local toolact, toolchange, ancstool, tdied
-		local function cleanup()
-			toolact:Disconnect()
-			toolchange:Disconnect()
-			ancstool:Disconnect()
-			tdied:Disconnect()
+		local targetGrip = getGrip(i, #tools, 0)
+		item.Grip = targetGrip
+		item.Parent = char
 
-			if not tcActive then
-				local orig = tc_grips[item]
-				if orig then
-					item.Grip = orig
-					tc_grips[item] = nil
-				end
+		local conns = {}
+		local function cleanup()
+			for _, c in ipairs(conns) do
+				if c then c:Disconnect() end
+			end
+			if not tcActive and tc_grips[item] then
+				item.Grip = tc_grips[item]
+				tc_grips[item] = nil
 			end
 		end
 
-		item.Grip = g
-		item.Parent = char
-
-		toolact = IYMouse.Button1Down:Connect(function()
+		table.insert(conns, IYMouse.Button1Down:Connect(function()
 			item:Activate()
-		end)
+		end))
 
-		toolchange = item.Changed:Connect(function(p)
-			if p == "Grip" and item.Grip ~= g then
-				item.Grip = g
+		if speed == 0 then
+			table.insert(conns, item.Changed:Connect(function(prop)
+				if prop == "Grip" and item.Grip ~= targetGrip then
+					item.Grip = targetGrip
+				end
+			end))
+		end
+
+		table.insert(conns, item.AncestryChanged:Connect(function()
+			if item.Parent ~= char then
+				cleanup()
+			end
+		end))
+
+		table.insert(conns, tchum.Died:Connect(function()
+			execCmd("untoolcircle nonotify")
+		end))
+	end
+
+	if speed ~= 0 then
+		local renderConn
+		renderConn = RunService.RenderStepped:Connect(function(dt)
+			if not tcActive or not char.Parent then
+				if renderConn then renderConn:Disconnect() end
+				return
+			end
+			phase = phase + speed * dt
+			for i, item in ipairs(tools) do
+				if item and item.Parent == char then
+					item.Grip = getGrip(i, #tools, phase)
+				end
 			end
 		end)
-
-		ancstool = item.AncestryChanged:Connect(cleanup)
-		tdied = tchum.Died:Connect(function()
-			tcActive = false
-			cleanup()
-		end)
+		table.insert(tc_conns, renderConn)
 	end
 end)
 
 addcmd("untoolcircle", {"untc"}, function(args, speaker)
 	tcActive = false
+
+	for _, c in ipairs(tc_conns) do
+		if c then c:Disconnect() end
+	end
+	tc_conns = {}
+
 	local char = speaker.Character
 	local tchum = char and char:FindFirstChildOfClass("Humanoid")
 	local tbp = speaker:FindFirstChildOfClass("Backpack")
-	if not (tchum and tbp) then return end
+	if tchum then
+		tchum:UnequipTools()
+	end
 
-	tchum:UnequipTools()
-
-	for _, item in ipairs(tbp:GetChildren()) do
-		if item:IsA("Tool") then
-			local orig = tc_grips[item]
-			if orig then
-				item.Grip = orig
-				tc_grips[item] = nil
-			end
+	for item, orig in pairs(tc_grips) do
+		if item and item.Parent then
+			item.Grip = orig
 		end
+	end
+	tc_grips = {}
+
+	if args[1] ~= "nonotify" and tbp then
+		notify("Tool Circle", "Disabled tool circle")
 	end
 end)
 
