@@ -9472,8 +9472,10 @@ end)
 
 addcmd("orbitpos", {}, function(args, speaker)
 	execCmd("unorbit nonotify")
+	local x = args[1] and tonumber((args[1]:gsub(",", ""))) or nil
+	local y = args[2] and tonumber((args[2]:gsub(",", ""))) or nil
+	local z = args[3] and tonumber((args[3]:gsub(",", ""))) or nil
 
-	local x, y, z = tonumber(args[1]), tonumber(args[2]), tonumber(args[3])
 	if not (x and y and z) then
 		notify("Orbit", "X, Y and/or Z coordinates not submitted.")
 		return
