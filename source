@@ -2965,6 +2965,7 @@ defaultsettings = {
 	binds = {};
 	WayPoints = {};
 	PluginsTable = {};
+	Fback = false;
 	currentShade1 = {currentShade1.R,currentShade1.G,currentShade1.B};
 	currentShade2 = {currentShade2.R,currentShade2.G,currentShade2.B};
 	currentShade3 = {currentShade3.R,currentShade3.G,currentShade3.B};
@@ -2989,6 +2990,7 @@ useFactorySettings = function()
 	binds = {}
 	WayPoints = {}
 	PluginsTable = {}
+	Fback = false
 end
 
 function createPopup(title, text)
@@ -3166,6 +3168,7 @@ function updatesaves()
 			binds = binds or {};
 			WayPoints = AllWaypoints;
 			PluginsTable = PluginsTable;
+			Fback = Fback;
 			currentShade1 = {currentShade1.R,currentShade1.G,currentShade1.B};
 			currentShade2 = {currentShade2.R,currentShade2.G,currentShade2.B};
 			currentShade3 = {currentShade3.R,currentShade3.G,currentShade3.B};
@@ -4495,6 +4498,7 @@ end
 CMDs = {}
 CMDs[#CMDs + 1] = {NAME = 'discord / support / help', DESC = 'Invite to the Infinite Yield Discord server.'}
 CMDs[#CMDs + 1] = {NAME = 'guiscale [number]', DESC = 'Changes the size of the GUI. [number] accepts decimals and whole numbers. Min is 0.4 and Max is 2'}
+CMDs[#CMDs + 1] = {NAME = 'fbackmode [status]', DESC = 'Sets fallback status (default: false)'}
 CMDs[#CMDs + 1] = {NAME = 'console', DESC = 'Opens the Roblox console'}
 CMDs[#CMDs + 1] = {NAME = 'oldconsole', DESC = 'Loads an old-themed Roblox console'}
 CMDs[#CMDs + 1] = {NAME = 'explorer / dex', DESC = 'Opens Dex++ by Chillz'}
@@ -6645,6 +6649,53 @@ addcmd('discord', {'support', 'help'}, function(args, speaker)
 			})
 		})
 	end
+end)
+
+addcmd({'fbackmode'}, function(args, speaker)
+    if args[1] then
+        Fback = parseBoolean(args[1], Fback)
+        updatesaves()
+    end
+    notify("Fallback Mode", Fback and "Enabled" or "Disabled")
+
+    if not Fback then return end
+
+    local url = "https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source"
+    local ok, src = pcall(game.HttpGet, game, url)
+
+    local bad = not ok
+        or type(src) ~= "string"
+        or #src == 0
+
+    if bad then
+        if isfile("IYfile") then
+            getgenv().__IY_fallback_is = true
+            loadstring(readfile("IYfile"))()
+        else
+            getgenv().__IY_fallback_is = false
+        end
+        return
+    end
+
+    local n = 0
+    for _ in src:gmatch("\n") do n = n + 1 end
+    if #src > 0 and src:sub(-1) ~= "\n" then n = n + 1 end
+
+    local old
+    if isfile("IYfile") then
+        local first = readfile("IYfile"):match("^%-%- (%d+)")
+        old = tonumber(first)
+    end
+
+    if old == n then
+        getgenv().__IY_fallback_is = true
+        loadstring(readfile("IYfile"))()
+    else
+        getgenv().__IY_fallback_is = false
+        local m = ("-- %d\n"):format(n) .. src
+        writefile("IYfile", m)
+        loadstring(m)()
+    end
 end)
 
 addcmd('keepiy', {}, function(args, speaker)
