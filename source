@@ -10181,7 +10181,7 @@ end)
 addcmd("gravity", {"grav"}, function(args, speaker)
 	local grav = args[1] or oldGrav
 	if isNumber(grav) then
-		workspace.Gravity = grav
+		setGravity(tonumber(grav))
 	end
 end)
 
