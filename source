@@ -7556,23 +7556,29 @@ addcmd('togglefloat',{},function(args, speaker)
 end)
 
 swimming = false
-local oldgrav = workspace.Gravity
 local swimbeat = nil
-addcmd('swim',{},function(args, speaker)
+
+addcmd('swim', {}, function(args, speaker)
 	if not swimming and speaker and speaker.Character and speaker.Character:FindFirstChildWhichIsA("Humanoid") then
-		oldgrav = workspace.Gravity
-		workspace.Gravity = 0
+		if ffloop then
+			execCmd("unfeatherfall")
+		end
+		setGravity(0)
+		
 		local swimDied = function()
-			workspace.Gravity = oldgrav
+			setGravity(oldGrav)
 			swimming = false
 		end
+		
 		local Humanoid = speaker.Character:FindFirstChildWhichIsA("Humanoid")
 		gravReset = Humanoid.Died:Connect(swimDied)
+		
 		local enums = Enum.HumanoidStateType:GetEnumItems()
 		table.remove(enums, table.find(enums, Enum.HumanoidStateType.None))
 		for i, v in pairs(enums) do
 			Humanoid:SetStateEnabled(v, false)
 		end
+		
 		Humanoid:ChangeState(Enum.HumanoidStateType.Swimming)
 		swimbeat = RunService.Heartbeat:Connect(function()
 			pcall(function()
@@ -7583,9 +7589,9 @@ addcmd('swim',{},function(args, speaker)
 	end
 end)
 
-addcmd('unswim',{'noswim'},function(args, speaker)
+addcmd('unswim', {'noswim'}, function(args, speaker)
 	if speaker and speaker.Character and speaker.Character:FindFirstChildWhichIsA("Humanoid") then
-		workspace.Gravity = oldgrav
+		setGravity(oldGrav)
 		swimming = false
 		if gravReset then
 			gravReset:Disconnect()
@@ -9150,11 +9156,22 @@ end)
 
 fefVeloTarget = -1
 fefGrav = 20
-oldGrav = workspace.Gravity 
-addcmd("featherfall", {"fef"}, function(args, speaker)
-	if not ffloop then
+oldGrav = workspace.Gravity
+isSettingGrav = false
+workspace:GetPropertyChangedSignal("Gravity"):Connect(function()
+	if not isSettingGrav then
 		oldGrav = workspace.Gravity
-	else
+	end
+end)
+
+function setGravity(val)
+	isSettingGrav = true
+	workspace.Gravity = val
+	isSettingGrav = false
+end
+
+addcmd("featherfall", {"fef"}, function(args, speaker)
+	if ffloop then
 		execCmd("unfeatherfall")
 	end
 	local root = speaker.Character and getRoot(speaker.Character)
@@ -9167,9 +9184,13 @@ addcmd("featherfall", {"fef"}, function(args, speaker)
 		end
 					
 		if root.AssemblyLinearVelocity.Y < fefVeloTarget then
-			workspace.Gravity = fefGrav
+			if workspace.Gravity ~= fefGrav then
+				setGravity(fefGrav)
+			end
 		else
-			workspace.Gravity = oldGrav
+			if workspace.Gravity ~= oldGrav then
+				setGravity(oldGrav)
+			end
 		end
 	end)
 end)
@@ -9179,7 +9200,7 @@ addcmd("unfeatherfall", {"unfef"}, function(args, speaker)
 		ffloop:Disconnect()
 		ffloop = nil
 	end
-	workspace.Gravity = oldGrav
+	setGravity(oldGrav)
 end)
 
 addcmd("fefvelocity", {"fefvelo", "fefvelocitytarget", "fefvelotarget"}, function(args, speaker)
