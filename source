@@ -12779,12 +12779,12 @@ end)
 
 addcmd("clickfor", {}, function(args, speaker)
 	clickFor = true
-	return "Enabled"
+	return "Enabled! Click Type: ".. clickType
 end)
 
 addcmd("unclickfor", {}, function(args, speaker)
 	clickFor = false
-	return "Disabled"
+	return "Disabled!"
 end)
 
 addcmd("clicktype", {}, function(args, speaker)
@@ -12795,7 +12795,7 @@ end)
 addcmd("clickfiretouch", {"clicktouch"}, function(args, speaker)
 	if firetouchinterest then
 		clickTouch = true
-		return "Enabled"
+		return "Enabled!"
 	else
 		notify("Incompatible Exploit", "Your exploit does not support this command (missing firetouchinterest)")
 	end
@@ -12803,7 +12803,7 @@ end)
 
 addcmd("unclickfiretouch", {"unclicktouch"}, function(args, speaker)
 	clickTouch = false
-	return "Disabled"
+	return "Disabled!"
 end)
 
 addcmd("antifling", {}, function(args, speaker)
