@@ -6651,7 +6651,7 @@ addcmd('discord', {'support', 'help'}, function(args, speaker)
 	end
 end)
 
-addcmd({'fbackmode'}, function(args, speaker)
+addcmd('fbackmode', {}, function(args, speaker)
     if args[1] then
         Fback = parseBoolean(args[1], Fback)
         updatesaves()
