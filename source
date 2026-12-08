@@ -9156,18 +9156,19 @@ end)
 
 fefVeloTarget = -1
 fefGrav = 20
+expectedGrav = workspace.Gravity
 oldGrav = workspace.Gravity
-isSettingGrav = false
+
 workspace:GetPropertyChangedSignal("Gravity"):Connect(function()
-	if not isSettingGrav then
+	if workspace.Gravity ~= expectedGrav then
 		oldGrav = workspace.Gravity
+		expectedGrav = workspace.Gravity
 	end
 end)
 
 function setGravity(val)
-	isSettingGrav = true
+	expectedGrav = val
 	workspace.Gravity = val
-	isSettingGrav = false
 end
 
 addcmd("featherfall", {"fef"}, function(args, speaker)
