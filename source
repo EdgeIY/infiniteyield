@@ -13161,6 +13161,9 @@ getStaffRole = function(player)
 end
 
 addcmd("staffwatch", {}, function(args, speaker)
+	if staffwatchjoin then
+		staffwatchjoin:Disconnect()
+	end
 	if game.CreatorType == Enum.CreatorType.Group then
 		local found = {}
 		staffwatchjoin = Players.PlayerAdded:Connect(function(player)
