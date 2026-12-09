@@ -13471,7 +13471,7 @@ end)
 
 addcmd("unlistento", {}, function(args, speaker)
 	SoundService:SetListener(Enum.ListenerType.Camera)
-	listentoChar = nil
+	listentoChar:Disconnect()
 end)
 
 addcmd("jerk", {}, function(args, speaker)
