@@ -11399,11 +11399,11 @@ addcmd("bang", {"rape"}, function(args, speaker)
 		local players = getPlayer(args[1], speaker)
 		for _, v in pairs(players) do
 			local bangplr = Players[v].Name
-			local bangOffet = CFrame.new(0, 0, 1.1)
+			local bangOffset = CFrame.new(0, 0, 1.1)
 			bangLoop = RunService.Stepped:Connect(function()
 				pcall(function()
 					local otherRoot = getTorso(Players[bangplr].Character)
-					getRoot(speaker.Character).CFrame = otherRoot.CFrame * bangOffet
+					getRoot(speaker.Character).CFrame = otherRoot.CFrame * bangOffset
 				end)
 			end)
 			break
