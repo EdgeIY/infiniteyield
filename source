@@ -13160,37 +13160,53 @@ addcmd('unstareat',{'unstare','nostare','nostareat'},function(args, speaker)
 end)
 
 RolewatchData = {Group = 0, Role = "", Leave = false}
-RolewatchConnection = Players.PlayerAdded:Connect(function(player)
-	if RolewatchData.Group == 0 then return end
-	if player:IsInGroup(RolewatchData.Group) then
-		if tostring(player:GetRoleInGroup(RolewatchData.Group)):lower() == RolewatchData.Role:lower() then
-			if RolewatchData.Leave == true then
-				Players.LocalPlayer:Kick("\n\nRolewatch\nPlayer \"" .. tostring(player.Name) .. "\" has joined with the Role \"" .. RolewatchData.Role .. "\"\n")
+
+local function checkRolewatch(player)
+	if RolewatchData.Group == 0 or player == Players.LocalPlayer then return end
+	
+	local success, inGroup = pcall(function()
+		return player:IsInGroup(RolewatchData.Group)
+	end)
+	
+	if success and inGroup then
+		local roleSuccess, roleName = pcall(function()
+			return player:GetRoleInGroup(RolewatchData.Group)
+		end)
+		
+		if roleSuccess and tostring(roleName):lower() == RolewatchData.Role:lower() then
+			if RolewatchData.Leave then
+				Players.LocalPlayer:Kick("\n\nRolewatch\nPlayer \"" .. tostring(player.Name) .. "\" is in the server with the Role \"" .. RolewatchData.Role .. "\"\n")
 			else
-				notify("Rolewatch", "Player \"" .. tostring(player.Name) .. "\" has joined with the Role \"" .. RolewatchData.Role .. "\"")
+				notify("Rolewatch", "Player \"" .. tostring(player.Name) .. "\" has the Role \"" .. RolewatchData.Role .. "\"")
 			end
 		end
 	end
-end)
+end
+
+RolewatchConnection = Players.PlayerAdded:Connect(checkRolewatch)
 
 addcmd("rolewatch", {}, function(args, speaker)
 	local groupId = tonumber(args[1] or 0)
 	local roleName = args[2] and tostring(getstring(2, args))
-	if groupId and roleName then
+	if groupId and groupId > 0 and roleName then
 		RolewatchData.Group = groupId
 		RolewatchData.Role = roleName
 		notify("Rolewatch", "Watching Group ID \"" .. tostring(groupId) .. "\" for Role \"" .. roleName .. "\"")
+		
+		for _, player in pairs(Players:GetPlayers()) do
+			task.spawn(checkRolewatch, player)
+		end
 	end
 end)
 
-addcmd("rolewatchstop", {}, function(args, speaker)
+addcmd("rolewatchstop", {"unrolewatch"}, function(args, speaker)
 	RolewatchData.Group = 0
 	RolewatchData.Role = ""
 	RolewatchData.Leave = false
 	notify("Rolewatch", "Disabled")
 end)
 
-addcmd("rolewatchleave", {"unrolewatch"}, function(args, speaker)
+addcmd("rolewatchleave", {}, function(args, speaker)
 	RolewatchData.Leave = not RolewatchData.Leave
 	notify("Rolewatch", RolewatchData.Leave and "Leave has been Enabled" or "Leave has been Disabled")
 end)
@@ -13198,43 +13214,59 @@ end)
 staffRoles = {"mod", "admin", "staff", "dev", "founder", "owner", "supervis", "manager", "management", "executive", "president", "chairman", "chairwoman", "chairperson", "director"}
 
 getStaffRole = function(player)
-	local playerRole = player:GetRoleInGroup(game.CreatorId)
-	local result = {Role = playerRole, Staff = false}
-	if player:IsInGroup(1200769) then
+	local result = {Role = "Guest", Staff = false}
+	
+	local empSuccess, isEmployee = pcall(function()
+		return player:IsInGroup(1200769)
+	end)
+	if empSuccess and isEmployee then
 		result.Role = "Roblox Employee"
 		result.Staff = true
+		return result
 	end
-	for _, role in pairs(staffRoles) do
-		if string.find(string.lower(playerRole), role) then
-			result.Staff = true
+	
+	if game.CreatorType == Enum.CreatorType.Group then
+		local roleSuccess, playerRole = pcall(function()
+			return player:GetRoleInGroup(game.CreatorId)
+		end)
+		if roleSuccess and playerRole then
+			result.Role = playerRole
+			for _, role in pairs(staffRoles) do
+				if string.find(string.lower(playerRole), role) then
+					result.Staff = true
+					break
+				end
+			end
 		end
 	end
+	
 	return result
 end
 
 addcmd("staffwatch", {}, function(args, speaker)
 	execCmd("unstaffwatch nonotify")
-	if game.CreatorType == Enum.CreatorType.Group then
-		local found = {}
-		staffwatchjoin = Players.PlayerAdded:Connect(function(player)
-			local result = getStaffRole(player)
-			if result.Staff then
-				notify("Staffwatch", formatUsername(player) .. " is a " .. result.Role)
-			end
-		end)
-		for _, player in pairs(Players:GetPlayers()) do
+	local found = {}
+	
+	staffwatchjoin = Players.PlayerAdded:Connect(function(player)
+		local result = getStaffRole(player)
+		if result.Staff then
+			notify("Staffwatch", formatUsername(player) .. " is a " .. result.Role)
+		end
+	end)
+	
+	for _, player in pairs(Players:GetPlayers()) do
+		if player ~= Players.LocalPlayer then
 			local result = getStaffRole(player)
 			if result.Staff then
 				table.insert(found, formatUsername(player) .. " is a " .. result.Role)
 			end
 		end
-		if #found > 0 then
-			notify("Staffwatch", table.concat(found, ",\n"))
-		else
-			notify("Staffwatch", "Enabled")
-		end
+	end
+	
+	if #found > 0 then
+		notify("Staffwatch", table.concat(found, ",\n"))
 	else
-		notify("Staffwatch", "Game is not owned by a Group")
+		notify("Staffwatch", "Enabled")
 	end
 end)
 
