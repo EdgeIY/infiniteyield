@@ -12996,30 +12996,28 @@ addcmd("unhitboxes", {}, function(args, speaker)
 end)
 
 addcmd('stareat', {'stare'}, function(args, speaker)
-	local players = getPlayer(args[1], speaker)
-	for i, v in pairs(players) do
-		if Players[v] ~= speaker then
-			execCmd("unstareat")
-			
-			if not getRoot(speaker.Character) and getRoot(Players[v].Character) then return end
-			
-			local function stareFunc()
-				if speaker.Character.PrimaryPart and Players:FindFirstChild(v) and Players[v].Character ~= nil and getRoot(Players[v].Character) then
-					local chrPos = speaker.Character.PrimaryPart.Position
-					local tPos = getRoot(Players[v].Character).Position
-					local modTPos = Vector3.new(tPos.X,chrPos.Y,tPos.Z)
-					local newCF = CFrame.new(chrPos,modTPos)
-					speaker.Character:SetPrimaryPartCFrame(newCF)
-				elseif not Players:FindFirstChild(v) then
-					execCmd("unstareat")
-				end
-			end
+	local statarget = getPlayer(args[1], speaker)[1]
+	local stareatreal = statarget and Players:FindFirstChild(statarget)
 
-			stareLoop = RunService.RenderStepped:Connect(stareFunc)
-		else
-			notify('Stare At', 'You cannot stare at yourself.')
+	if not stareatreal then return end
+	if stareatreal == speaker then return notify("Stare At", "You cannot stare at yourself.") end
+
+	execCmd("unstareat")
+	if not getRoot(speaker.Character) or not getRoot(stareatreal.Character) then return end
+			
+	local function stareFunc()
+		local allschecks = speaker.Character and speaker.Character.PrimaryPart and stareatreal.Character and getRoot(stareatreal.Character) 
+		if allschecks then
+			local chrPos = speaker.Character.PrimaryPart.Position
+			local tPos = getRoot(stareatreal.Character).Position
+			local modTPos = Vector3.new(tPos.X,chrPos.Y,tPos.Z)
+			local newCF = CFrame.new(chrPos,modTPos)
+			speaker.Character:SetPrimaryPartCFrame(newCF)
+		elseif not stareatreal.Parent then
+			execCmd("unstareat")
 		end
 	end
+	stareLoop = RunService.RenderStepped:Connect(stareFunc)
 end)
 
 addcmd('unstareat', {'unstare', 'nostare', 'nostareat'}, function(args, speaker)
