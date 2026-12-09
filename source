@@ -13021,7 +13021,6 @@ end)
 addcmd('unhovername',{'nohovername'},function(args, speaker)
 	if nbUpdateFunc then
 		nbUpdateFunc:Disconnect()
-		nbUpdateFunc = nil
 		nameBox:Destroy()
 		nbSelection:Destroy()
 	end
@@ -13410,7 +13409,6 @@ addcmd("scare", {"spook"}, function(args, speaker)
 end)
 
 addcmd("alignmentkeys", {}, function(args, speaker)
-	execCmd("unalignmentkeys")
 	alignmentKeys = UserInputService.InputBegan:Connect(function(input, gameProcessed)
 		if gameProcessed then return end
 		if input.KeyCode == Enum.KeyCode.Comma then workspace.CurrentCamera:PanUnits(-1) end
@@ -13423,12 +13421,8 @@ end)
 addcmd("unalignmentkeys", {"noalignmentkeys"}, function(args, speaker)
 	if type(alignmentKeysEmotes) == "boolean" then
 		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.EmotesMenu, alignmentKeysEmotes)
-		alignmentKeysEmotes = nil
 	end
-	if alignmentKeys then
-		alignmentKeys:Disconnect()
-		alignmentKeys = nil
-	end
+	alignmentKeys:Disconnect()
 end)
 
 addcmd("ctrllock", {}, function(args, speaker)
@@ -13477,10 +13471,7 @@ end)
 
 addcmd("unlistento", {}, function(args, speaker)
 	SoundService:SetListener(Enum.ListenerType.Camera)
-	if listentoChar then
-		listentoChar:Disconnect()
-		listentoChar = nil
-	end
+	listentoChar = nil
 end)
 
 addcmd("jerk", {}, function(args, speaker)
