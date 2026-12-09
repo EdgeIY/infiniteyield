@@ -13075,6 +13075,7 @@ end)
 addcmd('unhovername',{'nohovername'},function(args, speaker)
 	if nbUpdateFunc then
 		nbUpdateFunc:Disconnect()
+		nbUpdateFunc = nil
 		nameBox:Destroy()
 		nbSelection:Destroy()
 	end
@@ -13212,9 +13213,7 @@ getStaffRole = function(player)
 end
 
 addcmd("staffwatch", {}, function(args, speaker)
-	if staffwatchjoin then
-		staffwatchjoin:Disconnect()
-	end
+	execCmd("unstaffwatch nonotify")
 	if game.CreatorType == Enum.CreatorType.Group then
 		local found = {}
 		staffwatchjoin = Players.PlayerAdded:Connect(function(player)
@@ -13242,8 +13241,9 @@ end)
 addcmd("unstaffwatch", {}, function(args, speaker)
 	if staffwatchjoin then
 		staffwatchjoin:Disconnect()
+		staffwatchjoin = nil
 	end
-	notify("Staffwatch", "Disabled")
+	if args[1] ~= "nonotify" then notify("Staffwatch", "Disabled") end
 end)
 
 local function playerGroups()
@@ -13349,13 +13349,15 @@ addcmd("antivoid", {}, function(args, speaker)
 			root.Velocity = root.Velocity + Vector3.new(0, 250, 0)
 		end
 	end)
-	if args[1] ~= "nonotify" then notify("antivoid", "Enabled") end
+	if args[1] ~= "nonotify" then notify("Anti-void", "Enabled") end
 end)
 
 addcmd("unantivoid", {"noantivoid"}, function(args, speaker)
-	pcall(function() antivoidloop:Disconnect() end)
-	antivoidloop = nil
-	if args[1] ~= "nonotify" then notify("antivoid", "Disabled") end
+	if antivoidloop then
+		antivoidloop:Disconnect()
+		antivoidloop = nil
+	end
+	if args[1] ~= "nonotify" then notify("Anti-void", "Disabled") end
 end)
 
 antivoidWasEnabled = false
@@ -13452,8 +13454,12 @@ end)
 addcmd("unalignmentkeys", {"noalignmentkeys"}, function(args, speaker)
 	if type(alignmentKeysEmotes) == "boolean" then
 		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.EmotesMenu, alignmentKeysEmotes)
+		alignmentKeysEmotes = nil
 	end
-	alignmentKeys:Disconnect()
+	if alignmentKeys then
+		alignmentKeys:Disconnect()
+		alignmentKeys = nil
+	end
 end)
 
 addcmd("ctrllock", {}, function(args, speaker)
@@ -13502,7 +13508,10 @@ end)
 
 addcmd("unlistento", {}, function(args, speaker)
 	SoundService:SetListener(Enum.ListenerType.Camera)
-	listentoChar:Disconnect()
+	if listentoChar then
+		listentoChar:Disconnect()
+		listentoChar = nil
+	end
 end)
 
 addcmd("jerk", {}, function(args, speaker)
