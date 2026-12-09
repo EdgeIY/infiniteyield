@@ -17,10 +17,10 @@ cloneref = missing("function", cloneref, function(...) return ... end)
 gethui = missing("function", gethui or get_hidden_gui)
 syn = missing("table", syn)
 syn_protect_gui = missing("function", syn and syn.protect_gui)
-sethidden =  missing("function", sethiddenproperty or set_hidden_property or set_hidden_prop)
-gethidden =  missing("function", gethiddenproperty or get_hidden_property or get_hidden_prop)
-queueteleport =  missing("function", queue_on_teleport or (syn and syn.queue_on_teleport) or (fluxus and fluxus.queue_on_teleport))
-httprequest =  missing("function", request or http_request or (syn and syn.request) or (http and http.request) or (fluxus and fluxus.request))
+sethidden = missing("function", sethiddenproperty or set_hidden_property or set_hidden_prop)
+gethidden = missing("function", gethiddenproperty or get_hidden_property or get_hidden_prop)
+queueteleport = missing("function", queue_on_teleport or (syn and syn.queue_on_teleport) or (fluxus and fluxus.queue_on_teleport))
+httprequest = missing("function", request or http_request or (syn and syn.request) or (http and http.request) or (fluxus and fluxus.request))
 everyClipboard = missing("function", setclipboard or toclipboard or set_clipboard or (Clipboard and Clipboard.set))
 firetouchinterest = missing("function", firetouchinterest)
 waxwritefile, waxreadfile = writefile, readfile
@@ -209,7 +209,7 @@ TriggerLabel = Instance.new("TextLabel")
 BindTriggerSelect = Instance.new("TextButton")
 Add_2 = Instance.new("TextButton")
 Toggles = Instance.new("ScrollingFrame")
-ClickTP  = Instance.new("TextLabel")
+ClickTP = Instance.new("TextLabel")
 Select = Instance.new("TextButton")
 ClickDelete = Instance.new("TextLabel")
 Select_2 = Instance.new("TextButton")
@@ -773,7 +773,7 @@ Credits.Position = UDim2.new(0, 0, 0.9, 30)
 Credits.Size = UDim2.new(0, 250, 0, 20)
 Credits.Font = Enum.Font.SourceSansLight
 Credits.FontSize = Enum.FontSize.Size14
-Credits.Text = "Edge // Zwolf // Moon // Toon // Peyton // ATP"
+Credits.Text = "Edge // Moon // Zwolf // Sleaze // Toon // Peyton // ATP"
 Credits.TextColor3 = Color3.new(1, 1, 1)
 Credits.ZIndex = 10
 
@@ -2085,6 +2085,15 @@ end
 function getRoot(char)
 	if char and char:FindFirstChildOfClass("Humanoid") then
 		return char:FindFirstChildOfClass("Humanoid").RootPart
+	else
+		return nil
+	end
+end
+
+-- unused
+function getHum(char)
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		return char:FindFirstChildOfClass("Humanoid")
 	else
 		return nil
 	end
@@ -4513,6 +4522,7 @@ CMDs[#CMDs + 1] = {NAME = 'keepiy', DESC = 'Auto execute IY when you teleport th
 CMDs[#CMDs + 1] = {NAME = 'unkeepiy', DESC = 'Disables keepiy'}
 CMDs[#CMDs + 1] = {NAME = 'togglekeepiy', DESC = 'Toggles keepiy'}
 CMDs[#CMDs + 1] = {NAME = 'removeads / adblock', DESC = 'Automatically removes ad billboards'}
+CMDs[#CMDs + 1] = {NAME = 'unremoveads / unadblock', DESC = 'Turns off adblock'}
 CMDs[#CMDs + 1] = {NAME = 'savegame / saveplace', DESC = 'Saves the game you are in to a file'}
 CMDs[#CMDs + 1] = {NAME = 'clearerror', DESC = 'Clears the annoying box and blur when a game kicks you'}
 CMDs[#CMDs + 1] = {NAME = 'antigameplaypaused', DESC = 'Clears the annoying box shown when a game is loading assets due to network lag'}
@@ -8797,7 +8807,6 @@ end)
 
 addcmd('freecamwaypoint',{'fcwp'},function(args, speaker)
 	local WPName = tostring(getstring(1, args)):lower()
-	if not speaker.Character then return end
 	
 	for i, _ in pairs(WayPoints) do
 		local x = WayPoints[i].COORD[1]
@@ -9174,7 +9183,7 @@ addcmd('joindate',{'jd'},function(args, speaker)
 
 		local secondsOld = p.AccountAge * 24 * 60 * 60
 		local now = os.time()
-		local dateJoined  = p.Name .. " joined: " .. os.date("%m/%d/%y", now - secondsOld)
+		local dateJoined = p.Name .. " joined: " .. os.date("%m/%d/%y", now - secondsOld)
 
 		table.insert(dates, dateJoined)
 	end
@@ -9189,7 +9198,7 @@ addcmd('chatjoindate',{'cjd'},function(args, speaker)
 
 		local secondsOld = p.AccountAge * 24 * 60 * 60
 		local now = os.time()
-		local dateJoined  = p.Name .. " joined: " .. os.date("%m/%d/%y", now - secondsOld)
+		local dateJoined = p.Name .. " joined: " .. os.date("%m/%d/%y", now - secondsOld)
 
 		table.insert(dates, dateJoined)
 	end
@@ -9242,11 +9251,9 @@ end)
 addcmd('copycreatorid',{'copycreator'},function(args, speaker)
 	if game.CreatorType == Enum.CreatorType.User then
 		toClipboard(game.CreatorId)
-		notify('Copied ID','Copied creator ID to clipboard')
 	elseif game.CreatorType == Enum.CreatorType.Group then
 		local OwnerID = GroupService:GetGroupInfoAsync(game.CreatorId).Owner.Id
 		toClipboard(OwnerID)
-		notify('Copied ID','Copied creator ID to clipboard')
 	end
 end)
 
@@ -9345,10 +9352,9 @@ end)
 
 plrtweening = nil
 addcmd("tweengoto", {"tgoto", "tto", "tweento"}, function(args, speaker)
-	if not getRoot(speaker.Character) then return end
     local character = speaker.Character
-    local humanoid = character:FindFirstChildWhichIsA("Humanoid")
-	if not humanoid then return end
+    local humanoid = character and character:FindFirstChildWhichIsA("Humanoid")
+	if not humanoid or not getRoot(speaker.Character) then return end
 
     local plr = Players:FindFirstChild(getPlayer(args[1], speaker)[1])
 	if not plr then return end
@@ -9662,7 +9668,6 @@ addcmd("unorbit", {}, function(args, speaker)
 	if args[1] ~= "nonotify" then notify("Orbit", "Stopped orbiting player") end
 end)
 
-
 addcmd('freeze',{'fr'},function(args, speaker)
 	local players = getPlayer(args[1], speaker)
 	if players ~= nil then
@@ -9677,7 +9682,6 @@ addcmd('freeze',{'fr'},function(args, speaker)
 		end
 	end
 end)
-
 
 addcmd('thaw',{'unfreeze','unfr'},function(args, speaker)
 	local players = getPlayer(args[1], speaker)
@@ -9702,22 +9706,33 @@ addcmd("unanchor", {}, function(args, speaker)
     getRoot(speaker.Character).Anchored = false
 end)
 
-oofing = false
-addcmd('loopoof',{},function(args, speaker)
-	oofing = true
-	repeat wait(0.1)
-		for i,v in pairs(Players:GetPlayers()) do
-			if v.Character ~= nil and v.Character:FindFirstChild'Head' then
-				for _,x in pairs(v.Character.Head:GetChildren()) do
-					if x:IsA'Sound' then x.Playing = true end
+oofThread = nil
+addcmd('loopoof', {'loopsounds'}, function(args, speaker)
+	execCmd("unloopoof")
+
+	oofThread = task.spawn(function()
+		while true do
+			for _, v in ipairs(Players:GetPlayers()) do
+				local char = v.Character
+				local head = char and char:FindFirstChild('Head')
+				if head then
+					for _, x in ipairs(head:GetChildren()) do
+						if x:IsA('Sound') then
+							x.Playing = true
+						end
+					end
 				end
 			end
+			task.wait(0.1)
 		end
-	until oofing == false
+	end)
 end)
 
-addcmd('unloopoof',{},function(args, speaker)
-	oofing = false
+addcmd('unloopoof', {'unloopsounds'}, function(args, speaker)
+	if oofThread then
+		task.cancel(oofThread)
+		oofThread = nil
+	end
 end)
 
 local notifiedRespectFiltering = false
@@ -10126,7 +10141,7 @@ addcmd("hipheight", {"hheight"}, function(args, speaker)
 end)
 
 addcmd("dance", {}, function(args, speaker)
-	pcall(execCmd, "undance")
+	execCmd("undance")
 	local dances = {"27789359", "30196114", "248263260", "45834924", "33796059", "28488254", "52155728"}
 	if r15(speaker) then
 		dances = {"3333432454", "4555808220", "4049037604", "4555782893", "10214311282", "10714010337", "10713981723", "10714372526", "10714076981", "10714392151", "11444443576"}
@@ -10139,8 +10154,11 @@ addcmd("dance", {}, function(args, speaker)
 end)
 
 addcmd("undance", {"nodance"}, function(args, speaker)
-	danceTrack:Stop()
-	danceTrack:Destroy()
+	if danceTrack then
+		danceTrack:Stop()
+		danceTrack:Destroy()
+		danceTrack = nil
+	end
 end)
 
 addcmd("defemote", {}, function(args, speaker)
@@ -10220,10 +10238,12 @@ addcmd("sit", {}, function(args, speaker)
 end)
 
 addcmd("lay", {"laydown"}, function(args, speaker)
-	local humanoid = speaker.Character:FindFirstChildWhichIsA("Humanoid")
+	local character = speaker.Character
+	local root = getRoot(character)
+	local humanoid = character:FindFirstChildWhichIsA("Humanoid")
 	humanoid.Sit = true
 	task.wait(0.1)
-	humanoid.RootPart.CFrame = humanoid.RootPart.CFrame * CFrame.Angles(math.pi * 0.5, 0, 0)
+	root.CFrame = root.CFrame * CFrame.Angles(math.pi * 0.5, 0, 0)
 	for _, v in ipairs(humanoid:GetPlayingAnimationTracks()) do
 		v:Stop()
 	end
@@ -10603,24 +10623,25 @@ addcmd("emote", {"em"}, function(args, speaker)
 	if args[2] then anim:AdjustSpeed(tostring(args[2])) end
 end)
 
-addcmd('noanim',{},function(args, speaker)
+addcmd('noanim', {}, function(args, speaker)
 	speaker.Character.Animate.Disabled = true
 end)
 
-addcmd('reanim',{},function(args, speaker)
+addcmd('reanim', {}, function(args, speaker)
 	speaker.Character.Animate.Disabled = false
 end)
 
-addcmd('animspeed',{},function(args, speaker)
+addcmd('animspeed', {}, function(args, speaker)
 	local Char = speaker.Character
-	local Hum = Char:FindFirstChildOfClass("Humanoid") or Char:FindFirstChildOfClass("AnimationController")
+	local Hum = Char:FindFirstChildOfClass("AnimationController") or Char:FindFirstChildOfClass('Humanoid')
 
-	for i,v in next, Hum:GetPlayingAnimationTracks() do
-		v:AdjustSpeed(tonumber(args[1] or 1))
+	local speed = tonumber(args[1]) or 1
+	for i, v in next, Hum:GetPlayingAnimationTracks() do
+		v:AdjustSpeed(speed)
 	end
 end)
 
-addcmd('copyanimation',{'copyanim','copyemote'},function(args, speaker)
+addcmd('copyanimation', {'copyanim','copyemote'}, function(args, speaker)
 	local players = getPlayer(args[1], speaker)
 	for _,v in ipairs(players)do
 		local char = Players[v].Character
@@ -10688,17 +10709,16 @@ addcmd('stopanimations', {'stopanims', 'stopanim'}, function(args, speaker)
 end)
 
 addcmd('refreshanimations', {'refreshanimation', 'refreshanims', 'refreshanim'}, function(args, speaker)
-	local Char = speaker.Character or speaker.CharacterAdded:Wait()
-	local Human = Char and Char:WaitForChild('Humanoid', 15)
-	local Animate = Char and Char:WaitForChild('Animate', 15)
-	if not Human or not Animate then
-		return notify('Refresh Animations', 'Failed to get Animate/Humanoid')
-	end
-	Animate.Disabled = true
-	for _, v in ipairs(Human:GetPlayingAnimationTracks()) do
+	local char = speaker.Character
+	local hum = speaker.Character and speaker.Character:FindFirstChildOfClass('Humanoid')
+
+	local animate = char:FindFirstChild("Animate")
+
+	animate.Disabled = true
+	for _, v in ipairs(hum:GetPlayingAnimationTracks()) do
 		v:Stop()
 	end
-	Animate.Disabled = false
+	animate.Disabled = false
 end)
 
 addcmd('allowcustomanim', {'allowcustomanimations'}, function(args, speaker)
@@ -12927,7 +12947,7 @@ addcmd('autoclick',{},function(args, speaker)
 			mouse1release()
 		until autoclicking == false
 	else
-		notify('Auto Clicker',"Your exploit doesn't have the ability to use the autoclick")
+		notify('Auto Clicker',"Your exploit does not support this command (missing mouse1press/mouse1release)")
 	end
 end)
 
@@ -13334,26 +13354,45 @@ addcmd("trip", {}, function(args, speaker)
 	end
 end)
 
+adblockConn = nil
 addcmd("removeads", {"adblock"}, function(args, speaker)
-	while wait() do
-		pcall(function()
-			for i, v in pairs(workspace:GetDescendants()) do
-				if v:IsA("PackageLink") then
-					if v.Parent:FindFirstChild("ADpart") then
-						v.Parent:Destroy()
-					end
-					if v.Parent:FindFirstChild("AdGuiAdornee") then
-						v.Parent.Parent:Destroy()
-					end
-				end
+	execCmd("unadblock")
+
+	local function checkAd(v)
+		if not v or not v.Parent then return end
+		if v:IsA("PackageLink") then
+			local parent = v.Parent
+			if parent:FindFirstChild("ADpart") then
+				parent:Destroy()
+			elseif parent:FindFirstChild("AdGuiAdornee") and parent.Parent then
+				parent.Parent:Destroy()
 			end
-		end)
+		end
+	end
+
+	for _, v in ipairs(workspace:GetDescendants()) do
+		checkAd(v)
+	end
+
+	adblockConn = workspace.DescendantAdded:Connect(function(v)
+		task.defer(checkAd, v)
+	end)
+end)
+
+addcmd("unremoveads", {"unadblock"}, function(args, speaker)
+	if adblockConn then
+		adblockConn:Disconnect()
+		adblockConn = nil
 	end
 end)
 
 addcmd("scare", {"spook"}, function(args, speaker)
 	local players = getPlayer(args[1], speaker)
 	local oldpos = nil
+	local spooktime = 0.5
+	if args[2] and isNumber(args[2]) then
+		spooktime = args[2]
+	end
 
 	for _, v in pairs(players) do
 		local root = speaker.Character and getRoot(speaker.Character)
@@ -13364,7 +13403,7 @@ addcmd("scare", {"spook"}, function(args, speaker)
 			oldpos = root.CFrame
 			root.CFrame = targetRoot.CFrame + targetRoot.CFrame.LookVector * 2
 			root.CFrame = CFrame.new(root.Position, targetRoot.Position)
-			task.wait(0.5)
+			task.wait(spooktime)
 			root.CFrame = oldpos
 		end
 	end
@@ -13540,7 +13579,7 @@ addcmd("phonebook", {"call"}, function(args, speaker)
 	if success and canInvite then
 		SocialService:PromptPhoneBook(speaker, "")
 	else
-		notify("Phonebook", "It seems you're not able to call anyone. Sorry!")
+		notify("Phonebook", "It seems you're not able to call anyone.")
 	end
 end)
 
