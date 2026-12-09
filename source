@@ -13161,7 +13161,6 @@ getStaffRole = function(player)
 end
 
 addcmd("staffwatch", {}, function(args, speaker)
-	execCmd("unstaffwatch nonotify")
 	if game.CreatorType == Enum.CreatorType.Group then
 		local found = {}
 		staffwatchjoin = Players.PlayerAdded:Connect(function(player)
@@ -13189,9 +13188,8 @@ end)
 addcmd("unstaffwatch", {}, function(args, speaker)
 	if staffwatchjoin then
 		staffwatchjoin:Disconnect()
-		staffwatchjoin = nil
 	end
-	if args[1] ~= "nonotify" then notify("Staffwatch", "Disabled") end
+	notify("Staffwatch", "Disabled")
 end)
 
 local function playerGroups()
