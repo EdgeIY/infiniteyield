@@ -13297,15 +13297,13 @@ addcmd("antivoid", {}, function(args, speaker)
 			root.Velocity = root.Velocity + Vector3.new(0, 250, 0)
 		end
 	end)
-	if args[1] ~= "nonotify" then notify("Antivoid", "Enabled") end
+	if args[1] ~= "nonotify" then notify("antivoid", "Enabled") end
 end)
 
 addcmd("unantivoid", {"noantivoid"}, function(args, speaker)
-	if antivoidloop then
-		antivoidloop:Disconnect()
-		antivoidloop = nil
-	end
-	if args[1] ~= "nonotify" then notify("Antivoid", "Disabled") end
+	pcall(function() antivoidloop:Disconnect() end)
+	antivoidloop = nil
+	if args[1] ~= "nonotify" then notify("antivoid", "Disabled") end
 end)
 
 antivoidWasEnabled = false
