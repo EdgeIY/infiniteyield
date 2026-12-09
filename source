@@ -13080,7 +13080,6 @@ addcmd('stareat',{'stare'},function(args, speaker)
 	for i,v in pairs(players) do
 		if stareLoop then
 			stareLoop:Disconnect()
-			stareLoop = nil
 		end
 		if not getRoot(Players.LocalPlayer.Character) and getRoot(Players[v].Character) then return end
 		local function stareFunc()
@@ -13092,7 +13091,6 @@ addcmd('stareat',{'stare'},function(args, speaker)
 				Players.LocalPlayer.Character:SetPrimaryPartCFrame(newCF)
 			elseif not Players:FindFirstChild(v) then
 				stareLoop:Disconnect()
-				stareLoop = nil
 			end
 		end
 
@@ -13103,7 +13101,6 @@ end)
 addcmd('unstareat',{'unstare','nostare','nostareat'},function(args, speaker)
 	if stareLoop then
 		stareLoop:Disconnect()
-		stareLoop = nil
 	end
 end)
 
