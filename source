@@ -5873,7 +5873,8 @@ function ESP(plr, logic, esp_type, isLocate)
 				if addedFunc then addedFunc:Disconnect() end
 				ESPholder:Destroy()
 				if wasActive then
-					repeat task.wait(0.2) until plr.Character and getRoot(plr.Character) and plr.Character:FindFirstChildOfClass("Humanoid")
+					repeat task.wait(0.2) until (plr.Character and getRoot(plr.Character) and plr.Character:FindFirstChildOfClass("Humanoid")) or not plr.Parent
+    				if not plr.Parent then return end
 					ESP(plr, logic, esp_type, isLocate)
 				end
 			end
