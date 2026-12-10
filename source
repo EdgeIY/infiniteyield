@@ -2958,6 +2958,7 @@ defaultsettings = {
 	StayOpen = false;
 	guiScale = defaultGuiScale;
 	espTransparency = 0.3;
+	partEspColor = "Lime green";
 	keepIY = true;
 	logsEnabled = false;
 	jLogsEnabled = false;
@@ -2982,6 +2983,7 @@ useFactorySettings = function()
 	guiScale = defaultGuiScale
 	KeepInfYield = true
 	espTransparency = 0.3
+	partEspColor = "Lime green"
 	logsEnabled = false
 	jLogsEnabled = false
 	logsWebhook = nil
@@ -3089,6 +3091,7 @@ function saves()
 					if vtype(json.guiScale, "number") then guiScale = json.guiScale else guiScale = defaultGuiScale end
 					if vtype(json.keepIY, "boolean") then KeepInfYield = json.keepIY else KeepInfYield = true end
 					if vtype(json.espTransparency, "number") then espTransparency = json.espTransparency else espTransparency = 0.3 end
+					if vtype(json.partEspColor, "string") then partEspColor = json.partEspColor else partEspColor = "Lime green" end
 					if vtype(json.logsEnabled, "boolean") then logsEnabled = json.logsEnabled else logsEnabled = false end
 					if vtype(json.jLogsEnabled, "boolean") then jLogsEnabled = json.jLogsEnabled else jLogsEnabled = false end
 					if vtype(json.logsWebhook, "string") then logsWebhook = json.logsWebhook else logsWebhook = nil end
@@ -3159,6 +3162,7 @@ function updatesaves()
 			guiScale = guiScale;
 			keepIY = KeepInfYield;
 			espTransparency = espTransparency;
+			partEspColor = partEspColor;
 			logsEnabled = logsEnabled;
 			jLogsEnabled = jLogsEnabled;
 			logsWebhook = logsWebhook;
@@ -8233,7 +8237,7 @@ end)
 espParts = {}
 CNespParts = {}
 partEspTrigger = nil
-pecolor = "Lime green"
+partEspColor = "Lime green"
 
 function createPartEsp(part, tag)
 	if part:FindFirstChild(tag) then return end
@@ -8245,7 +8249,7 @@ function createPartEsp(part, tag)
 	a.ZIndex = 0
 	a.Size = part.Size
 	a.Transparency = espTransparency
-	a.Color = BrickColor.new(pecolor)
+	a.Color = BrickColor.new(partEspColor)
 end
 
 function partAdded(part)
@@ -8330,12 +8334,14 @@ addcmd('partespcolor',{},function(args, speaker)
 		local tarco = getstring(1, args)
 		local is_real_color = BrickColor.new(tarco)
 		if is_real_color.Name:lower() == tarco:lower() then
-			pecolor = is_real_color.Name
+			partEspColor = is_real_color.Name
+			updatesaves()
 		else
 			notify('Part ESP', 'Invalid BrickColor: ' .. tarco)
 		end
 	else
-		pecolor = "Lime green"
+		partEspColor = "Lime green"
+		updatesaves()
 	end
 end)
 
