@@ -12501,7 +12501,9 @@ addcmd('fling',{},function(args, speaker)
 			child.CustomPhysicalProperties = PhysicalProperties.new(100, 0.3, 0.5)
 		end
 	end
-	execCmd('noclip nonotify')
+    if not marbleConnection then
+	    execCmd('noclip nonotify')
+    end
 	task.wait(.1)
 	local bambam = Instance.new("BodyAngularVelocity")
 	bambam.Name = randomString()
