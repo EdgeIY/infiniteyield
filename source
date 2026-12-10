@@ -10289,7 +10289,9 @@ addcmd("lay", {"laydown"}, function(args, speaker)
 	humanoid.Sit = true
 	task.wait(0.1)
 	getRoot(speaker.Character).CFrame = getRoot(speaker.Character).CFrame * CFrame.Angles(math.pi * 0.5, 0, 0)
-	execCmd("stopanims")
+	for _, v in ipairs(humanoid:GetPlayingAnimationTracks()) do
+		v:Stop()
+	end
 end)
 
 climbtruss = nil
