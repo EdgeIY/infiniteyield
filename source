@@ -4933,7 +4933,8 @@ CMDs[#CMDs + 1] = {NAME = 'unautoclick / noautoclick', DESC = 'Turns off autocli
 CMDs[#CMDs + 1] = {NAME = 'autokeypress [key] [down delay] [up delay]', DESC = 'Automatically presses a key with a set delay'}
 CMDs[#CMDs + 1] = {NAME = 'unautokeypress', DESC = 'Stops autokeypress'}
 CMDs[#CMDs + 1] = {NAME = 'hovername', DESC = 'Shows a players username when your mouse is hovered over them'}
-CMDs[#CMDs + 1] = {NAME = 'unhovername / nohovername', DESC = 'Turns off hovername'}
+CMDs[#CMDs + 1] = {NAME = 'hoverinv / hovertools / hoverbp', DESC = 'Shows a players tools when your mouse is hovered over them'}
+CMDs[#CMDs + 1] = {NAME = 'unhovername / nohovername / unhoverinv / nohoverinv', DESC = 'Turns off hovername and hoverinv'}
 CMDs[#CMDs + 1] = {NAME = 'mousesensitivity / ms [0-10]', DESC = 'Sets your mouse sensitivity (affects first person and right click drag) (default is 1)'}
 CMDs[#CMDs + 1] = {NAME = 'clickdelete', DESC = 'Go to Settings > Keybinds > Add for click delete'}
 CMDs[#CMDs + 1] = {NAME = 'clickteleport', DESC = 'Go to Settings > Keybinds > Add for click teleport'}
@@ -11796,7 +11797,7 @@ addcmd('clearremovespecifictool',{},function(args, speaker)
 	end
 end)
 
-addcmd('viewbackpack', {'viewbp', 'checktools', 'viewtools', 'toolview', 'seetools'}, function(args, speaker)
+addcmd('viewbackpack', {'viewbp', 'checktools', 'viewtools', 'toolview', 'seetools', 'viewinv', 'viewinventory'}, function(args, speaker)
 	local target = getPlayer(args[1], speaker)
 	local pl = target and target[1] and Players:FindFirstChild(target[1])
 	if not pl then return end
@@ -12997,70 +12998,119 @@ addcmd('mousesensitivity',{'ms'},function(args, speaker)
 	UserInputService.MouseDeltaSensitivity = args[1]
 end)
 
-local nameBox = nil
-local nbSelection = nil
-addcmd('hovername',{},function(args, speaker)
-	execCmd('unhovername')
-	wait()
-	nameBox = Instance.new("TextLabel")
-	nameBox.Name = randomString()
-	nameBox.Parent = ScaledHolder
-	nameBox.BackgroundTransparency = 1
-	nameBox.Size = UDim2.new(0,200,0,30)
-	nameBox.Font = Enum.Font.Code
-	nameBox.TextSize = 16
-	nameBox.Text = ""
-	nameBox.TextColor3 = Color3.new(1, 1, 1)
-	nameBox.TextStrokeTransparency = 0
-	nameBox.TextXAlignment = Enum.TextXAlignment.Left
-	nameBox.ZIndex = 10
-	nbSelection = Instance.new('SelectionBox')
-	nbSelection.Name = randomString()
-	nbSelection.LineThickness = 0.03
-	nbSelection.Color3 = Color3.new(1, 1, 1)
-	local function updateNameBox()
-		local t
+hoverBox = nil
+hoverSelection = nil
+hoverUpdateFunc = nil
+function stopHover()
+	if hoverUpdateFunc then
+		hoverUpdateFunc:Disconnect()
+		hoverUpdateFunc = nil
+	end
+	if hoverBox then
+		hoverBox:Destroy()
+		hoverBox = nil
+	end
+	if hoverSelection then
+		hoverSelection:Destroy()
+		hoverSelection = nil
+	end
+end
+
+function startHover(getTextCallback, boxWidth, boxHeight)
+	stopHover()
+	task.wait()
+
+	hoverBox = Instance.new("TextLabel")
+	hoverBox.Name = randomString()
+	hoverBox.Parent = ScaledHolder
+	hoverBox.BackgroundTransparency = 1
+	hoverBox.Size = UDim2.new(0, boxWidth, 0, boxHeight)
+	hoverBox.Font = Enum.Font.Code
+	hoverBox.TextSize = 15
+	hoverBox.Text = ""
+	hoverBox.TextColor3 = Color3.new(1, 1, 1)
+	hoverBox.TextStrokeTransparency = 0
+	hoverBox.TextXAlignment = Enum.TextXAlignment.Left
+	hoverBox.TextYAlignment = Enum.TextYAlignment.Top
+	hoverBox.TextWrapped = true
+	hoverBox.ZIndex = 10
+
+	hoverSelection = Instance.new('SelectionBox')
+	hoverSelection.Name = randomString()
+	hoverSelection.LineThickness = 0.03
+	hoverSelection.Color3 = Color3.new(1, 1, 1)
+
+	hoverUpdateFunc = IYMouse.Move:Connect(function()
+		local t = nil
 		local target = IYMouse.Target
 
 		if target then
-			local humanoid = target.Parent:FindFirstChildOfClass("Humanoid") or target.Parent.Parent:FindFirstChildOfClass("Humanoid")
+			local humanoid = target.Parent:FindFirstChildOfClass("Humanoid") or (target.Parent.Parent and target.Parent.Parent:FindFirstChildOfClass("Humanoid"))
 			if humanoid then
 				t = humanoid.Parent
 			end
 		end
 
-		if t ~= nil then
+		local displayText = t and getTextCallback(t)
+
+		if t and displayText then
 			local x = IYMouse.X
 			local y = IYMouse.Y
 			local xP
-			local yP
-			if IYMouse.X > 200 then
-				xP = x - 205
-				nameBox.TextXAlignment = Enum.TextXAlignment.Right
+
+			if x > (boxWidth + 5) then
+				xP = x - (boxWidth + 5)
+				hoverBox.TextXAlignment = Enum.TextXAlignment.Right
 			else
 				xP = x + 25
-				nameBox.TextXAlignment = Enum.TextXAlignment.Left
+				hoverBox.TextXAlignment = Enum.TextXAlignment.Left
 			end
-			nameBox.Position = UDim2.new(0, xP, 0, y)
-			nameBox.Text = t.Name
-			nameBox.Visible = true
-			nbSelection.Parent = t
-			nbSelection.Adornee = t
+
+			hoverBox.Position = UDim2.new(0, xP, 0, y)
+			hoverBox.Text = displayText
+			hoverBox.Visible = true
+			hoverSelection.Parent = t
+			hoverSelection.Adornee = t
 		else
-			nameBox.Visible = false
-			nbSelection.Parent = nil
-			nbSelection.Adornee = nil
+			hoverBox.Visible = false
+			hoverSelection.Parent = nil
+			hoverSelection.Adornee = nil
 		end
-	end
-	nbUpdateFunc = IYMouse.Move:Connect(updateNameBox)
+	end)
+end
+
+addcmd('hovername', {}, function(args, speaker)
+	startHover(function(char)
+		return char.Name
+	end, 200, 30)
 end)
 
-addcmd('unhovername',{'nohovername'},function(args, speaker)
-	if nbUpdateFunc then
-		nbUpdateFunc:Disconnect()
-		nameBox:Destroy()
-		nbSelection:Destroy()
-	end
+addcmd('hoverinv', {'hovertools', 'hoverbp'}, function(args, speaker)
+	startHover(function(char)
+		local pl = Players:GetPlayerFromCharacter(char)
+		if not pl then return nil end
+
+		local tools = {}
+		local charTool = char:FindFirstChildOfClass("Tool")
+		if charTool then
+			table.insert(tools, "[Equipped] " .. charTool.Name)
+		end
+
+		local bp = pl:FindFirstChildOfClass("Backpack")
+		if bp then
+			for _, v in ipairs(bp:GetChildren()) do
+				if v:IsA("Tool") then
+					table.insert(tools, v.Name)
+				end
+			end
+		end
+
+		return pl.Name .. ":\n" .. (#tools > 0 and table.concat(tools, "\n") or "No tools")
+	end, 250, 100)
+end)
+
+addcmd('unhovername', {'nohovername', 'unhoverinv', 'nohoverinv', 'unhovertools', 'nohovertools'}, function(args, speaker)
+	stopHover()
 end)
 
 addcmd('headsize',{},function(args, speaker)
