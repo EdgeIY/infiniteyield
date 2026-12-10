@@ -10879,6 +10879,7 @@ function stopTrail(mode)
 end
 
 function startTrail(mode, speaker, config)
+	if not (config.duration > 0) or config.duration == math.huge then return end
     stopTrail(mode)
 
     local Debris = game:GetService("Debris")
@@ -10899,17 +10900,23 @@ function startTrail(mode, speaker, config)
         local pos = rootPart.Position
         local targetY
 
+		local hipHeight = humanoid.HipHeight
+		if humanoid.RigType == Enum.HumanoidRigType.R6 then
+    		hipHeight = 2
+		end
+		local yOffset = hipHeight + (rootPart.Size.Y / 2) + (config.height / 2) + 0.05
+
         if config.lockY then
-            if not fixedY then fixedY = pos.Y - config.yOffset end
+            if not fixedY then fixedY = pos.Y - yOffset end
             local state = humanoid:GetState()
             if state == Enum.HumanoidStateType.Jumping
                 or state == Enum.HumanoidStateType.Freefall
                 or state == Enum.HumanoidStateType.Landed then
-                fixedY = pos.Y - config.yOffset
+                fixedY = pos.Y - yOffset
             end
             targetY = fixedY
         else
-            targetY = pos.Y - config.yOffset
+            targetY = pos.Y - yOffset
         end
 
         local below = Vector3.new(pos.X, targetY, pos.Z)
@@ -10957,7 +10964,6 @@ end
 addcmd("pathbuild", {"pathbuilder"}, function(args, speaker)
     startTrail("pathbuild", speaker, {
         duration = tonumber(args[1]) or 5,
-        yOffset = 3.1,
         lockY = true,
         canCollide = true,
         transparency = 0,
@@ -10976,7 +10982,6 @@ end)
 addcmd("breadcrumbs", {"crumbs"}, function(args, speaker)
     startTrail("breadcrumbs", speaker, {
         duration = tonumber(args[1]) or 30,
-        yOffset = 2.85,
         lockY = false,
         canCollide = false,
         transparency = 0.5,
