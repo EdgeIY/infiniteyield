@@ -8237,7 +8237,6 @@ end)
 espParts = {}
 CNespParts = {}
 partEspTrigger = nil
-partEspColor = "Lime green"
 
 function createPartEsp(part, tag)
 	if part:FindFirstChild(tag) then return end
