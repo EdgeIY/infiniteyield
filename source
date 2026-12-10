@@ -10904,7 +10904,7 @@ function startTrail(mode, speaker, config)
 		if humanoid.RigType == Enum.HumanoidRigType.R6 then
     		hipHeight = 2
 		end
-		local yOffset = hipHeight + (rootPart.Size.Y / 2) + (config.height / 2) + 0.05
+		local yOffset = hipHeight + (rootPart.Size.Y / 2) + (config.height / 2) - 1
 
         if config.lockY then
             if not fixedY then fixedY = pos.Y - yOffset end
