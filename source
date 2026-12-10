@@ -2958,6 +2958,7 @@ defaultsettings = {
 	StayOpen = false;
 	guiScale = defaultGuiScale;
 	espTransparency = 0.3;
+	partEspColor = "Lime green";
 	keepIY = true;
 	logsEnabled = false;
 	jLogsEnabled = false;
@@ -2982,6 +2983,7 @@ useFactorySettings = function()
 	guiScale = defaultGuiScale
 	KeepInfYield = true
 	espTransparency = 0.3
+	partEspColor = "Lime green"
 	logsEnabled = false
 	jLogsEnabled = false
 	logsWebhook = nil
@@ -3089,6 +3091,7 @@ function saves()
 					if vtype(json.guiScale, "number") then guiScale = json.guiScale else guiScale = defaultGuiScale end
 					if vtype(json.keepIY, "boolean") then KeepInfYield = json.keepIY else KeepInfYield = true end
 					if vtype(json.espTransparency, "number") then espTransparency = json.espTransparency else espTransparency = 0.3 end
+					if vtype(json.partEspColor, "string") then partEspColor = json.partEspColor else partEspColor = "Lime green" end
 					if vtype(json.logsEnabled, "boolean") then logsEnabled = json.logsEnabled else logsEnabled = false end
 					if vtype(json.jLogsEnabled, "boolean") then jLogsEnabled = json.jLogsEnabled else jLogsEnabled = false end
 					if vtype(json.logsWebhook, "string") then logsWebhook = json.logsWebhook else logsWebhook = nil end
@@ -3159,6 +3162,7 @@ function updatesaves()
 			guiScale = guiScale;
 			keepIY = KeepInfYield;
 			espTransparency = espTransparency;
+			partEspColor = partEspColor;
 			logsEnabled = logsEnabled;
 			jLogsEnabled = jLogsEnabled;
 			logsWebhook = logsWebhook;
@@ -4069,10 +4073,13 @@ if isLegacyChat then
 	end
 end
 
+ESPMode = nil
+ESPTeamLogic = false
+
 Players.PlayerRemoving:Connect(function(player)
-	if ESPenabled or CHMSenabled or COREGUI:FindFirstChild(player.Name..'_LC') then
-		for i,v in pairs(COREGUI:GetChildren()) do
-			if v.Name == player.Name..'_ESP' or v.Name == player.Name..'_LC' or v.Name == player.Name..'_CHMS' then
+	if ESPMode or COREGUI:FindFirstChild(player.Name .. '_LC') then
+		for _, v in COREGUI:GetChildren() do
+			if v.Name == player.Name .. '_ESP' or v.Name == player.Name .. '_LC' then
 				v:Destroy()
 			end
 		end
@@ -4664,12 +4671,17 @@ CMDs[#CMDs + 1] = {NAME = 'esp', DESC = 'View all players and their status'}
 CMDs[#CMDs + 1] = {NAME = 'espteam', DESC = 'ESP but teammates are green and enemies are red'}
 CMDs[#CMDs + 1] = {NAME = 'noesp / unesp / unespteam', DESC = 'Removes ESP'}
 CMDs[#CMDs + 1] = {NAME = 'esptransparency [number]', DESC = 'Changes the transparency of ESP related commands'}
-CMDs[#CMDs + 1] = {NAME = 'partesp [part name]', DESC = 'Highlights a part'}
-CMDs[#CMDs + 1] = {NAME = 'unpartesp / nopartesp [part name]', DESC = 'Removes partesp'}
-CMDs[#CMDs + 1] = {NAME = 'chams', DESC = 'ESP but without text in the way'}
-CMDs[#CMDs + 1] = {NAME = 'nochams / unchams', DESC = 'Removes chams'}
 CMDs[#CMDs + 1] = {NAME = 'locate [player]', DESC = 'View a single player and their status'}
 CMDs[#CMDs + 1] = {NAME = 'unlocate / nolocate [player]', DESC = 'Removes locate'}
+CMDs[#CMDs + 1] = {NAME = 'partesp [part name]', DESC = 'Highlights a part'}
+CMDs[#CMDs + 1] = {NAME = 'cnpartesp / classnamepartesp [class name]', DESC = 'Highlights parts by ClassName'}
+CMDs[#CMDs + 1] = {NAME = 'unpartesp / nopartesp [part name]', DESC = 'Removes partesp'}
+CMDs[#CMDs + 1] = {NAME = 'uncnpartesp / nocnpartesp / unclassnamepartesp [class name]', DESC = 'Removes cnpartesp'}
+CMDs[#CMDs + 1] = {NAME = 'partespcolor [color]', DESC = 'Sets the BrickColor to be used for partesp'}
+CMDs[#CMDs + 1] = {NAME = 'chams', DESC = 'ESP but without text in the way'}
+CMDs[#CMDs + 1] = {NAME = 'chamsteam', DESC = 'Chams but teammates are green and enemies are red'}
+CMDs[#CMDs + 1] = {NAME = 'locchams [player]', DESC = 'Locate but without text in the way'}
+CMDs[#CMDs + 1] = {NAME = 'nochams / unchams', DESC = 'Removes chams'}
 CMDs[#CMDs + 1] = {NAME = 'xray', DESC = 'Makes all parts in workspace transparent'}
 CMDs[#CMDs + 1] = {NAME = 'unxray / noxray', DESC = 'Restores transparency to all parts in workspace'}
 CMDs[#CMDs + 1] = {NAME = 'loopxray', DESC = 'Makes all parts in workspace transparent but looped'}
@@ -4704,7 +4716,7 @@ CMDs[#CMDs + 1] = {NAME = 'btools (CLIENT)', DESC = 'Gives you building tools (D
 CMDs[#CMDs + 1] = {NAME = 'f3x (CLIENT)', DESC = 'Gives you F3X building tools (DOES NOT REPLICATE)'}
 CMDs[#CMDs + 1] = {NAME = 'partname / partpath', DESC = 'Allows you to click a part to see its path & name'}
 CMDs[#CMDs + 1] = {NAME = 'delete [instance name] (CLIENT)', DESC = 'Removes any part with a certain name from the workspace (DOES NOT REPLICATE)'}
-CMDs[#CMDs + 1] = {NAME = 'deleteclass / dc [class name] (CLIENT)', DESC = 'Removes any part with a certain classname from the workspace (DOES NOT REPLICATE)'}
+CMDs[#CMDs + 1] = {NAME = 'deleteclass / dc [class name] (CLIENT)', DESC = 'Removes any part with a certain ClassName from the workspace (DOES NOT REPLICATE)'}
 CMDs[#CMDs + 1] = {NAME = 'lockworkspace / lockws', DESC = 'Locks the whole workspace'}
 CMDs[#CMDs + 1] = {NAME = 'unlockworkspace / unlockws', DESC = 'Unlocks the whole workspace'}
 CMDs[#CMDs + 1] = {NAME = 'invisibleparts / invisparts (CLIENT)', DESC = 'Shows invisible parts'}
@@ -4712,13 +4724,13 @@ CMDs[#CMDs + 1] = {NAME = 'uninvisibleparts / uninvisparts (CLIENT)', DESC = 'Ma
 CMDs[#CMDs + 1] = {NAME = 'deleteinvisparts / dip (CLIENT)', DESC = 'Deletes invisible parts'}
 CMDs[#CMDs + 1] = {NAME = 'gotopart [part name]', DESC = 'Moves your character to a part or multiple parts'}
 CMDs[#CMDs + 1] = {NAME = 'tweengotopart / tgotopart [part name]', DESC = 'Tweens your character to a part or multiple parts'}
-CMDs[#CMDs + 1] = {NAME = 'gotopartclass / gpc [class name]', DESC = 'Moves your character to a part or multiple parts based on classname'}
-CMDs[#CMDs + 1] = {NAME = 'tweengotopartclass / tgpc [class name]', DESC = 'Tweens your character to a part or multiple parts based on classname'}
+CMDs[#CMDs + 1] = {NAME = 'gotopartclass / gpc [class name]', DESC = 'Moves your character to a part or multiple parts based on ClassName'}
+CMDs[#CMDs + 1] = {NAME = 'tweengotopartclass / tgpc [class name]', DESC = 'Tweens your character to a part or multiple parts based on ClassName'}
 CMDs[#CMDs + 1] = {NAME = 'gotomodel [part name]', DESC = 'Moves your character to a model or multiple models'}
 CMDs[#CMDs + 1] = {NAME = 'tweengotomodel / tgotomodel [part name]', DESC = 'Tweens your character to a model or multiple models'}
 CMDs[#CMDs + 1] = {NAME = 'gotopartdelay / gotomodeldelay [num]', DESC = 'Adjusts how quickly you teleport to each part (default is 0.1)'}
 CMDs[#CMDs + 1] = {NAME = 'bringpart [part name] (CLIENT)', DESC = 'Moves a part or multiple parts to your character'}
-CMDs[#CMDs + 1] = {NAME = 'bringpartclass / bpc [class name] (CLIENT)', DESC = 'Moves a part or multiple parts to your character based on classname'}
+CMDs[#CMDs + 1] = {NAME = 'bringpartclass / bpc [class name] (CLIENT)', DESC = 'Moves a part or multiple parts to your character based on ClassName'}
 CMDs[#CMDs + 1] = {NAME = 'noclickdetectorlimits / nocdlimits', DESC = 'Sets all click detectors MaxActivationDistance to math.huge'}
 CMDs[#CMDs + 1] = {NAME = 'fireclickdetectors / firecd [name]', DESC = 'Uses all click detectors in a game or uses the optional name'}
 CMDs[#CMDs + 1] = {NAME = 'firetouchinterests / touchinterests [name]', DESC = 'Uses all touchinterests in a game or uses the optional name'}
@@ -4883,7 +4895,7 @@ CMDs[#CMDs + 1] = {NAME = 'hatspin / spinhats [speed]', DESC = 'Spins your chara
 CMDs[#CMDs + 1] = {NAME = 'unhatspin / unspinhats', DESC = 'Undoes spinhats'}
 CMDs[#CMDs + 1] = {NAME = 'clearhats / cleanhats', DESC = 'Clears hats in the workspace'}
 CMDs[#CMDs + 1] = {NAME = 'chardelete / cd [instance name]', DESC = 'Removes any part with a certain name from your character'}
-CMDs[#CMDs + 1] = {NAME = 'chardeleteclass / cdc [class name]', DESC = 'Removes any part with a certain classname from your character'}
+CMDs[#CMDs + 1] = {NAME = 'chardeleteclass / cdc [class name]', DESC = 'Removes any part with a certain ClassName from your character'}
 CMDs[#CMDs + 1] = {NAME = 'deletevelocity / dv / removeforces', DESC = 'Removes any velocity / force instances in your character'}
 CMDs[#CMDs + 1] = {NAME = 'weaken [num]', DESC = 'Makes your character less dense via CustomPhysicalProperties'}
 CMDs[#CMDs + 1] = {NAME = 'unweaken', DESC = 'Sets your characters CustomPhysicalProperties to default'}
@@ -5772,29 +5784,28 @@ Cmdbar.Focused:Connect(function()
 	end)
 end)
 
-ESPenabled = false
-CHMSenabled = false
-
 function round(num, numDecimalPlaces)
 	local mult = 10^(numDecimalPlaces or 0)
 	return math.floor(num * mult + 0.5) / mult
 end
 
-function ESP(plr, logic)
+function ESP(plr, logic, esp_type, isLocate)
 	task.spawn(function()
-		for i,v in pairs(COREGUI:GetChildren()) do
-			if v.Name == plr.Name..'_ESP' then
+		local suffix = isLocate and '_LC' or '_ESP'
+		for _, v in COREGUI:GetChildren() do
+			if v.Name == plr.Name .. suffix then
 				v:Destroy()
 			end
 		end
-		wait()
-		if plr.Character and plr.Name ~= Players.LocalPlayer.Name and not COREGUI:FindFirstChild(plr.Name..'_ESP') then
+		task.wait()
+		if plr.Character and plr.Name ~= Players.LocalPlayer.Name and not COREGUI:FindFirstChild(plr.Name .. suffix) then
 			local ESPholder = Instance.new("Folder")
-			ESPholder.Name = plr.Name..'_ESP'
+			ESPholder.Name = plr.Name .. suffix
 			ESPholder.Parent = COREGUI
-			repeat wait(1) until plr.Character and getRoot(plr.Character) and plr.Character:FindFirstChildOfClass("Humanoid")
-			for b,n in pairs (plr.Character:GetChildren()) do
-				if (n:IsA("BasePart")) then
+			repeat task.wait(0.2) until plr.Character and getRoot(plr.Character) and plr.Character:FindFirstChildOfClass("Humanoid")
+
+			for _, n in plr.Character:GetChildren() do
+				if n:IsA("BasePart") then
 					local a = Instance.new("BoxHandleAdornment")
 					a.Name = plr.Name
 					a.Parent = ESPholder
@@ -5810,160 +5821,12 @@ function ESP(plr, logic)
 					end
 				end
 			end
-			if plr.Character and plr.Character:FindFirstChild('Head') then
-				local BillboardGui = Instance.new("BillboardGui")
-				local TextLabel = Instance.new("TextLabel")
-				BillboardGui.Adornee = plr.Character.Head
-				BillboardGui.Name = plr.Name
-				BillboardGui.Parent = ESPholder
-				BillboardGui.Size = UDim2.new(0, 100, 0, 150)
-				BillboardGui.StudsOffset = Vector3.new(0, 1, 0)
-				BillboardGui.AlwaysOnTop = true
-				TextLabel.Parent = BillboardGui
-				TextLabel.BackgroundTransparency = 1
-				TextLabel.Position = UDim2.new(0, 0, 0, -50)
-				TextLabel.Size = UDim2.new(0, 100, 0, 100)
-				TextLabel.Font = Enum.Font.SourceSansSemibold
-				TextLabel.TextSize = 20
-				TextLabel.TextColor3 = Color3.new(1, 1, 1)
-				TextLabel.TextStrokeTransparency = 0
-				TextLabel.TextYAlignment = Enum.TextYAlignment.Bottom
-				TextLabel.Text = 'Name: '..plr.Name
-				TextLabel.ZIndex = 10
-				local espLoopFunc
-				local teamChange
-				local addedFunc
-				addedFunc = plr.CharacterAdded:Connect(function()
-					if ESPenabled then
-						espLoopFunc:Disconnect()
-						teamChange:Disconnect()
-						ESPholder:Destroy()
-						repeat wait(1) until getRoot(plr.Character) and plr.Character:FindFirstChildOfClass("Humanoid")
-						ESP(plr, logic)
-						addedFunc:Disconnect()
-					else
-						teamChange:Disconnect()
-						addedFunc:Disconnect()
-					end
-				end)
-				teamChange = plr:GetPropertyChangedSignal("TeamColor"):Connect(function()
-					if ESPenabled then
-						espLoopFunc:Disconnect()
-						addedFunc:Disconnect()
-						ESPholder:Destroy()
-						repeat wait(1) until getRoot(plr.Character) and plr.Character:FindFirstChildOfClass("Humanoid")
-						ESP(plr, logic)
-						teamChange:Disconnect()
-					else
-						teamChange:Disconnect()
-					end
-				end)
-				local function espLoop()
-					if COREGUI:FindFirstChild(plr.Name..'_ESP') then
-						if plr.Character and getRoot(plr.Character) and plr.Character:FindFirstChildOfClass("Humanoid") and Players.LocalPlayer.Character and getRoot(Players.LocalPlayer.Character) and Players.LocalPlayer.Character:FindFirstChildOfClass("Humanoid") then
-							local pos = math.floor((getRoot(Players.LocalPlayer.Character).Position - getRoot(plr.Character).Position).magnitude)
-							TextLabel.Text = 'Name: '..plr.Name..' | Health: '..round(plr.Character:FindFirstChildOfClass('Humanoid').Health, 1)..' | Studs: '..pos
-						end
-					else
-						teamChange:Disconnect()
-						addedFunc:Disconnect()
-						espLoopFunc:Disconnect()
-					end
-				end
-				espLoopFunc = RunService.RenderStepped:Connect(espLoop)
-			end
-		end
-	end)
-end
 
-function CHMS(plr)
-	task.spawn(function()
-		for i,v in pairs(COREGUI:GetChildren()) do
-			if v.Name == plr.Name..'_CHMS' then
-				v:Destroy()
-			end
-		end
-		wait()
-		if plr.Character and plr.Name ~= Players.LocalPlayer.Name and not COREGUI:FindFirstChild(plr.Name..'_CHMS') then
-			local ESPholder = Instance.new("Folder")
-			ESPholder.Name = plr.Name..'_CHMS'
-			ESPholder.Parent = COREGUI
-			repeat wait(1) until plr.Character and getRoot(plr.Character) and plr.Character:FindFirstChildOfClass("Humanoid")
-			for b,n in pairs (plr.Character:GetChildren()) do
-				if (n:IsA("BasePart")) then
-					local a = Instance.new("BoxHandleAdornment")
-					a.Name = plr.Name
-					a.Parent = ESPholder
-					a.Adornee = n
-					a.AlwaysOnTop = true
-					a.ZIndex = 10
-					a.Size = n.Size
-					a.Transparency = espTransparency
-					a.Color = plr.TeamColor
-				end
-			end
-			local addedFunc
+			local espLoopFunc
 			local teamChange
-			local CHMSremoved
-			addedFunc = plr.CharacterAdded:Connect(function()
-				if CHMSenabled then
-					ESPholder:Destroy()
-					teamChange:Disconnect()
-					repeat wait(1) until getRoot(plr.Character) and plr.Character:FindFirstChildOfClass("Humanoid")
-					CHMS(plr)
-					addedFunc:Disconnect()
-				else
-					teamChange:Disconnect()
-					addedFunc:Disconnect()
-				end
-			end)
-			teamChange = plr:GetPropertyChangedSignal("TeamColor"):Connect(function()
-				if CHMSenabled then
-					ESPholder:Destroy()
-					addedFunc:Disconnect()
-					repeat wait(1) until getRoot(plr.Character) and plr.Character:FindFirstChildOfClass("Humanoid")
-					CHMS(plr)
-					teamChange:Disconnect()
-				else
-					teamChange:Disconnect()
-				end
-			end)
-			CHMSremoved = ESPholder.AncestryChanged:Connect(function()
-				teamChange:Disconnect()
-				addedFunc:Disconnect()
-				CHMSremoved:Disconnect()
-			end)
-		end
-	end)
-end
+			local addedFunc
 
-function Locate(plr)
-	task.spawn(function()
-		for i,v in pairs(COREGUI:GetChildren()) do
-			if v.Name == plr.Name..'_LC' then
-				v:Destroy()
-			end
-		end
-		wait()
-		if plr.Character and plr.Name ~= Players.LocalPlayer.Name and not COREGUI:FindFirstChild(plr.Name..'_LC') then
-			local ESPholder = Instance.new("Folder")
-			ESPholder.Name = plr.Name..'_LC'
-			ESPholder.Parent = COREGUI
-			repeat wait(1) until plr.Character and getRoot(plr.Character) and plr.Character:FindFirstChildOfClass("Humanoid")
-			for b,n in pairs (plr.Character:GetChildren()) do
-				if (n:IsA("BasePart")) then
-					local a = Instance.new("BoxHandleAdornment")
-					a.Name = plr.Name
-					a.Parent = ESPholder
-					a.Adornee = n
-					a.AlwaysOnTop = true
-					a.ZIndex = 10
-					a.Size = n.Size
-					a.Transparency = espTransparency
-					a.Color = plr.TeamColor
-				end
-			end
-			if plr.Character and plr.Character:FindFirstChild('Head') then
+			if esp_type == "ESP" and plr.Character and plr.Character:FindFirstChild('Head') then
 				local BillboardGui = Instance.new("BillboardGui")
 				local TextLabel = Instance.new("TextLabel")
 				BillboardGui.Adornee = plr.Character.Head
@@ -5981,50 +5844,49 @@ function Locate(plr)
 				TextLabel.TextColor3 = Color3.new(1, 1, 1)
 				TextLabel.TextStrokeTransparency = 0
 				TextLabel.TextYAlignment = Enum.TextYAlignment.Bottom
-				TextLabel.Text = 'Name: '..plr.Name
+				TextLabel.Text = 'Name: ' .. plr.Name
 				TextLabel.ZIndex = 10
-				local lcLoopFunc
-				local addedFunc
-				local teamChange
-				addedFunc = plr.CharacterAdded:Connect(function()
-					if ESPholder ~= nil and ESPholder.Parent ~= nil then
-						lcLoopFunc:Disconnect()
-						teamChange:Disconnect()
-						ESPholder:Destroy()
-						repeat wait(1) until getRoot(plr.Character) and plr.Character:FindFirstChildOfClass("Humanoid")
-						Locate(plr)
-						addedFunc:Disconnect()
-					else
-						teamChange:Disconnect()
-						addedFunc:Disconnect()
-					end
-				end)
-				teamChange = plr:GetPropertyChangedSignal("TeamColor"):Connect(function()
-					if ESPholder ~= nil and ESPholder.Parent ~= nil then
-						lcLoopFunc:Disconnect()
-						addedFunc:Disconnect()
-						ESPholder:Destroy()
-						repeat wait(1) until getRoot(plr.Character) and plr.Character:FindFirstChildOfClass("Humanoid")
-						Locate(plr)
-						teamChange:Disconnect()
-					else
-						teamChange:Disconnect()
-					end
-				end)
-				local function lcLoop()
-					if COREGUI:FindFirstChild(plr.Name..'_LC') then
+
+				espLoopFunc = RunService.RenderStepped:Connect(function()
+					if COREGUI:FindFirstChild(plr.Name .. suffix) then
 						if plr.Character and getRoot(plr.Character) and plr.Character:FindFirstChildOfClass("Humanoid") and Players.LocalPlayer.Character and getRoot(Players.LocalPlayer.Character) and Players.LocalPlayer.Character:FindFirstChildOfClass("Humanoid") then
 							local pos = math.floor((getRoot(Players.LocalPlayer.Character).Position - getRoot(plr.Character).Position).magnitude)
-							TextLabel.Text = 'Name: '..plr.Name..' | Health: '..round(plr.Character:FindFirstChildOfClass('Humanoid').Health, 1)..' | Studs: '..pos
+							TextLabel.Text = 'Name: ' .. plr.Name .. ' | Health: ' .. round(plr.Character:FindFirstChildOfClass('Humanoid').Health, 1) .. ' | Studs: ' .. pos
 						end
 					else
-						teamChange:Disconnect()
-						addedFunc:Disconnect()
-						lcLoopFunc:Disconnect()
+						if teamChange then teamChange:Disconnect() end
+						if addedFunc then addedFunc:Disconnect() end
+						espLoopFunc:Disconnect()
 					end
-				end
-				lcLoopFunc = RunService.RenderStepped:Connect(lcLoop)
+				end)
 			end
+
+			local function refresh()
+				local wasActive
+				if isLocate then
+					wasActive = ESPholder.Parent ~= nil
+				else
+					wasActive = ESPMode ~= nil
+				end
+				if espLoopFunc then espLoopFunc:Disconnect() end
+				if teamChange then teamChange:Disconnect() end
+				if addedFunc then addedFunc:Disconnect() end
+				ESPholder:Destroy()
+				if wasActive then
+					repeat task.wait(0.2) until (plr.Character and getRoot(plr.Character) and plr.Character:FindFirstChildOfClass("Humanoid")) or not plr.Parent
+    				if not plr.Parent then return end
+					ESP(plr, logic, esp_type, isLocate)
+				end
+			end
+
+			addedFunc = plr.CharacterAdded:Connect(refresh)
+			teamChange = plr:GetPropertyChangedSignal("TeamColor"):Connect(refresh)
+
+			ESPholder.Destroying:Connect(function()
+				if espLoopFunc then espLoopFunc:Disconnect() end
+				if teamChange then teamChange:Disconnect() end
+				if addedFunc then addedFunc:Disconnect() end
+			end)
 		end
 	end)
 end
@@ -8364,159 +8226,222 @@ addcmd('lastcommand',{'lastcmd'},function(args, speaker)
 	end
 end)
 
-addcmd('esp',{},function(args, speaker)
-	if not CHMSenabled then
-		ESPenabled = true
-		for i,v in pairs(Players:GetPlayers()) do
-			if v.Name ~= speaker.Name then
-				ESP(v)
-			end
-		end
-	else
-		notify('ESP','Disable chams (nochams) before using esp')
-	end
-end)
-
-addcmd('espteam',{},function(args, speaker)
-	if not CHMSenabled then
-		ESPenabled = true
-		for i,v in pairs(Players:GetPlayers()) do
-			if v.Name ~= speaker.Name then
-				ESP(v, true)
-			end
-		end
-	else
-		notify('ESP','Disable chams (nochams) before using esp')
-	end
-end)
-
-addcmd('noesp',{'unesp','unespteam'},function(args, speaker)
-	ESPenabled = false
-	for i,c in pairs(COREGUI:GetChildren()) do
+function clearESP()
+	for _, c in COREGUI:GetChildren() do
 		if string.sub(c.Name, -4) == '_ESP' then
 			c:Destroy()
 		end
 	end
-end)
+end
 
-addcmd("esptransparency", {}, function(args, speaker)
-    espTransparency = tonumber(args[1]) or 0.3
-    if ESPenabled then execCmd("esp") end
-    if CHMSenabled then execCmd("chams") end
-    updatesaves()
-end)
-
-local espParts = {}
-local partEspTrigger = nil
-function partAdded(part)
-	if #espParts > 0 then
-		if FindInTable(espParts,part.Name:lower()) then
-			local a = Instance.new("BoxHandleAdornment")
-			a.Name = part.Name:lower().."_PESP"
-			a.Parent = part
-			a.Adornee = part
-			a.AlwaysOnTop = true
-			a.ZIndex = 0
-			a.Size = part.Size
-			a.Transparency = espTransparency
-			a.Color = BrickColor.new("Lime green")
+function applyESPToAll(speaker)
+	clearESP()
+	if not ESPMode then return end
+	for _, v in Players:GetPlayers() do
+		if v.Name ~= speaker.Name then
+			ESP(v, ESPTeamLogic, ESPMode)
 		end
-	else
+	end
+end
+
+addcmd('esp', {}, function(args, speaker)
+	ESPMode = "ESP"
+	ESPTeamLogic = false
+	applyESPToAll(speaker)
+end)
+
+addcmd('espteam', {}, function(args, speaker)
+	ESPMode = "ESP"
+	ESPTeamLogic = true
+	applyESPToAll(speaker)
+end)
+
+addcmd('noesp', {'unesp', 'unespteam', 'nochams', 'unchams'}, function(args, speaker)
+	ESPMode = nil
+	ESPTeamLogic = false
+	clearESP()
+end)
+
+addcmd('esptransparency', {}, function(args, speaker)
+	espTransparency = tonumber(args[1]) or 0.3
+	if ESPMode then applyESPToAll(speaker) end
+	updatesaves()
+end)
+
+espParts = {}
+CNespParts = {}
+activeAdornments = {}
+partEspTrigger = nil
+
+function cleanupTrigger()
+	if #espParts == 0 and #CNespParts == 0 and partEspTrigger then
 		partEspTrigger:Disconnect()
 		partEspTrigger = nil
 	end
 end
 
-addcmd('partesp',{},function(args, speaker)
-	local partEspName = getstring(1, args):lower()
-	if not FindInTable(espParts,partEspName) then
-		table.insert(espParts,partEspName)
-		for i,v in pairs(workspace:GetDescendants()) do
-			if v:IsA("BasePart") and v.Name:lower() == partEspName then
-				local a = Instance.new("BoxHandleAdornment")
-				a.Name = partEspName.."_PESP"
-				a.Parent = v
-				a.Adornee = v
-				a.AlwaysOnTop = true
-				a.ZIndex = 0
-				a.Size = v.Size
-				a.Transparency = espTransparency
-				a.Color = BrickColor.new("Lime green")
+function createPartEsp(part, tag)
+	if part:FindFirstChild(tag) then return end
+
+	local a = Instance.new("BoxHandleAdornment")
+	a.Name = tag
+	a.Adornee = part
+	a.AlwaysOnTop = true
+	a.ZIndex = 0
+	a.Size = part.Size
+	a.Transparency = espTransparency
+	a.Color = BrickColor.new(partEspColor)
+	a.Parent = part
+
+	local sizeConn = part:GetPropertyChangedSignal("Size"):Connect(function()
+		if a and a.Parent then
+			a.Size = part.Size
+		end
+	end)
+
+	activeAdornments[a] = true
+	a.Destroying:Connect(function()
+		activeAdornments[a] = nil
+		if sizeConn then sizeConn:Disconnect() end
+	end)
+end
+
+function partAdded(part)
+	if #espParts == 0 and #CNespParts == 0 then
+		cleanupTrigger()
+		return
+	end
+
+	if part:IsA("BasePart") then
+		local pName = part.Name:lower()
+		local cName = part.ClassName:lower()
+		if FindInTable(espParts, pName) then
+			createPartEsp(part, pName .. "_PESP")
+		end
+		if FindInTable(CNespParts, cName) then
+			createPartEsp(part, cName .. "_PCNESP")
+		end
+	end
+end
+
+function togglePartEsp(targetTable, suffix, isClass, args)
+	if not args[1] then return end
+	local query = getstring(1, args):lower()
+
+	if not FindInTable(targetTable, query) then
+		table.insert(targetTable, query)
+		for _, v in ipairs(workspace:GetDescendants()) do
+			if v:IsA("BasePart") and (isClass and v.ClassName or v.Name):lower() == query then
+				createPartEsp(v, query .. suffix)
 			end
 		end
 	end
-	if partEspTrigger == nil then
+
+	if not partEspTrigger then
 		partEspTrigger = workspace.DescendantAdded:Connect(partAdded)
 	end
-end)
+end
 
-addcmd('unpartesp',{'nopartesp'},function(args, speaker)
+function removePartEsp(targetTable, suffix, args)
 	if args[1] then
-		local partEspName = getstring(1, args):lower()
-		if FindInTable(espParts,partEspName) then
-			table.remove(espParts, GetInTable(espParts, partEspName))
+		local query = getstring(1, args):lower()
+		local idx = GetInTable(targetTable, query)
+		if idx then
+			table.remove(targetTable, idx)
 		end
-		for i,v in pairs(workspace:GetDescendants()) do
-			if v:IsA("BoxHandleAdornment") and v.Name == partEspName..'_PESP' then
-				v:Destroy()
+
+		local targetTag = query .. suffix
+		for adornment in pairs(activeAdornments) do
+			if adornment.Name == targetTag then
+				adornment:Destroy()
 			end
 		end
 	else
-		partEspTrigger:Disconnect()
-		partEspTrigger = nil
-		espParts = {}
-		for i,v in pairs(workspace:GetDescendants()) do
-			if v:IsA("BoxHandleAdornment") and v.Name:sub(-5) == '_PESP' then
-				v:Destroy()
+		table.clear(targetTable)
+		for adornment in pairs(activeAdornments) do
+			if adornment.Name:sub(-#suffix) == suffix then
+				adornment:Destroy()
 			end
 		end
 	end
+
+	cleanupTrigger()
+end
+
+addcmd('partesp', {}, function(args, speaker)
+	togglePartEsp(espParts, "_PESP", false, args)
 end)
 
-addcmd('chams',{},function(args, speaker)
-	if not ESPenabled then
-		CHMSenabled = true
-		for i,v in pairs(Players:GetPlayers()) do
-			if v.Name ~= speaker.Name then
-				CHMS(v)
-			end
-		end
-	else
-		notify('Chams','Disable ESP (noesp) before using chams')
-	end
+addcmd('cnpartesp', {'classnamepartesp'}, function(args, speaker)
+	togglePartEsp(CNespParts, "_PCNESP", true, args)
 end)
 
-addcmd('nochams',{'unchams'},function(args, speaker)
-	CHMSenabled = false
-	for i,v in pairs(Players:GetPlayers()) do
-		local chmsplr = v
-		for i,c in pairs(COREGUI:GetChildren()) do
-			if c.Name == chmsplr.Name..'_CHMS' then
-				c:Destroy()
-			end
-		end
-	end
+addcmd('unpartesp', {'nopartesp'}, function(args, speaker)
+	removePartEsp(espParts, "_PESP", args)
 end)
 
-addcmd('locate',{},function(args, speaker)
-	local players = getPlayer(args[1], speaker)
-	for i,v in pairs(players) do
-		Locate(Players[v])
-	end
+addcmd('uncnpartesp', {'nocnpartesp', 'unclassnamepartesp', 'noclassnamepartesp'}, function(args, speaker)
+	removePartEsp(CNespParts, "_PCNESP", args)
 end)
 
-addcmd('nolocate',{'unlocate'},function(args, speaker)
-	local players = getPlayer(args[1], speaker)
+addcmd('partespcolor', {}, function(args, speaker)
 	if args[1] then
-		for i,v in pairs(players) do
-			for i,c in pairs(COREGUI:GetChildren()) do
-				if c.Name == Players[v].Name..'_LC' then
-					c:Destroy()
-				end
-			end
+		local tarco = getstring(1, args)
+		local is_real_color = BrickColor.new(tarco)
+		if is_real_color.Name:lower() == tarco:lower() then
+			partEspColor = is_real_color.Name
+		else
+			return notify('Part ESP', 'Invalid BrickColor: ' .. tarco)
 		end
 	else
-		for i,c in pairs(COREGUI:GetChildren()) do
+		partEspColor = "Lime green"
+	end
+
+	updatesaves()
+
+	local newColor = BrickColor.new(partEspColor)
+	for adornment in pairs(activeAdornments) do
+		adornment.Color = newColor
+	end
+
+	notify("Part ESP", "Assigned color as " .. partEspColor)
+end)
+
+addcmd('chams', {}, function(args, speaker)
+	ESPMode = "CHMS"
+	ESPTeamLogic = false
+	applyESPToAll(speaker)
+end)
+
+addcmd('chamsteam', {}, function(args, speaker)
+	ESPMode = "CHMS"
+	ESPTeamLogic = true
+	applyESPToAll(speaker)
+end)
+
+addcmd('locate', {}, function(args, speaker)
+	local players = getPlayer(args[1], speaker)
+	for _, v in players do
+		ESP(Players[v], false, "ESP", true)
+	end
+end)
+
+addcmd('locchams', {'locatechams'}, function(args, speaker)
+	local players = getPlayer(args[1], speaker)
+	for _, v in players do
+		ESP(Players[v], false, "CHMS", true)
+	end
+end)
+
+addcmd('unlocate', {'nolocate', 'unlocchams', 'nolocchams'}, function(args, speaker)
+	if args[1] then
+		local players = getPlayer(args[1], speaker)
+		for _, v in players do
+			local folder = COREGUI:FindFirstChild(Players[v].Name .. '_LC')
+			if folder then folder:Destroy() end
+		end
+	else
+		for _, c in COREGUI:GetChildren() do
 			if string.sub(c.Name, -3) == '_LC' then
 				c:Destroy()
 			end
@@ -13972,13 +13897,9 @@ Players.PlayerAdded:Connect(function(plr)
 	plr.CharacterAdded:Connect(function() eventEditor.FireEvent("OnSpawn",tostring(plr)) hookCharEvents(plr) end)
 	JoinLog(plr)
 	if isLegacyChat then ChatLog(plr) end
-	if ESPenabled then
-		repeat wait(1) until plr.Character and getRoot(plr.Character)
-		ESP(plr)
-	end
-	if CHMSenabled then
-		repeat wait(1) until plr.Character and getRoot(plr.Character)
-		CHMS(plr)
+	if ESPMode then
+		repeat task.wait(0.2) until plr.Character and getRoot(plr.Character)
+		ESP(plr, ESPTeamLogic, ESPMode)
 	end
 end)
 
