@@ -4631,6 +4631,10 @@ CMDs[#CMDs + 1] = {NAME = 'walltp', DESC = 'Teleports you above/over any wall yo
 CMDs[#CMDs + 1] = {NAME = 'nowalltp / unwalltp', DESC = 'Disables walltp'}
 CMDs[#CMDs + 1] = {NAME = 'teleporttool / tptool', DESC = 'Gives you a teleport tool'}
 CMDs[#CMDs + 1] = {NAME = 'tweentptool / tweenteleporttool', DESC = 'Gives you a tween teleport tool'}
+CMDs[#CMDs + 1] = {NAME = 'pathbuild / pathbuilder [time]', DESC = 'Creates a path under your character as you walk (path disappears after time seconds)'}
+CMDs[#CMDs + 1] = {NAME = 'unpathbuild / unpathbuilder', DESC = 'Stops building path'}
+CMDs[#CMDs + 1] = {NAME = 'breadcrumbs / crumbs [time]', DESC = 'Leaves a glowing trail behind your character (disappears after time seconds)'}
+CMDs[#CMDs + 1] = {NAME = 'unbreadcrumbs / uncrumbs', DESC = 'Stops leaving breadcrumbs'}
 CMDs[#CMDs + 1] = {NAME = '', DESC = ''}
 CMDs[#CMDs + 1] = {NAME = 'logs', DESC = 'Opens the logs GUI'}
 CMDs[#CMDs + 1] = {NAME = 'chatlogs / clogs', DESC = 'Log what people say or whisper'}
@@ -10894,6 +10898,136 @@ addcmd("tweentptool", {"tweenteleporttool", "ttptool", "twtptool"}, function(arg
             end
         end)
     end)
+end)
+
+ 
+activeTrails = {}
+function stopTrail(mode)
+    local trail = activeTrails[mode]
+    if trail then
+        if trail.loop then trail.loop:Disconnect() end
+        if trail.death then trail.death:Disconnect() end
+        activeTrails[mode] = nil
+    end
+end
+
+function startTrail(mode, speaker, config)
+	if not (config.duration > 0) or config.duration == math.huge then return end
+    stopTrail(mode)
+
+    local Debris = game:GetService("Debris")
+    local lastPos = nil
+    local fixedY = nil
+
+    local character = speaker.Character
+    local rootPart = character and character:FindFirstChild("HumanoidRootPart")
+    local humanoid = character and character:FindFirstChild("Humanoid")
+    if not rootPart or not humanoid then return end
+
+    local loopConn = RunService.Heartbeat:Connect(function()
+        if not rootPart or not rootPart.Parent or not humanoid then
+            stopTrail(mode)
+            return
+        end
+
+        local pos = rootPart.Position
+        local targetY
+
+		local hipHeight = humanoid.HipHeight
+		if humanoid.RigType == Enum.HumanoidRigType.R6 then
+    		hipHeight = 2
+		end
+		local yOffset = hipHeight + (rootPart.Size.Y / 2) + (config.height / 2) - 1
+
+        if config.lockY then
+            if not fixedY then fixedY = pos.Y - yOffset end
+            local state = humanoid:GetState()
+            if state == Enum.HumanoidStateType.Jumping
+                or state == Enum.HumanoidStateType.Freefall
+                or state == Enum.HumanoidStateType.Landed then
+                fixedY = pos.Y - yOffset
+            end
+            targetY = fixedY
+        else
+            targetY = pos.Y - yOffset
+        end
+
+        local below = Vector3.new(pos.X, targetY, pos.Z)
+        if lastPos and (below - lastPos).Magnitude < 2 then return end
+
+        local part = Instance.new("Part")
+        part.Name = randomString()
+        part.Anchored = true
+        part.CanCollide = config.canCollide
+        part.CanQuery = config.canCollide
+        part.CanTouch = config.canCollide
+        part.Transparency = config.transparency
+        part.Material = config.material
+        part.Color = config.color
+        part.CastShadow = config.castShadow
+        part.TopSurface = Enum.SurfaceType.Smooth
+        part.BottomSurface = Enum.SurfaceType.Smooth
+
+        local w, h = config.width, config.height
+        if lastPos then
+            local mid = (lastPos + below) / 2
+            local dist = (below - lastPos).Magnitude
+            part.Size = Vector3.new(w, h, dist)
+            part.CFrame = CFrame.lookAt(mid, below)
+        else
+            part.Size = Vector3.new(w, h, w)
+            part.CFrame = CFrame.new(below)
+        end
+
+        part.Parent = workspace
+        Debris:AddItem(part, config.duration)
+        lastPos = below
+    end)
+
+    local deathConn = humanoid.Died:Connect(function()
+        stopTrail(mode)
+    end)
+
+    activeTrails[mode] = {
+        loop = loopConn,
+        death = deathConn
+    }
+end
+
+addcmd("pathbuild", {"pathbuilder"}, function(args, speaker)
+    startTrail("pathbuild", speaker, {
+        duration = tonumber(args[1]) or 5,
+        lockY = true,
+        canCollide = true,
+        transparency = 0,
+        material = Enum.Material.SmoothPlastic,
+        color = Color3.fromRGB(0, 0, 0),
+        castShadow = true,
+        width = 4,
+        height = 0.5
+    })
+end)
+
+addcmd("unpathbuild", {"unpathbuilder"}, function(args, speaker)
+    stopTrail("pathbuild")
+end)
+
+addcmd("breadcrumbs", {"crumbs"}, function(args, speaker)
+    startTrail("breadcrumbs", speaker, {
+        duration = tonumber(args[1]) or 30,
+        lockY = false,
+        canCollide = false,
+        transparency = 0.5,
+        material = Enum.Material.Neon,
+        color = Color3.fromRGB(0, 170, 255),
+        castShadow = false,
+        width = 0.6,
+        height = 0.15
+    })
+end)
+
+addcmd("unbreadcrumbs", {"uncrumbs"}, function(args, speaker)
+    stopTrail("breadcrumbs")
 end)
 
 addcmd("thru", {}, function(args, speaker)
