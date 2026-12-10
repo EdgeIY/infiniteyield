@@ -8236,29 +8236,48 @@ end)
 
 espParts = {}
 CNespParts = {}
+activeAdornments = {}
 partEspTrigger = nil
+
+function cleanupTrigger()
+	if #espParts == 0 and #CNespParts == 0 and partEspTrigger then
+		partEspTrigger:Disconnect()
+		partEspTrigger = nil
+	end
+end
 
 function createPartEsp(part, tag)
 	if part:FindFirstChild(tag) then return end
+
 	local a = Instance.new("BoxHandleAdornment")
 	a.Name = tag
-	a.Parent = part
 	a.Adornee = part
 	a.AlwaysOnTop = true
 	a.ZIndex = 0
 	a.Size = part.Size
 	a.Transparency = espTransparency
 	a.Color = BrickColor.new(partEspColor)
+	a.Parent = part
+
+	local sizeConn = part:GetPropertyChangedSignal("Size"):Connect(function()
+		if a and a.Parent then
+			a.Size = part.Size
+		end
+	end)
+
+	activeAdornments[a] = true
+	a.Destroying:Connect(function()
+		activeAdornments[a] = nil
+		if sizeConn then sizeConn:Disconnect() end
+	end)
 end
 
 function partAdded(part)
 	if #espParts == 0 and #CNespParts == 0 then
-		if partEspTrigger then
-			partEspTrigger:Disconnect()
-			partEspTrigger = nil
-		end
+		cleanupTrigger()
 		return
 	end
+
 	if part:IsA("BasePart") then
 		local pName = part.Name:lower()
 		local cName = part.ClassName:lower()
@@ -8274,14 +8293,16 @@ end
 function togglePartEsp(targetTable, suffix, isClass, args)
 	if not args[1] then return end
 	local query = getstring(1, args):lower()
+
 	if not FindInTable(targetTable, query) then
 		table.insert(targetTable, query)
-		for _, v in pairs(workspace:GetDescendants()) do
+		for _, v in ipairs(workspace:GetDescendants()) do
 			if v:IsA("BasePart") and (isClass and v.ClassName or v.Name):lower() == query then
 				createPartEsp(v, query .. suffix)
 			end
 		end
 	end
+
 	if not partEspTrigger then
 		partEspTrigger = workspace.DescendantAdded:Connect(partAdded)
 	end
@@ -8290,58 +8311,66 @@ end
 function removePartEsp(targetTable, suffix, args)
 	if args[1] then
 		local query = getstring(1, args):lower()
-		if FindInTable(targetTable, query) then
-			table.remove(targetTable, GetInTable(targetTable, query))
+		local idx = GetInTable(targetTable, query)
+		if idx then
+			table.remove(targetTable, idx)
 		end
-		for _, v in pairs(workspace:GetDescendants()) do
-			if v:IsA("BoxHandleAdornment") and v.Name == query .. suffix then
-				v:Destroy()
+
+		local targetTag = query .. suffix
+		for adornment in pairs(activeAdornments) do
+			if adornment.Name == targetTag then
+				adornment:Destroy()
 			end
 		end
 	else
 		table.clear(targetTable)
-		for _, v in pairs(workspace:GetDescendants()) do
-			if v:IsA("BoxHandleAdornment") and v.Name:sub(-#suffix) == suffix then
-				v:Destroy()
+		for adornment in pairs(activeAdornments) do
+			if adornment.Name:sub(-#suffix) == suffix then
+				adornment:Destroy()
 			end
 		end
 	end
-	if #espParts == 0 and #CNespParts == 0 and partEspTrigger then
-		partEspTrigger:Disconnect()
-		partEspTrigger = nil
-	end
+
+	cleanupTrigger()
 end
 
-addcmd('partesp',{},function(args, speaker)
+addcmd('partesp', {}, function(args, speaker)
 	togglePartEsp(espParts, "_PESP", false, args)
 end)
 
-addcmd('cnpartesp',{'classnamepartesp'},function(args, speaker)
+addcmd('cnpartesp', {'classnamepartesp'}, function(args, speaker)
 	togglePartEsp(CNespParts, "_PCNESP", true, args)
 end)
 
-addcmd('unpartesp',{'nopartesp'},function(args, speaker)
+addcmd('unpartesp', {'nopartesp'}, function(args, speaker)
 	removePartEsp(espParts, "_PESP", args)
 end)
 
-addcmd('uncnpartesp',{'nocnpartesp', 'unclassnamepartesp', 'noclassnamepartesp'},function(args, speaker)
+addcmd('uncnpartesp', {'nocnpartesp', 'unclassnamepartesp', 'noclassnamepartesp'}, function(args, speaker)
 	removePartEsp(CNespParts, "_PCNESP", args)
 end)
 
-addcmd('partespcolor',{},function(args, speaker)
+addcmd('partespcolor', {}, function(args, speaker)
 	if args[1] then
 		local tarco = getstring(1, args)
 		local is_real_color = BrickColor.new(tarco)
 		if is_real_color.Name:lower() == tarco:lower() then
 			partEspColor = is_real_color.Name
-			updatesaves()
 		else
-			notify('Part ESP', 'Invalid BrickColor: ' .. tarco)
+			return notify('Part ESP', 'Invalid BrickColor: ' .. tarco)
 		end
 	else
 		partEspColor = "Lime green"
-		updatesaves()
 	end
+
+	updatesaves()
+
+	local newColor = BrickColor.new(partEspColor)
+	for adornment in pairs(activeAdornments) do
+		adornment.Color = newColor
+	end
+
+	notify("Part ESP", "Assigned color as " .. partEspColor)
 end)
 
 addcmd('chams', {}, function(args, speaker)
