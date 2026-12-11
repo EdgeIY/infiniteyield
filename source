@@ -9812,9 +9812,8 @@ addcmd("gravity", {"grav"}, function(args, speaker)
 end)
 
 addcmd("infsimrad", {"infsimradius", "infsimulationradius"}, function(args, speaker)
-    if sethidden then
-        pcall(sethidden, speaker, "MaximumSimulationRadius", 1e9)
-        pcall(sethidden, speaker, "SimulationRadius", 1e9)
+    if setsimulationradius then
+		setsimulationradius(1e9, 1e9)
     else
 		notify("Incompatible Exploit", "Your exploit does not support this command (missing sethiddenproperty)")
 	end
