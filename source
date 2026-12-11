@@ -11390,28 +11390,31 @@ addcmd('metermsg', {'mmsg', 'ratemsg'}, function(args, speaker)
 end)
 
 addcmd('metermin', {'mmin', 'ratemin'}, function(args, speaker)
-	meterMin = tonumber(args[1]) or 0
-	return "Set min as: " .. tostring(meterMin)
+	meterMin = math.floor(tonumber(args[1]) or 0)
+	if meterMin > meterMax then
+		meterMin, meterMax = meterMax, meterMin
+	end
+	return "Minimum: " .. tostring(meterMin) .. " | Maximum: " ..tostring(meterMax)
 end)
 
 addcmd('metermax', {'mmax', 'ratemax'}, function(args, speaker)
-	meterMax = tonumber(args[1]) or 100
-	return "Set max as: " .. tostring(meterMax)
+	meterMax = math.ceil(tonumber(args[1]) or 100)
+	if meterMax < meterMin then
+		meterMin, meterMax = meterMax, meterMin
+	end
+	return "Maximum: " .. tostring(meterMax) .. " | Minimum: " ..tostring(meterMin)
 end)
 
 addcmd('meter', {'rate', 'how', 'pct'}, function(args, speaker)
 	local players = getPlayer(args[1] or "random", speaker)
 	local metername = players[1] or args[1] or speaker.Name
 
-	local minVal = math.min(meterMin, meterMax)
-	local maxVal = math.max(meterMin, meterMax)
-	
 	local rnm, cmpmode
 	if args[2] and tonumber(args[2]) then
 		rnm = args[2]
 		cmpmode = parseBoolean(args[3], false)
 	else
-		rnm = tostring(math.random(minVal, maxVal))
+		rnm = tostring(math.random(meterMin, meterMax))
 		cmpmode = parseBoolean(args[2], false)
 	end
 		
