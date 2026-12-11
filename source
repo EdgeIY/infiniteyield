@@ -4902,6 +4902,8 @@ CMDs[#CMDs + 1] = {NAME = 'tpwalk / teleportwalk [num]', DESC = 'Teleports you t
 CMDs[#CMDs + 1] = {NAME = 'untpwalk / unteleportwalk', DESC = 'Undoes tpwalk / teleportwalk'}
 CMDs[#CMDs + 1] = {NAME = 'infpathtools', DESC = 'Makes your tools go in a infinity path'}
 CMDs[#CMDs + 1] = {NAME = 'uninfpathtools', DESC = 'Stops infpathtools command'}
+CMDs[#CMDs + 1] = {NAME = 'toolcircle / tc [radius] [mode] [same]', DESC = 'Equips tools in a 3D formation (vertical, orbit, line, spiral, wave, lance, curve, motion)'}
+CMDs[#CMDs + 1] = {NAME = 'untoolcircle / untc', DESC = 'Disables the tool circle and resets tool grips'}
 CMDs[#CMDs + 1] = {NAME = 'trip [num] [volatile]', DESC = 'Makes your character fall over (higher num = more velocity/force)'}
 CMDs[#CMDs + 1] = {NAME = 'wallwalk / walkonwalls', DESC = 'Walk on walls'}
 CMDs[#CMDs + 1] = {NAME = 'promptr6', DESC = 'Prompts the game to switch your rig type to R6'}
@@ -12829,7 +12831,7 @@ addcmd("unteleportwalk", {"untpwalk"}, function(args, speaker)
     tpwalking:Disconnect()
 end)
 
-local infinitypathtool
+infinitypathtool = nil
 addcmd('infpathtools',{},function(args,speaker)
     if tools(speaker) then
         execCmd("uninfpathtools")
@@ -12865,6 +12867,175 @@ addcmd('uninfpathtools',{},function(args,speaker)
 	if infinitypathtool then
     	infinitypathtool:Disconnect()
     	infinitypathtool = nil
+	end
+end)
+
+tcActive = false
+tc_grips = {}
+tc_conns = {}
+
+ToolModes = {
+	orbit = function(i, count, angle, rad, scale, num)
+		return CFrame.new(math.cos(angle) * rad, 1.5, math.sin(angle) * rad)
+	end,
+	line = function(i, count, angle, rad, scale, num)
+		return CFrame.new((i - (count + 1) / 2) * scale, 0, 0) * CFrame.Angles(math.rad(90), 0, 0)
+	end,
+	spiral = function(i, count, angle, rad, scale, num)
+		return CFrame.new((angle / 3) * scale, 0, 0) * CFrame.Angles(math.rad(90), 0, angle * 2)
+	end,
+	wave = function(i, count, angle, rad, scale, num)
+		return CFrame.new(math.clamp(math.tan(angle), -3, 3) * scale, 0, 0) * CFrame.Angles(math.rad(90), 0, angle)
+	end,
+	lance = function(i, count, angle, rad, scale, num)
+		return CFrame.new(0, 0, math.clamp(math.tan(angle), -5, 5) * scale) * CFrame.Angles(math.rad(90), 0, angle)
+	end,
+	curve = function(i, count, angle, rad, scale, num)
+		return CFrame.new(0, -num, num) * CFrame.Angles(math.rad(10 - num), math.rad(num), math.rad(90 - num))
+	end,
+	motion = function(i, count, angle, rad, scale, num)
+		return CFrame.new(0, num, -num) * CFrame.Angles(math.rad(num), math.rad(180 / num), math.rad(180 / num))
+	end,
+	vertical = function(i, count, angle, rad, scale, num)
+		return CFrame.new(0, 0, rad) * CFrame.Angles(math.rad(90), 0, angle)
+	end
+}
+
+ModeAliases = {
+	o = "orbit",
+	li = "line",
+	s = "spiral",
+	w = "wave",
+	la = "lance",
+	c = "curve",
+	m = "motion",
+	v = "vertical"
+}
+
+addcmd("toolcircle", {"tc"}, function(args, speaker)
+	execCmd("untoolcircle nonotify")
+
+	local char = speaker.Character
+	local tchum = char and char:FindFirstChildOfClass("Humanoid")
+	local tbp = speaker:FindFirstChildOfClass("Backpack")
+	if not (tchum and tbp) then return end
+
+	local circrad = 10
+	local rawMode = "vertical"
+	local filterArg = nil
+
+	if tonumber(args[1]) then
+		circrad = tonumber(args[1])
+		rawMode = (args[2] or "vertical"):lower()
+		filterArg = args[3]
+	elseif args[1] then
+		rawMode = args[1]:lower()
+		filterArg = args[2]
+	end
+
+	local heldTool = char:FindFirstChildOfClass("Tool")
+	local filterName = nil
+	if filterArg and filterArg:lower() == "same" and heldTool then
+		filterName = heldTool.Name
+	end
+
+	tchum:UnequipTools()
+	task.wait()
+
+	local tools = {}
+	for _, item in ipairs(tbp:GetChildren()) do
+		if item:IsA("Tool") and item:FindFirstChild("Handle") then
+			if not filterName or item.Name == filterName then
+				table.insert(tools, item)
+			end
+		end
+	end
+
+	if #tools == 0 then
+		notify("Tool Circle", "No valid tools found in backpack")
+		return
+	end
+
+	tcActive = true
+
+	local cimode = ModeAliases[rawMode] or (ToolModes[rawMode] and rawMode) or "vertical"
+	local scale = circrad / 2
+	local modeFunc = ToolModes[cimode]
+
+	local function getGrip(i, count)
+		local angle = (i - 1) * (math.pi * 2 / count)
+		local num = 1 + (i - 1) * 1.4
+		return modeFunc(i, count, angle, circrad, scale, num)
+	end
+
+	table.insert(tc_conns, IYMouse.Button1Down:Connect(function()
+		for _, item in ipairs(tools) do
+			if item and item.Parent == char then
+				item:Activate()
+			end
+		end
+	end))
+
+	table.insert(tc_conns, tchum.Died:Connect(function()
+		execCmd("untoolcircle nonotify")
+	end))
+
+	for i, item in ipairs(tools) do
+		if not tc_grips[item] then
+			tc_grips[item] = item.Grip
+		end
+
+		local targetGrip = getGrip(i, #tools)
+		item.Grip = targetGrip
+		item.Parent = char
+
+		local propConn = item:GetPropertyChangedSignal("Grip"):Connect(function()
+			if tcActive and item.Parent == char and item.Grip ~= targetGrip then
+				item.Grip = targetGrip
+			end
+		end)
+		table.insert(tc_conns, propConn)
+
+		local ancConn
+		ancConn = item.AncestryChanged:Connect(function(_, parent)
+			if parent ~= char then
+				if ancConn then ancConn:Disconnect() end
+				if tc_grips[item] then
+					item.Grip = tc_grips[item]
+					tc_grips[item] = nil
+				end
+			end
+		end)
+		table.insert(tc_conns, ancConn)
+	end
+end)
+
+addcmd("untoolcircle", {"untc"}, function(args, speaker)
+	tcActive = false
+
+	for _, c in ipairs(tc_conns) do
+		if c and c.Connected then
+			c:Disconnect()
+		end
+	end
+	table.clear(tc_conns)
+
+	local char = speaker.Character
+	local tchum = char and char:FindFirstChildOfClass("Humanoid")
+	local tbp = speaker:FindFirstChildOfClass("Backpack")
+	if tchum then
+		tchum:UnequipTools()
+	end
+
+	for item, orig in pairs(tc_grips) do
+		if item and item.Parent then
+			item.Grip = orig
+		end
+	end
+	table.clear(tc_grips)
+
+	if args[1] ~= "nonotify" and tbp then
+		notify("Tool Circle", "Disabled tool circle")
 	end
 end)
 
