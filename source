@@ -5108,6 +5108,7 @@ end
 
 isClipped = true
 spDelay = 0.1
+fbDelay = 0.1
 autoFlashBack = false
 Players.LocalPlayer.CharacterAdded:Connect(function()
 	NOFLY()
@@ -5121,7 +5122,7 @@ Players.LocalPlayer.CharacterAdded:Connect(function()
 
 	pcall(function()
 		if autoFlashBack and not refreshCmd then
-			wait(spDelay)
+			wait(fbDelay)
 			execCmd("flashback")
 		elseif spawnpoint and not refreshCmd and spawnpos ~= nil then
 			wait(spDelay)
@@ -11878,7 +11879,7 @@ end)
 
 addcmd('autoflashback',{'autodiedtp'},function(args, speaker)
 	autoFlashBack = true
-	spDelay = tonumber(args[1]) or 0.1
+	fbDelay = tonumber(args[1]) or 0.1
 	return notify("Auto Flash Back", "Enabled")
 end)
 
