@@ -4741,7 +4741,6 @@ CMDs[#CMDs + 1] = {NAME = 'antivoid', DESC = 'Prevents you from falling into the
 CMDs[#CMDs + 1] = {NAME = 'unantivoid / noantivoid', DESC = 'Disables antivoid'}
 CMDs[#CMDs + 1] = {NAME = '', DESC = ''}
 CMDs[#CMDs + 1] = {NAME = 'fullbright / fb (CLIENT)', DESC = 'Makes the map brighter / more visible'}
-CMDs[#CMDs + 1] = {NAME = 'BLACKED / BLACKED', DESC = 'SEE BLACK PEOPLE'}
 CMDs[#CMDs + 1] = {NAME = 'unfullbright / unfb (CLIENT)', DESC = 'Undoes fullbright'}
 CMDs[#CMDs + 1] = {NAME = 'loopfullbright / loopfb (CLIENT)', DESC = 'Makes the map brighter / more visible but looped'}
 CMDs[#CMDs + 1] = {NAME = 'unloopfullbright / unloopfb', DESC = 'Unloops and undoes fullbright'}
@@ -4861,6 +4860,7 @@ CMDs[#CMDs + 1] = {NAME = 'bunnyhop / bhop', DESC = 'Causes you to keep jumping 
 CMDs[#CMDs + 1] = {NAME = 'unbunnyhop / unbhop', DESC = 'Disables bunnyhop'}
 CMDs[#CMDs + 1] = {NAME = 'platformstand / stun', DESC = 'Enables PlatformStand'}
 CMDs[#CMDs + 1] = {NAME = 'unplatformstand / unstun', DESC = 'Disables PlatformStand'}
+CMDs[#CMDs + 1] = {NAME = 'pinocchio / liar [CLIENT]', DESC = 'Your nose grows when you lie'}
 CMDs[#CMDs + 1] = {NAME = 'norotate / noautorotate', DESC = 'Disables AutoRotate'}
 CMDs[#CMDs + 1] = {NAME = 'unnorotate / autorotate', DESC = 'Enables AutoRotate'}
 CMDs[#CMDs + 1] = {NAME = 'enablestate [StateType]', DESC = 'Enables a humanoid state type'}
@@ -11744,32 +11744,63 @@ addcmd("Telekinesis", {"Magneto"}, function(args, speaker)
 end)
 
 
+addcmd("pinocchio", {"liar"}, function(args, speaker)
+notify("Lies : Black Lives Matter, Love is Love, Im not racist, Ray is a cool person, Being gay is something we must respect, Indians are cool, Roblox is the best platform, Toon will unban retelile")
+local lies = {"Black Lives Matter", "Love is Love", "Im not racist", "Ray is a cool person", "Being gay is something we must respect", "Indians are cool", "Roblox is the best platform", "Toon will unban retelile"}
+ local txtc = game:GetService("TextChatService")
+ local TweenService = game:GetService("TweenService")
 
+local lieCount = 0
+local nose
+local weld
 
+txtc.MessageReceived:Connect(function(msg)
+    if not msg.TextSource or msg.TextSource.UserId ~= speaker.UserId then return end
 
+    local txt = string.lower(msg.Text)
 
-addcmd("BLACKED", {"BLACKED"}, function(args, speaker)
-    for _, player in ipairs(game.Players:GetPlayers()) do
-        if player ~= speaker and player.Character then
-            local body = player.Character:FindFirstChildOfClass("BodyColors")
+    for _, lie in ipairs(lies) do
+        if string.find(txt, string.lower(lie), 1, true) then
+            local character = speaker.Character
+            local head = character and character:FindFirstChild("Head")
+            if not head then return end
 
-            if body then
-                local c = body.TorsoColor3
-                local dark = c.R < 0.3 and c.G < 0.3 and c.B < 0.3
-                local brown = c.R > c.G and c.G > c.B and c.R < 0.7 and c.G < 0.5
+            lieCount += 1
 
-                if dark or brown then
-                    local h = Instance.new("Highlight")
-                    h.Name = "BLACKED_Highlight"
-                    h.FillColor = Color3.fromRGB(255, 0, 0)
-                    h.Parent = player.Character
-                end
+            if not nose then
+                nose = Instance.new("Part")
+                nose.Name = "GrowingNose"
+                nose.Material = Enum.Material.Wood
+                nose.Color = head.Color
+                nose.Anchored = false
+                nose.CanCollide = false
+                nose.Massless = true
+                nose.Size = Vector3.new(0.35, 0.35, 0.8)
+                nose.Parent = character
+
+                weld = Instance.new("Weld")
+                weld.Part0 = head
+                weld.Part1 = nose
+                weld.C0 = CFrame.new()
+                weld.C1 = CFrame.new(0, 0, 0.5 + nose.Size.Z / 2)
+                weld.Parent = head
             end
+
+            local newLength = 0.8 + lieCount * 0.6
+
+            TweenService:Create(nose, TweenInfo.new(0.4), {
+                Size = Vector3.new(0.35, 0.35, newLength)
+            }):Play()
+
+            TweenService:Create(weld, TweenInfo.new(0.4), {
+                C1 = CFrame.new(0, 0, 0.5 + newLength / 2)
+            }):Play()
+
+            break
         end
     end
+ end)
 end)
-
-
 
 addcmd("bang", {"rape"}, function(args, speaker)
 	execCmd("unbang")
