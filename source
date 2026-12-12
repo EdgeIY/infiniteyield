@@ -7095,14 +7095,17 @@ end
 ]]
 addcmd("rejoin", {"rj"}, function(args, speaker)
     local data = nil
-    if parseBoolean(args[1], false) == true then
-        if queueteleport then
-            if speaker.Character then
-                data = speaker.Character:GetPivot()
-                queueteleport(teleportRespawnHandler)
-            end
+    local savemypos = parseBoolean(args[1], false)
+    if savemypos then
+        if not queueteleport then
+            return notify("Incompatible Exploit", "Your exploit does not support this argument (missing queue_on_teleport)")
+        end
+
+        if speaker.Character then
+            data = speaker.Character:GetPivot()
+            queueteleport(teleportRespawnHandler)
         else
-            notify("Incompatible Exploit", "Your exploit does not support this argument (missing queue_on_teleport)")
+            return notify("Rejoin Error", "Character must exist to use this argument.")
         end
     end
 
@@ -9284,11 +9287,9 @@ end)
 addcmd('copycreatorid',{'copycreator'},function(args, speaker)
 	if game.CreatorType == Enum.CreatorType.User then
 		toClipboard(game.CreatorId)
-		notify('Copied ID','Copied creator ID to clipboard')
 	elseif game.CreatorType == Enum.CreatorType.Group then
 		local OwnerID = GroupService:GetGroupInfoAsync(game.CreatorId).Owner.Id
 		toClipboard(OwnerID)
-		notify('Copied ID','Copied creator ID to clipboard')
 	end
 end)
 
