@@ -12356,6 +12356,10 @@ addcmd('usetools', {}, function(args, speaker)
 	local adelay = tonumber(args[2]) or nil
 	local unequipafter = parseBoolean(args[3], true)
 
+	if not tonumber(args[1]) and args[1] ~= nil then
+		unequipafter = parseBoolean(args[1], true)
+	end
+
 	for _, v in ipairs(Backpack:GetChildren()) do
 		if v:IsA("Tool") then
 			v.Parent = Character
