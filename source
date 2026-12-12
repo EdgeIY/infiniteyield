@@ -9362,10 +9362,7 @@ addcmd("goto", {"to"}, function(args, speaker)
 	local humanoid = character and character:FindFirstChildWhichIsA("Humanoid")
 	if humanoid == nil then return end
 
-	if humanoid and humanoid.SeatPart then
-		humanoid.Sit = false
-		task.wait(0.1)
-	end
+	unsit(speaker, 0.1)
 
 	local waitForStream = parseBoolean(args[2], false)
 	for _, name in getPlayer(args[1], speaker) do
@@ -10350,9 +10347,7 @@ addcmd('unsit', {}, function(args, speaker)
 end)
 
 addcmd("lay", {"laydown"}, function(args, speaker)
-	local humanoid = speaker.Character:FindFirstChildWhichIsA("Humanoid")
-	humanoid.Sit = true
-	task.wait(0.1)
+	unsit(speaker, 0.1)
 	humanoid.RootPart.CFrame = humanoid.RootPart.CFrame * CFrame.Angles(math.pi * 0.5, 0, 0)
 	for _, v in ipairs(humanoid:GetPlayingAnimationTracks()) do
 		v:Stop()
@@ -11029,10 +11024,7 @@ addcmd('copyposition',{'copypos'},function(args, speaker)
 end)
 
 addcmd('walktopos',{'walktoposition'},function(args, speaker)
-	if speaker.Character:FindFirstChildOfClass('Humanoid') and speaker.Character:FindFirstChildOfClass('Humanoid').SeatPart then
-		speaker.Character:FindFirstChildOfClass('Humanoid').Sit = false
-		wait(.1)
-	end
+	unsit(speaker, 0.1)
 	speaker.Character:FindFirstChildOfClass('Humanoid').WalkToPoint = Vector3.new(args[1],args[2],args[3])
 end)
 
@@ -11933,10 +11925,7 @@ end)
 
 addcmd('flashback',{'diedtp'},function(args, speaker)
 	if lastDeath ~= nil then
-		if speaker.Character:FindFirstChildOfClass('Humanoid') and speaker.Character:FindFirstChildOfClass('Humanoid').SeatPart then
-			speaker.Character:FindFirstChildOfClass('Humanoid').Sit = false
-			wait(.1)
-		end
+		unsit(speaker, 0.1)
 		getRoot(speaker.Character).CFrame = lastDeath
 	end
 end)
