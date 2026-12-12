@@ -9433,19 +9433,80 @@ addcmd("vehiclegoto", {"vgoto", "vtp", "vehicletp"}, function(args, speaker)
     end
 end)
 
-addcmd('pulsetp',{'ptp'},function(args, speaker)
-	local players = getPlayer(args[1], speaker)
-	for i,v in pairs(players)do
-		if Players[v].Character ~= nil then
-			local startPos = getRoot(speaker.Character).CFrame
-			local seconds = args[2] or 1
-			if speaker.Character:FindFirstChildOfClass('Humanoid') and speaker.Character:FindFirstChildOfClass('Humanoid').SeatPart then
-				speaker.Character:FindFirstChildOfClass('Humanoid').Sit = false
-				wait(.1)
+loopgotoConn = nil
+addcmd('loopgoto', {}, function(args, speaker)
+	execCmd("unloopgoto")
+	local found_plrs = getPlayer(args[1], speaker)
+	local target_players = {}
+	for _, name in ipairs(found_plrs) do
+		local plr = Players:FindFirstChild(name)
+		if plr and plr ~= speaker then
+			table.insert(target_players, plr)
+		end
+	end
+
+	if #target_players == 0 then return end
+
+	execCmd("unsit")
+
+	local distance = tonumber(args[2]) or 3
+	local lDelay = tonumber(args[3]) or 0
+	local index = 1
+	local lastTp = 0
+
+	loopgotoConn = RunService.Heartbeat:Connect(function()
+		if lDelay > 0 and (os.clock() - lastTp) < lDelay then
+			return
+		end
+
+		while #target_players > 0 do
+			local target_plr = target_players[index]
+			if target_plr and target_plr.Parent then
+				local sRoot = speaker.Character and getRoot(speaker.Character)
+				local tRoot = target_plr.Character and getRoot(target_plr.Character)
+				if sRoot and tRoot then
+					sRoot.CFrame = tRoot.CFrame + Vector3.new(distance, 1, 0)
+					lastTp = os.clock()
+				end
+				index = (index % #target_players) + 1
+				return
 			end
-			getRoot(speaker.Character).CFrame = getRoot(Players[v].Character).CFrame + Vector3.new(3,1,0)
-			wait(seconds)
-			getRoot(speaker.Character).CFrame = startPos
+
+			table.remove(target_players, index)
+			if index > #target_players then
+				index = 1
+			end
+		end
+
+		execCmd("unloopgoto")
+	end)
+end)
+
+addcmd('unloopgoto', {'noloopgoto'}, function()
+	if loopgotoConn then
+		loopgotoConn:Disconnect()
+		loopgotoConn = nil
+	end
+end)
+
+addcmd('pulsetp', {'ptp'}, function(args, speaker)
+	local found_plrs = getPlayer(args[1], speaker)
+	local seconds = tonumber(args[2]) or 1
+
+	for _, name in ipairs(found_plrs) do
+		local target_plr = Players:FindFirstChild(name)
+		if target_plr and target_plr ~= speaker and target_plr.Character then
+			local sRoot = speaker.Character and getRoot(speaker.Character)
+			local tRoot = getRoot(target_plr.Character)
+			if sRoot and tRoot then
+				local startPos = sRoot.CFrame
+				execCmd("unsit")
+				sRoot.CFrame = tRoot.CFrame + Vector3.new(3, 1, 0)
+				task.wait(seconds)
+				if speaker.Character and getRoot(speaker.Character) then
+					getRoot(speaker.Character).CFrame = startPos
+				end
+			end
 		end
 	end
 	execCmd('breakvelocity')
@@ -9489,60 +9550,63 @@ addcmd("togglevnoclip", {}, function(args, speaker)
 	execCmd(isClipped and "vnoclip" or "vclip")
 end)
 
-addcmd('clientbring',{'cbring'},function(args, speaker)
+addcmd('clientbring', {'cbring'}, function(args, speaker)
+	local sRoot = speaker.Character and getRoot(speaker.Character)
+
+	local distance = tonumber(args[2]) or 3
 	local players = getPlayer(args[1], speaker)
-	for i,v in pairs(players) do
-		if Players[v].Character ~= nil then
-			if Players[v].Character:FindFirstChildOfClass('Humanoid') then
-				Players[v].Character:FindFirstChildOfClass('Humanoid').Sit = false
-			end
-			wait()
-			getRoot(Players[v].Character).CFrame = getRoot(speaker.Character).CFrame + Vector3.new(3,1,0)
+
+	for _, name in pairs(players) do
+		local plr = Players:FindFirstChild(name)
+		local char = plr and plr.Character
+		if plr and plr ~= speaker and char then
+			execCmd("unsit")
+			local tRoot = getRoot(char)
+			tRoot.CFrame = sRoot.CFrame + Vector3.new(distance, 1, 0)
 		end
 	end
 end)
 
 local bringT = {}
-addcmd('loopbring',{},function(args, speaker)
+addcmd('loopbring', {}, function(args, speaker)
 	local players = getPlayer(args[1], speaker)
-	for i,v in pairs(players) do
-		task.spawn(function()
-			if Players[v].Name ~= speaker.Name and not FindInTable(bringT, Players[v].Name) then
-				table.insert(bringT, Players[v].Name)
-				local plrName = Players[v].Name
-				local pchar=Players[v].Character
-				local distance = 3
-				if args[2] and isNumber(args[2]) then
-					distance = args[2]
-				end
-				local lDelay = 0
-				if args[3] and isNumber(args[3]) then
-					lDelay = args[3]
-				end
-				repeat
-					for i,c in pairs(players) do
-						if Players:FindFirstChild(v) then
-							pchar = Players[v].Character
-							if pchar~= nil and Players[v].Character ~= nil and getRoot(pchar) and speaker.Character ~= nil and getRoot(speaker.Character) then
-								getRoot(pchar).CFrame = getRoot(speaker.Character).CFrame + Vector3.new(distance,1,0)
-							end
-							wait(lDelay)
-						else 
-							for a,b in pairs(bringT) do if b == plrName then table.remove(bringT, a) end end
-						end
+	local distance = tonumber(args[2]) or 3
+	local lDelay = tonumber(args[3]) or 0
+
+	for _, name in pairs(players) do
+		local plr = Players:FindFirstChild(name)
+		if plr and plr ~= speaker and not bringT[plr] then
+			bringT[plr] = true
+
+			task.spawn(function()
+				while bringT[plr] and plr.Parent do
+					local sRoot = speaker.Character and getRoot(speaker.Character)
+					local tRoot = plr.Character and getRoot(plr.Character)
+
+					if sRoot and tRoot then
+						tRoot.CFrame = sRoot.CFrame + Vector3.new(distance, 1, 0)
 					end
-				until not FindInTable(bringT, plrName)
-			end
-		end)
+
+					task.wait(lDelay)
+				end
+				bringT[plr] = nil
+			end)
+		end
 	end
 end)
 
-addcmd('unloopbring',{'noloopbring'},function(args, speaker)
+addcmd('unloopbring', {'noloopbring'}, function(args, speaker)
+	if not args[1] then
+		table.clear(bringT)
+		return
+	end
+
 	local players = getPlayer(args[1], speaker)
-	for i,v in pairs(players)do
-		task.spawn(function()
-			for a,b in pairs(bringT) do if b == Players[v].Name then table.remove(bringT, a) end end
-		end)
+	for _, name in pairs(players) do
+		local plr = Players:FindFirstChild(name)
+		if plr then
+			bringT[plr] = nil
+		end
 	end
 end)
 
@@ -10265,6 +10329,10 @@ end)
 
 addcmd("sit", {}, function(args, speaker)
 	speaker.Character:FindFirstChildWhichIsA("Humanoid").Sit = true
+end)
+
+addcmd('unsit', {}, function(args, speaker)
+	speaker.Character:FindFirstChildWhichIsA("Humanoid").Sit = false
 end)
 
 addcmd("lay", {"laydown"}, function(args, speaker)
@@ -11184,40 +11252,6 @@ addcmd("animationlogger", {"animlogger"}, function(args, speaker)
 	tryLoading("https://raw.githubusercontent.com/infyiff/backup/refs/heads/main/animationlogger.lua")
 end)
 
-local loopgoto = nil
-addcmd('loopgoto',{},function(args, speaker)
-	local players = getPlayer(args[1], speaker)
-	for i,v in pairs(players)do
-		loopgoto = nil
-		if speaker.Character:FindFirstChildOfClass('Humanoid') and speaker.Character:FindFirstChildOfClass('Humanoid').SeatPart then
-			speaker.Character:FindFirstChildOfClass('Humanoid').Sit = false
-			wait(.1)
-		end
-		loopgoto = Players[v]
-		local distance = 3
-		if args[2] and isNumber(args[2]) then
-			distance = args[2]
-		end
-		local lDelay = 0
-		if args[3] and isNumber(args[3]) then
-			lDelay = args[3]
-		end
-		repeat
-			if Players:FindFirstChild(v) then
-				if Players[v].Character ~= nil then
-					getRoot(speaker.Character).CFrame = getRoot(Players[v].Character).CFrame + Vector3.new(distance,1,0)
-				end
-				wait(lDelay)
-			else
-				loopgoto = nil
-			end
-		until loopgoto ~= Players[v]
-	end
-end)
-
-addcmd('unloopgoto',{'noloopgoto'},function(args, speaker)
-	loopgoto = nil
-end)
 
 addcmd('headsit',{},function(args, speaker)
 	local players = getPlayer(args[1], speaker)
@@ -11511,16 +11545,18 @@ addcmd('unfriend',{},function(args, speaker)
 end)
 
 addcmd('bringpart',{},function(args, speaker)
-	for i,v in pairs(workspace:GetDescendants()) do
-		if v.Name:lower() == getstring(1, args):lower() and v:IsA("BasePart") then
+	local compa = getstring(1, args):lower()
+	for _, v in ipairs(workspace:GetDescendants()) do
+		if v.Name:lower() == compa and v:IsA("BasePart") then
 			v.CFrame = getRoot(speaker.Character).CFrame
 		end
 	end
 end)
 
 addcmd('bringpartclass',{'bpc'},function(args, speaker)
-	for i,v in pairs(workspace:GetDescendants()) do
-		if v.ClassName:lower() == getstring(1, args):lower() and v:IsA("BasePart") then
+	local compa = getstring(1, args):lower()
+	for _, v in ipairs(workspace:GetDescendants()) do
+		if v.ClassName:lower() == compa and v:IsA("BasePart") then
 			v.CFrame = getRoot(speaker.Character).CFrame
 		end
 	end
@@ -11528,79 +11564,67 @@ end)
 
 gotopartDelay = 0.1
 addcmd('gotopart',{'topart'},function(args, speaker)
-	for i,v in pairs(workspace:GetDescendants()) do
-		if v.Name:lower() == getstring(1, args):lower() and v:IsA("BasePart") then
-			if speaker.Character:FindFirstChildOfClass('Humanoid') and speaker.Character:FindFirstChildOfClass('Humanoid').SeatPart then
-				speaker.Character:FindFirstChildOfClass('Humanoid').Sit = false
-				wait(.1)
-			end
-			wait(gotopartDelay)
+	local compa = getstring(1, args):lower()
+	for _, v in ipairs(workspace:GetDescendants()) do
+		if v.Name:lower() == compa and v:IsA("BasePart") then
+			execCmd("unsit")
+			task.wait(gotopartDelay)
 			getRoot(speaker.Character).CFrame = v.CFrame
 		end
 	end
 end)
 
 addcmd('tweengotopart',{'tgotopart','ttopart'},function(args, speaker)
-	for i,v in pairs(workspace:GetDescendants()) do
-		if v.Name:lower() == getstring(1, args):lower() and v:IsA("BasePart") then
-			if speaker.Character:FindFirstChildOfClass('Humanoid') and speaker.Character:FindFirstChildOfClass('Humanoid').SeatPart then
-				speaker.Character:FindFirstChildOfClass('Humanoid').Sit = false
-				wait(.1)
-			end
-			wait(gotopartDelay)
+	local compa = getstring(1, args):lower()
+	for _, v in ipairs(workspace:GetDescendants()) do
+		if v.Name:lower() == compa and v:IsA("BasePart") then
+			execCmd("unsit")
+			task.wait(gotopartDelay)
 			TweenService:Create(getRoot(speaker.Character), TweenInfo.new(tweenSpeed, Enum.EasingStyle.Linear), {CFrame = v.CFrame}):Play()
 		end
 	end
 end)
 
 addcmd('gotopartclass',{'gpc'},function(args, speaker)
-	for i,v in pairs(workspace:GetDescendants()) do
-		if v.ClassName:lower() == getstring(1, args):lower() and v:IsA("BasePart") then
-			if speaker.Character:FindFirstChildOfClass('Humanoid') and speaker.Character:FindFirstChildOfClass('Humanoid').SeatPart then
-				speaker.Character:FindFirstChildOfClass('Humanoid').Sit = false
-				wait(.1)
-			end
-			wait(gotopartDelay)
+	local compa = getstring(1, args):lower()
+	for _, v in ipairs(workspace:GetDescendants()) do
+		if v.ClassName:lower() == compa and v:IsA("BasePart") then
+			execCmd("unsit")
+			task.wait(gotopartDelay)
 			getRoot(speaker.Character).CFrame = v.CFrame
 		end
 	end
 end)
 
 addcmd('tweengotopartclass',{'tgpc'},function(args, speaker)
-	for i,v in pairs(workspace:GetDescendants()) do
-		if v.ClassName:lower() == getstring(1, args):lower() and v:IsA("BasePart") then
-			if speaker.Character:FindFirstChildOfClass('Humanoid') and speaker.Character:FindFirstChildOfClass('Humanoid').SeatPart then
-				speaker.Character:FindFirstChildOfClass('Humanoid').Sit = false
-				wait(.1)
-			end
-			wait(gotopartDelay)
+	local compa = getstring(1, args):lower()
+	for _, v in ipairs(workspace:GetDescendants()) do
+		if v.ClassName:lower() == compa and v:IsA("BasePart") then
+			execCmd("unsit")
+			task.wait(gotopartDelay)
 			TweenService:Create(getRoot(speaker.Character), TweenInfo.new(tweenSpeed, Enum.EasingStyle.Linear), {CFrame = v.CFrame}):Play()
 		end
 	end
 end)
 
 addcmd('gotomodel',{'tomodel'},function(args, speaker)
-	for i,v in pairs(workspace:GetDescendants()) do
-		if v.Name:lower() == getstring(1, args):lower() and v:IsA("Model") then
-			if speaker.Character:FindFirstChildOfClass('Humanoid') and speaker.Character:FindFirstChildOfClass('Humanoid').SeatPart then
-				speaker.Character:FindFirstChildOfClass('Humanoid').Sit = false
-				wait(.1)
-			end
-			wait(gotopartDelay)
-			getRoot(speaker.Character).CFrame = v:GetModelCFrame()
+	local compa = getstring(1, args):lower()
+	for _, v in ipairs(workspace:GetDescendants()) do
+		if v.Name:lower() == compa and v:IsA("Model") then
+			execCmd("unsit")
+			task.wait(gotopartDelay)
+			getRoot(speaker.Character).CFrame = v:GetPivot()
 		end
 	end
 end)
 
 addcmd('tweengotomodel',{'tgotomodel','ttomodel'},function(args, speaker)
-	for i,v in pairs(workspace:GetDescendants()) do
-		if v.Name:lower() == getstring(1, args):lower() and v:IsA("Model") then
-			if speaker.Character:FindFirstChildOfClass('Humanoid') and speaker.Character:FindFirstChildOfClass('Humanoid').SeatPart then
-				speaker.Character:FindFirstChildOfClass('Humanoid').Sit = false
-				wait(.1)
-			end
-			wait(gotopartDelay)
-			TweenService:Create(getRoot(speaker.Character), TweenInfo.new(tweenSpeed, Enum.EasingStyle.Linear), {CFrame = v:GetModelCFrame()}):Play()
+	local compa = getstring(1, args):lower()
+	for _, v in ipairs(workspace:GetDescendants()) do
+		if v.Name:lower() == compa and v:IsA("Model") then
+			execCmd("unsit")
+			task.wait(gotopartDelay)
+			TweenService:Create(getRoot(speaker.Character), TweenInfo.new(tweenSpeed, Enum.EasingStyle.Linear), {CFrame = v:GetPivot()}):Play()
 		end
 	end
 end)
@@ -11608,7 +11632,7 @@ end)
 addcmd('gotopartdelay',{},function(args, speaker)
 	local gtpDelay = args[1] or 0.1
 	if isNumber(gtpDelay) then
-		gotopartDelay = gtpDelay
+		gotopartDelay = tonumber(gtpDelay)
 	end
 end)
 
