@@ -9560,7 +9560,10 @@ addcmd('clientbring', {'cbring'}, function(args, speaker)
 		local plr = Players:FindFirstChild(name)
 		local char = plr and plr.Character
 		if plr and plr ~= speaker and char then
-			execCmd("unsit")
+			local hum = char:FindFirstChildOfClass('Humanoid')
+			if hum then
+				hum.Sit = false
+			end
 			local tRoot = getRoot(char)
 			tRoot.CFrame = sRoot.CFrame + Vector3.new(distance, 1, 0)
 		end
