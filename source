@@ -4904,7 +4904,8 @@ CMDs[#CMDs + 1] = {NAME = 'trip [num] [volatile]', DESC = 'Makes your character 
 CMDs[#CMDs + 1] = {NAME = 'wallwalk / walkonwalls', DESC = 'Walk on walls'}
 CMDs[#CMDs + 1] = {NAME = 'marble / ball [size] [speed] [jump] [gap]', DESC = 'Turns your character into a rollable marble (backspace to stop)'}
 CMDs[#CMDs + 1] = {NAME = 'unmarble / unball', DESC = 'Reverts your character back from a marble'}
-CMDs[#CMDs + 1] = {NAME = 'marblevis', DESC = 'Toggle whether marble should be visible'}
+CMDs[#CMDs + 1] = {NAME = 'marblevis / vismarble', DESC = 'Toggles whether marble should be visible'}
+CMDs[#CMDs + 1] = {NAME = 'marblecolor / colormarble [color / R G B / reset]', DESC = 'Sets color of marble'}
 CMDs[#CMDs + 1] = {NAME = 'promptr6', DESC = 'Prompts the game to switch your rig type to R6'}
 CMDs[#CMDs + 1] = {NAME = 'promptr15', DESC = 'Prompts the game to switch your rig type to R15'}
 CMDs[#CMDs + 1] = {NAME = '', DESC = ''}
@@ -13332,15 +13333,24 @@ end)
 
 marbleConnection = nil
 marbvis = true
+marbColor = nil
 
 function updateMarbleVisuals(ball)
 	if not ball then return end
 	if marbvis then
 		ball.Transparency = 0.5
 		ball.Material = Enum.Material.ForceField
+		if marbColor then
+			ball.Color = marbColor
+		elseif marble_OriginalColor then
+			ball.Color = marble_OriginalColor
+		end
 	else
-		ball.Transparency = originalTransparency or 1
-		ball.Material = originalMaterial or Enum.Material.Plastic
+		ball.Transparency = marble_OriginalTransparency or 1
+		ball.Material = marble_OriginalMaterial or Enum.Material.Plastic
+		if marble_OriginalColor then
+			ball.Color = marble_OriginalColor
+		end
 	end
 end
 
@@ -13356,10 +13366,11 @@ addcmd('marble', {'ball'}, function(args, speaker)
 	local JUMP_POWER = tonumber(args[3]) or 60
 	local JUMP_GAP = tonumber(args[4]) or 0.3
 
-	originalSize = ball.Size
-	originalShape = ball.Shape
-	originalTransparency = ball.Transparency
-	originalMaterial = ball.Material
+	marble_OriginalSize = ball.Size
+	marble_OriginalShape = ball.Shape
+	marble_OriginalTransparency = ball.Transparency
+	marble_OriginalMaterial = ball.Material
+	marble_OriginalColor = ball.Color
 
 	for _, v in ipairs(character:GetDescendants()) do
 		if v:IsA("BasePart") then
@@ -13403,9 +13414,9 @@ addcmd('marble', {'ball'}, function(args, speaker)
 		if UserInputService:IsKeyDown(Enum.KeyCode.D) then
 			ball.AssemblyAngularVelocity += Camera.CFrame.LookVector * delta * SPEED_MULTIPLIER
 		end
-   		if UserInputService:IsKeyDown(Enum.KeyCode.Backspace) then
-        	execCmd("unmarble")
-    	end
+		if UserInputService:IsKeyDown(Enum.KeyCode.Backspace) then
+			execCmd("unmarble")
+		end
 	end)
 
 	marbleJPReq = UserInputService.JumpRequest:Connect(function()
@@ -13442,15 +13453,19 @@ addcmd('unmarble', {'unball'}, function(args, speaker)
 	local humanoid = character and character:FindFirstChildWhichIsA("Humanoid")
 	local ball = character and getRoot(character)
 
-	if ball and originalSize and originalShape then
-		ball.Size = originalSize
-		ball.Shape = originalShape
-		ball.Transparency = originalTransparency or 1
-		ball.Material = originalMaterial or Enum.Material.Plastic
-		originalSize = nil
-		originalShape = nil
-		originalTransparency = nil
-		originalMaterial = nil
+	if ball and marble_OriginalSize and marble_OriginalShape then
+		ball.Size = marble_OriginalSize
+		ball.Shape = marble_OriginalShape
+		ball.Transparency = marble_OriginalTransparency or 1
+		ball.Material = marble_OriginalMaterial or Enum.Material.Plastic
+		if marble_OriginalColor then
+			ball.Color = marble_OriginalColor
+		end
+		marble_OriginalSize = nil
+		marble_OriginalShape = nil
+		marble_OriginalTransparency = nil
+		marble_OriginalMaterial = nil
+		marble_OriginalColor = nil
 	end
 
 	if humanoid then
@@ -13459,14 +13474,45 @@ addcmd('unmarble', {'unball'}, function(args, speaker)
 	end
 end)
 
-addcmd('vismarble', {'marblevis'}, function(args, speaker)
+addcmd('marblecolor', {'colormarble'}, function(args, speaker)
+	if args[1] then
+		if args[1]:lower() == "default" or args[1]:lower() == "reset" then
+			marbColor = nil
+			notify("Marble Visuals", "Color reset to default")
+		elseif tonumber(args[1]) and tonumber(args[2]) and tonumber(args[3]) then
+			marbColor = Color3.fromRGB(tonumber(args[1]), tonumber(args[2]), tonumber(args[3]))
+			notify("Marble Visuals", "Color set to RGB(" .. args[1] .. ", " .. args[2] .. ", " .. args[3] .. ")")
+		else
+			local colorName = table.concat(args, " ")
+			marbColor = BrickColor.new(colorName).Color
+			notify("Marble Visuals", "Color set to " .. colorName)
+		end
+
+		if marbleConnection then
+			local character = speaker.Character
+			local ball = character and getRoot(character)
+			updateMarbleVisuals(ball)
+		end
+	else
+		if marbColor then
+			local r = math.round(marbColor.R * 255)
+			local g = math.round(marbColor.G * 255)
+			local b = math.round(marbColor.B * 255)
+			notify("Marble Visuals", string.format("Color is currently RGB(%d, %d, %d)", r, g, b))
+		else
+			notify("Marble Visuals", "Color is currently set to default")
+		end
+	end
+end)
+
+addcmd('marblevis', {'vismarble'}, function(args, speaker)
 	marbvis = not marbvis
 	if marbleConnection then
 		local character = speaker.Character
 		local ball = character and getRoot(character)
 		updateMarbleVisuals(ball)
 	end
-	notify("Marble Visibility", "Visibility: " .. tostring(marbvis))
+	notify("Marble Visuals", "Visibility: " .. tostring(marbvis))
 end)
 
 addcmd("removeads", {"adblock"}, function(args, speaker)
