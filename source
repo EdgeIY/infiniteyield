@@ -4957,11 +4957,11 @@ CMDs[#CMDs + 1] = {NAME = 'unequiptools', DESC = 'Unequips every tool you are cu
 CMDs[#CMDs + 1] = {NAME = 'removespecifictool [name]', DESC = 'Automatically remove a specific tool from your inventory'}
 CMDs[#CMDs + 1] = {NAME = 'unremovespecifictool [name]', DESC = 'Stops removing a specific tool from your inventory'}
 CMDs[#CMDs + 1] = {NAME = 'clearremovespecifictool', DESC = 'Stop removing all specific tools from your inventory'}
-CMDs[#CMDs + 1] = {NAME = 'reach [num]', DESC = 'Increases the hitbox of your held tool'}
-CMDs[#CMDs + 1] = {NAME = 'boxreach [num]', DESC = 'Increases the hitbox of your held tool in a box shape'}
-CMDs[#CMDs + 1] = {NAME = 'unreach / noreach', DESC = 'Turns off reach'}
+CMDs[#CMDs + 1] = {NAME = 'reach [num]', DESC = 'Increases the hitbox of your held tool (Z-axis only)'}
+CMDs[#CMDs + 1] = {NAME = 'boxreach [X Y Z]', DESC = 'Increases the hitbox of your held tool (all axes, if only X provided Y and Z will equal X)'}
+CMDs[#CMDs + 1] = {NAME = 'unreach / noreach / unboxreach', DESC = 'Turns off reach'}
 CMDs[#CMDs + 1] = {NAME = 'grippos [X Y Z]', DESC = 'Changes your current tools grip position'}
-CMDs[#CMDs + 1] = {NAME = 'usetools [amount] [delay]', DESC = 'Activates all tools in your backpack at the same time'}
+CMDs[#CMDs + 1] = {NAME = 'usetools [amount] [delay] [unequip after]', DESC = 'Activates all tools in your backpack at the same time'}
 CMDs[#CMDs + 1] = {NAME = '', DESC = ''}
 CMDs[#CMDs + 1] = {NAME = 'addalias [cmd] [alias]', DESC = 'Adds an alias to a command'}
 CMDs[#CMDs + 1] = {NAME = 'removealias [alias]', DESC = 'Removes a custom alias'}
@@ -10902,7 +10902,7 @@ addcmd("thru", {}, function(args, speaker)
     if not root then return end
 
 	local thudistance = tonumber(args[1]) or 5
-	local typeyth = parseBoolean(args[2]) or false
+	local typeyth = parseBoolean(args[2], false)
 
 	if typeyth then
 		local pos = root.CFrame.Position + (root.CFrame.LookVector * thudistance)
@@ -12366,10 +12366,8 @@ addcmd('disablestate',{},function(args, speaker)
 end)
 
 addcmd('drophats',{'drophat'},function(args, speaker)
-	if speaker.Character then
-		for _,v in pairs(speaker.Character:FindFirstChildOfClass('Humanoid'):GetAccessories()) do
-			v.Parent = workspace
-		end
+	for _,v in pairs(speaker.Character:FindFirstChildOfClass('Humanoid'):GetAccessories()) do
+		v.Parent = workspace
 	end
 end)
 
@@ -12386,13 +12384,15 @@ addcmd('deletehats',{'nohats','rhats'},function(args, speaker)
 end)
 
 addcmd('droptools',{'droptool'},function(args, speaker)
-	for i,v in pairs(speaker.Backpack:GetChildren()) do
+	local Character = speaker.Character
+	local Backpack = speaker:FindFirstChildOfClass("Backpack")
+	for i,v in pairs(Backpack:GetChildren()) do
 		if v:IsA("Tool") then
-			v.Parent = speaker.Character
+			v.Parent = Character
 		end
 	end
-	wait()
-	for i,v in pairs(speaker.Character:GetChildren()) do
+	task.wait()
+	for i,v in pairs(Character:GetChildren()) do
 		if v:IsA("Tool") then
 			v.Parent = workspace
 		end
@@ -12400,91 +12400,87 @@ addcmd('droptools',{'droptool'},function(args, speaker)
 end)
 
 addcmd('droppabletools',{},function(args, speaker)
-	if speaker.Character then
-		for _,obj in pairs(speaker.Character:GetChildren()) do
-			if obj:IsA("Tool") then
-				obj.CanBeDropped = true
-			end
+	for _, obj in pairs(speaker.Character:GetChildren()) do
+		if obj:IsA("Tool") then
+			obj.CanBeDropped = true
 		end
 	end
-	if speaker:FindFirstChildOfClass("Backpack") then
-		for _,obj in pairs(speaker:FindFirstChildOfClass("Backpack"):GetChildren()) do
-			if obj:IsA("Tool") then
-				obj.CanBeDropped = true
-			end
+	for _, obj in pairs(speaker:FindFirstChildOfClass("Backpack"):GetChildren()) do
+		if obj:IsA("Tool") then
+			obj.CanBeDropped = true
 		end
 	end
 end)
 
-local currentToolSize = ""
-local currentGripPos = ""
-addcmd('reach',{},function(args, speaker)
+curtoolsize, curgrippos = nil, nil
+function updreach(speaker, sizeX, sizeY, sizeZ)
 	execCmd('unreach')
-	wait()
-	for i,v in pairs(speaker.Character:GetDescendants()) do
-		if v:IsA("Tool") then
-			if args[1] then
-				currentToolSize = v.Handle.Size
-				currentGripPos = v.GripPos
-				local a = Instance.new("SelectionBox")
-				a.Name = "SelectionBoxCreated"
-				a.Parent = v.Handle
-				a.Adornee = v.Handle
-				v.Handle.Massless = true
-				v.Handle.Size = Vector3.new(0.5,0.5,args[1])
-				v.GripPos = Vector3.new(0,0,0)
-				speaker.Character:FindFirstChildOfClass('Humanoid'):UnequipTools()
-			else
-				currentToolSize = v.Handle.Size
-				currentGripPos = v.GripPos
-				local a = Instance.new("SelectionBox")
-				a.Name = "SelectionBoxCreated"
-				a.Parent = v.Handle
-				a.Adornee = v.Handle
-				v.Handle.Massless = true
-				v.Handle.Size = Vector3.new(0.5,0.5,60)
-				v.GripPos = Vector3.new(0,0,0)
-				speaker.Character:FindFirstChildOfClass('Humanoid'):UnequipTools()
+	task.wait()
+
+	local humanoid = speaker.Character and speaker.Character:FindFirstChildOfClass('Humanoid')
+	if not humanoid then return end
+
+	for _, v in pairs(speaker.Character:GetDescendants()) do
+		if v:IsA("Tool") and v:FindFirstChild("Handle") then
+			curtoolsize = v.Handle.Size
+			curgrippos = v.GripPos
+			
+			local box = Instance.new("SelectionBox")
+			box.Name = "SelectionBoxCreated"
+			box.Adornee = v.Handle
+			box.Parent = v.Handle
+
+			humanoid:UnequipTools()
+
+			v.Handle.CanCollide = false
+			v.Handle.Massless = true
+			v.Handle.Size = Vector3.new(sizeX, sizeY, sizeZ)
+			v.GripPos = Vector3.new(0, 0, 0)
+
+			task.wait()
+			humanoid:EquipTool(v)
+		end
+	end
+end
+
+addcmd('reach', {}, function(args, speaker)
+	local length = tonumber(args[1]) or 60
+	updreach(speaker, 0.5, 0.5, length)
+end)
+
+addcmd('boxreach', {}, function(args, speaker)
+	local sizeX = tonumber(args[1]) or 60
+	local sizeY = tonumber(args[2]) or sizeX
+	local sizeZ = tonumber(args[3]) or sizeX
+	updreach(speaker, sizeX, sizeY, sizeZ)
+end)
+
+addcmd('unreach', {'noreach', 'unboxreach'}, function(args, speaker)
+	local targettedcomp = {speaker.Character, speaker:FindFirstChildOfClass("Backpack")}
+	for _, c in pairs(targettedcomp) do
+		if not c then continue end
+		for _, v in pairs(c:GetDescendants()) do
+			if v:IsA("Tool") and v:FindFirstChild("Handle") then
+				v.Handle.Size = curtoolsize or v.Handle.Size
+				v.GripPos = curgrippos or v.GripPos
+				local box = v.Handle:FindFirstChild("SelectionBoxCreated")
+				if box then box:Destroy() end
 			end
 		end
 	end
-end)
-
-addcmd("boxreach", {}, function(args, speaker)
-	execCmd("unreach")
-	wait()
-	for i, v in pairs(speaker.Character:GetDescendants()) do
-		if v:IsA("Tool") then
-			local size = tonumber(args[1]) or 60
-			currentToolSize = v.Handle.Size
-			currentGripPos = v.GripPos
-			local a = Instance.new("SelectionBox")
-			a.Name = "SelectionBoxCreated"
-			a.Parent = v.Handle
-			a.Adornee = v.Handle
-			v.Handle.Massless = true
-			v.Handle.Size = Vector3.new(size, size, size)
-			v.GripPos = Vector3.new(0, 0, 0)
-			speaker.Character:FindFirstChildOfClass("Humanoid"):UnequipTools()
-		end
-	end
-end)
-
-addcmd('unreach',{'noreach','unboxreach'},function(args, speaker)
-	for i,v in pairs(speaker.Character:GetDescendants()) do
-		if v:IsA("Tool") then
-			v.Handle.Size = currentToolSize
-			v.GripPos = currentGripPos
-			v.Handle.SelectionBoxCreated:Destroy()
-		end
-	end
+	curtoolsize, curgrippos = nil, nil
 end)
 
 addcmd('grippos',{},function(args, speaker)
+	local backpack = speaker:FindFirstChildOfClass("Backpack")
+	local grx = tonumber(args[1])
+	local gry = tonumber(args[2])
+	local grz = tonumber(args[3])
+	if not (grx and gry and grz) then return end
 	for i,v in pairs(speaker.Character:GetDescendants()) do
 		if v:IsA("Tool") then
-			v.Parent = speaker:FindFirstChildOfClass("Backpack")
-			v.GripPos = Vector3.new(args[1],args[2],args[3])
+			v.Parent = backpack
+			v.GripPos = Vector3.new(grx, gry, grz)
 			v.Parent = speaker.Character
 		end
 	end
@@ -12492,19 +12488,28 @@ end)
 
 addcmd('usetools', {}, function(args, speaker)
 	local Backpack = speaker:FindFirstChildOfClass("Backpack")
-	local amount = tonumber(args[1]) or 1
-	local delay_ = tonumber(args[2]) or false
+	local Character = speaker.Character
+
+	local amo = tonumber(args[1]) or 1
+	local adelay = tonumber(args[2]) or nil
+	local unequipafter = parseBoolean(args[3], true)
+
+	if not tonumber(args[1]) and args[1] ~= nil then
+		unequipafter = parseBoolean(args[1], true)
+	end
+
 	for _, v in ipairs(Backpack:GetChildren()) do
-		v.Parent = speaker.Character
-		task.spawn(function()
-			for _ = 1, amount do
-				v:Activate()
-				if delay_ then
-					wait(delay_)
+		if v:IsA("Tool") then
+			v.Parent = Character
+			task.spawn(function()
+				for p = 1, amo do
+					v:Activate()
+					if adelay then task.wait(adelay) end
 				end
-			end
-			v.Parent = Backpack
-		end)
+				if not adelay then task.wait() end
+				if unequipafter then v.Parent = Backpack end
+			end)
+		end
 	end
 end)
 
