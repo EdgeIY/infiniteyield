@@ -12318,14 +12318,19 @@ addcmd('boxreach', {}, function(args, speaker)
 end)
 
 addcmd('unreach', {'noreach', 'unboxreach'}, function(args, speaker)
-	for _, v in pairs(speaker.Character:GetDescendants()) do
-		if v:IsA("Tool") and v:FindFirstChild("Handle") then
-			v.Handle.Size = curtoolsize or v.Handle.Size
-			v.GripPos = curgrippos or v.GripPos
-			local box = v.Handle:FindFirstChild("SelectionBoxCreated")
-			if box then box:Destroy() end
+	local targettedcomp = {speaker.Character, speaker:FindFirstChildOfClass("Backpack")}
+	for _, c in pairs(targettedcomp) do
+		if not c then continue end
+		for _, v in pairs(c:GetDescendants()) do
+			if v:IsA("Tool") and v:FindFirstChild("Handle") then
+				v.Handle.Size = curtoolsize or v.Handle.Size
+				v.GripPos = curgrippos or v.GripPos
+				local box = v.Handle:FindFirstChild("SelectionBoxCreated")
+				if box then box:Destroy() end
+			end
 		end
 	end
+	curtoolsize, curgrippos = nil, nil
 end)
 
 addcmd('grippos',{},function(args, speaker)
