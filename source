@@ -4949,7 +4949,6 @@ CMDs[#CMDs + 1] = {NAME = 'grabtools', DESC = 'Automatically get tools that are 
 CMDs[#CMDs + 1] = {NAME = 'ungrabtools / nograbtools', DESC = 'Disables grabtools'}
 CMDs[#CMDs + 1] = {NAME = 'copytools [player] (CLIENT)', DESC = 'Copies a players tools'}
 CMDs[#CMDs + 1] = {NAME = 'viewbackpack / viewbp [player]', DESC = 'View the tools in a players backpack'}
-CMDs[#CMDs + 1] = {NAME = 'dupetools / clonetools [num]', DESC = 'Duplicates your inventory tools a set amount of times'}
 CMDs[#CMDs + 1] = {NAME = 'droptools', DESC = 'Drops your tools'}
 CMDs[#CMDs + 1] = {NAME = 'droppabletools', DESC = 'Makes your tools droppable'}
 CMDs[#CMDs + 1] = {NAME = 'equiptools', DESC = 'Equips every tool in your inventory at once'}
@@ -11824,6 +11823,36 @@ addcmd('viewbackpack', {'viewbp', 'checktools', 'viewtools', 'toolview', 'seetoo
 	end
 end)
 
+-- toon
+-- i know you're busy with shit
+-- i don't expect instant merges
+-- but some of my PRs had been sitting for a month now
+
+-- do you know how annoying it was when you gave me pushback over rules that weren't in the readme
+-- turns out putting a lot of small changes into one pr isn't allowed
+-- turns out return guard clauses aren't allowed because execCmd uses pcall and there is a debug mode for showing errors
+-- turns out adding :string markers is not allowed 
+-- i had to redo prs over your unwritten rules
+-- a waste of time, and makes the code look worse
+-- you complain about the code being bad but you complain as i'm only managing to guard 20% the script, not all of it
+-- it's too late for you to complain about every contributor before me adding bad code, so it all goes to me
+
+-- i also never asked for the developer role directly
+-- i am just trying to help clean up the script
+-- are the developers just your friends?
+-- does the contribution count not matter?
+-- you complain about me making too many PRs yet don't want me to make one with it all?
+
+-- and i was not just blindly vibe-coding either
+-- i actually scrolled through the source myself to review the old commands
+-- and i pulled ideas from plugins and other admin scripts to form new ones
+-- i only pass my fixes/additions to ai (google ai mode, not even gemini/claude)
+-- afterward to catch edge cases, then rewrite it so it fits iy's style
+-- it may look a tad sloppy, but it's not like everyone reads IY source. and besides, it works just fine
+-- a lot of that work is what helped push 6.5 out. you said that in your announcment
+
+-- if you want prs formatted a specific way, put the rules in the readme so i can follow them without guessing
+
 addcmd('light', {}, function(args, speaker)
 	local root = getRoot(speaker.Character)
 	if not root then return end
@@ -12085,59 +12114,6 @@ local function GetHandleTools(p)
 	end
 	return r
 end
-addcmd('dupetools', {'clonetools'}, function(args, speaker)
-	local LOOP_NUM = tonumber(args[1]) or 1
-	local OrigPos = speaker.Character.Humanoid.RootPart.Position
-	local Tools, TempPos = {}, Vector3.new(math.random(-2e5, 2e5), 2e5, math.random(-2e5, 2e5))
-	for i = 1, LOOP_NUM do
-		local Human = speaker.Character:WaitForChild("Humanoid")
-		wait(.1, Human.Parent:MoveTo(TempPos))
-		Human.RootPart.Anchored = speaker:ClearCharacterAppearance(wait(.1)) or true
-		local t = GetHandleTools(speaker)
-		while #t > 0 do
-			for _, v in ipairs(t) do
-				task.spawn(function()
-					for _ = 1, 25 do
-						v.Parent = speaker.Character
-						v.Handle.Anchored = true
-					end
-					for _ = 1, 5 do
-						v.Parent = workspace
-					end
-					table.insert(Tools, v.Handle)
-				end)
-			end
-			t = GetHandleTools(speaker)
-		end
-		wait(.1)
-		speaker.Character = speaker.Character:Destroy()
-		speaker.CharacterAdded:Wait():WaitForChild("Humanoid").Parent:MoveTo(LOOP_NUM == i and OrigPos or TempPos, wait(.1))
-		if i == LOOP_NUM or i % 5 == 0 then
-			local HRP = speaker.Character.Humanoid.RootPart
-			if type(firetouchinterest) == "function" then
-				for _, v in ipairs(Tools) do
-					v.Anchored = not firetouchinterest(v, HRP, 1, firetouchinterest(v, HRP, 0)) and false or false
-				end
-			else
-				for _, v in ipairs(Tools) do
-					task.spawn(function()
-						local x = v.CanCollide
-						v.CanCollide = false
-						v.Anchored = false
-						for _ = 1, 10 do
-							v.CFrame = HRP.CFrame
-							wait()
-						end
-						v.CanCollide = x
-					end)
-				end
-			end
-			wait(.1)
-			Tools = {}
-		end
-		TempPos = TempPos + Vector3.new(10, math.random(-5, 5), 0)
-	end
-end)
 
 addcmd('touchinterests', {'touchinterest', 'firetouchinterests', 'firetouchinterest'}, function(args, speaker)
 	local Root = getRoot(speaker.Character) or speaker.Character:FindFirstChildWhichIsA("BasePart")
