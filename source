@@ -4904,6 +4904,7 @@ CMDs[#CMDs + 1] = {NAME = 'trip [num] [volatile]', DESC = 'Makes your character 
 CMDs[#CMDs + 1] = {NAME = 'wallwalk / walkonwalls', DESC = 'Walk on walls'}
 CMDs[#CMDs + 1] = {NAME = 'marble / ball [size] [speed] [jump] [gap]', DESC = 'Turns your character into a rollable marble'}
 CMDs[#CMDs + 1] = {NAME = 'unmarble / unball', DESC = 'Reverts your character back from a marble'}
+CMDs[#CMDs + 1] = {NAME = 'marblevis', DESC = 'Toggle whether marble should be visible'}
 CMDs[#CMDs + 1] = {NAME = 'promptr6', DESC = 'Prompts the game to switch your rig type to R6'}
 CMDs[#CMDs + 1] = {NAME = 'promptr15', DESC = 'Prompts the game to switch your rig type to R15'}
 CMDs[#CMDs + 1] = {NAME = '', DESC = ''}
@@ -13330,109 +13331,139 @@ addcmd("trip", {}, function(args, speaker)
 end)
 
 marbleConnection = nil
+marbvis = true
+
+function updateMarbleVisuals(ball)
+	if not ball then return end
+	if marbvis then
+		ball.Transparency = 0.5
+		ball.Material = Enum.Material.ForceField
+	else
+		ball.Transparency = originalTransparency or 1
+		ball.Material = originalMaterial or Enum.Material.Plastic
+	end
+end
+
 addcmd('marble', {'ball'}, function(args, speaker)
 	execCmd("unmarble")
-    local character = speaker.Character
-	local humanoid = character:FindFirstChildWhichIsA("Humanoid")
-    local ball = getRoot(character)
-    if not humanoid or not ball then return end
+	local character = speaker.Character
+	local humanoid = character and character:FindFirstChildWhichIsA("Humanoid")
+	local ball = character and getRoot(character)
+	if not humanoid or not ball then return end
 
 	local size = tonumber(args[1]) or 5
 	local SPEED_MULTIPLIER = tonumber(args[2]) or 30
 	local JUMP_POWER = tonumber(args[3]) or 60
 	local JUMP_GAP = tonumber(args[4]) or 0.3
 
-    originalSize = ball.Size
-    originalShape = ball.Shape
+	originalSize = ball.Size
+	originalShape = ball.Shape
+	originalTransparency = ball.Transparency
+	originalMaterial = ball.Material
 
-    for i, v in ipairs(character:GetDescendants()) do
-        if v:IsA("BasePart") then
-            v.CanCollide = false
-        end
-    end
+	for _, v in ipairs(character:GetDescendants()) do
+		if v:IsA("BasePart") then
+			v.CanCollide = false
+		end
+	end
 
-    ball.Shape = Enum.PartType.Ball
-    ball.Size = Vector3.new(size, size, size)
+	ball.Shape = Enum.PartType.Ball
+	ball.Size = Vector3.new(size, size, size)
+	updateMarbleVisuals(ball)
 
 	local params = RaycastParams.new()
-    params.FilterType = Enum.RaycastFilterType.Exclude
-    params.FilterDescendantsInstances = { character }
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character }
 
-    marbleConnection = RunService.RenderStepped:Connect(function(delta)
-        ball.CanCollide = true
-        humanoid.PlatformStand = true
-        if UserInputService:GetFocusedTextBox() then
-            return
-        end
+	marbleConnection = RunService.RenderStepped:Connect(function(delta)
+		ball.CanCollide = true
+		humanoid.PlatformStand = true
+		if UserInputService:GetFocusedTextBox() then
+			return
+		end
 
 		if IsOnMobile then
 			local moveDir = humanoid.MoveDirection
-        	if moveDir.Magnitude > 0 then
-           		local rollAxis = Vector3.new(moveDir.Z, 0, -moveDir.X).Unit
-            	ball.AssemblyAngularVelocity += rollAxis * delta * SPEED_MULTIPLIER
+			if moveDir.Magnitude > 0 then
+				local rollAxis = Vector3.new(moveDir.Z, 0, -moveDir.X).Unit
+				ball.AssemblyAngularVelocity += rollAxis * delta * SPEED_MULTIPLIER
 			end
 			return
-        end
+		end
 
-        if UserInputService:IsKeyDown(Enum.KeyCode.W) then
-            ball.AssemblyAngularVelocity -= Camera.CFrame.RightVector * delta * SPEED_MULTIPLIER
-        end
-        if UserInputService:IsKeyDown(Enum.KeyCode.A) then
-            ball.AssemblyAngularVelocity -= Camera.CFrame.LookVector * delta * SPEED_MULTIPLIER
-        end
-        if UserInputService:IsKeyDown(Enum.KeyCode.S) then
-            ball.AssemblyAngularVelocity += Camera.CFrame.RightVector * delta * SPEED_MULTIPLIER
-        end
-        if UserInputService:IsKeyDown(Enum.KeyCode.D) then
-            ball.AssemblyAngularVelocity += Camera.CFrame.LookVector * delta * SPEED_MULTIPLIER
-        end
-    end)
+		if UserInputService:IsKeyDown(Enum.KeyCode.W) then
+			ball.AssemblyAngularVelocity -= Camera.CFrame.RightVector * delta * SPEED_MULTIPLIER
+		end
+		if UserInputService:IsKeyDown(Enum.KeyCode.A) then
+			ball.AssemblyAngularVelocity -= Camera.CFrame.LookVector * delta * SPEED_MULTIPLIER
+		end
+		if UserInputService:IsKeyDown(Enum.KeyCode.S) then
+			ball.AssemblyAngularVelocity += Camera.CFrame.RightVector * delta * SPEED_MULTIPLIER
+		end
+		if UserInputService:IsKeyDown(Enum.KeyCode.D) then
+			ball.AssemblyAngularVelocity += Camera.CFrame.LookVector * delta * SPEED_MULTIPLIER
+		end
+	end)
 
-    marbleJPReq = UserInputService.JumpRequest:Connect(function()
-        local result = workspace:Raycast(ball.Position, Vector3.new(0, -((ball.Size.Y / 2) + JUMP_GAP), 0), params)
-        if result then
-            ball.AssemblyLinearVelocity = ball.AssemblyLinearVelocity + Vector3.new(0, JUMP_POWER, 0)
-        end
-    end)
+	marbleJPReq = UserInputService.JumpRequest:Connect(function()
+		local result = workspace:Raycast(ball.Position, Vector3.new(0, -((ball.Size.Y / 2) + JUMP_GAP), 0), params)
+		if result then
+			ball.AssemblyLinearVelocity = ball.AssemblyLinearVelocity + Vector3.new(0, JUMP_POWER, 0)
+		end
+	end)
 
-    Camera.CameraSubject = ball
+	Camera.CameraSubject = ball
 
-    marbleDied = humanoid.Died:Connect(function()
-    	execCmd("unmarble")
-    end)
+	marbleDied = humanoid.Died:Connect(function()
+		execCmd("unmarble")
+	end)
 end)
 
 addcmd('unmarble', {'unball'}, function(args, speaker)
-    if marbleConnection then
-        marbleConnection:Disconnect()
+	if marbleConnection then
+		marbleConnection:Disconnect()
 		marbleConnection = nil
-    end
+	end
 
-    if marbleDied then
-        marbleDied:Disconnect()
+	if marbleDied then
+		marbleDied:Disconnect()
 		marbleDied = nil
-    end
+	end
 
 	if marbleJPReq then
 		marbleJPReq:Disconnect()
 		marbleJPReq = nil
 	end
 
-    local character = speaker.Character
-    local humanoid = character and character:FindFirstChildWhichIsA("Humanoid")
-    local ball = character and getRoot(character)
+	local character = speaker.Character
+	local humanoid = character and character:FindFirstChildWhichIsA("Humanoid")
+	local ball = character and getRoot(character)
 
-    if ball and originalSize and originalShape then
-        ball.Size = originalSize
-        ball.Shape = originalShape
+	if ball and originalSize and originalShape then
+		ball.Size = originalSize
+		ball.Shape = originalShape
+		ball.Transparency = originalTransparency or 1
+		ball.Material = originalMaterial or Enum.Material.Plastic
 		originalSize = nil
 		originalShape = nil
-    end
+		originalTransparency = nil
+		originalMaterial = nil
+	end
 
-    if humanoid then
-    	humanoid.PlatformStand = false
+	if humanoid then
+		humanoid.PlatformStand = false
 		Camera.CameraSubject = humanoid
 	end
+end)
+
+addcmd('vismarble', {'marblevis'}, function(args, speaker)
+	marbvis = not marbvis
+	if marbleConnection then
+		local character = speaker.Character
+		local ball = character and getRoot(character)
+		updateMarbleVisuals(ball)
+	end
+	notify("Marble Visibility", "Visibility: " .. tostring(marbvis))
 end)
 
 addcmd("removeads", {"adblock"}, function(args, speaker)
