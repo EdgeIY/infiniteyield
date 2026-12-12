@@ -4585,8 +4585,10 @@ CMDs[#CMDs + 1] = {NAME = 'float / platform', DESC = 'Spawns a platform beneath 
 CMDs[#CMDs + 1] = {NAME = 'unfloat / noplatform', DESC = 'Removes the platform'}
 CMDs[#CMDs + 1] = {NAME = 'togglefloat', DESC = 'Toggles float'}
 CMDs[#CMDs + 1] = {NAME = 'swim', DESC = 'Allows you to swim in the air'}
+CMDs[#CMDs + 1] = {NAME = 'ballify [CLIENT]', DESC = 'roll in my balls get it ha ha [Backspace to exit.]'}
 CMDs[#CMDs + 1] = {NAME = 'unswim / noswim', DESC = 'Stops you from swimming everywhere'}
 CMDs[#CMDs + 1] = {NAME = 'toggleswim', DESC = 'Toggles swimming'}
+CMDs[#CMDs + 1] = {NAME = 'Telekinesis / Magneto', DESC = 'Lets you control unanchored objects that you have networkship of'}
 CMDs[#CMDs + 1] = {NAME = '', DESC = ''}
 CMDs[#CMDs + 1] = {NAME = 'setwaypoint / swp [name]', DESC = 'Sets a waypoint at your position'}
 CMDs[#CMDs + 1] = {NAME = 'waypointpos / wpp [name] [X Y Z]', DESC = 'Sets a waypoint with specified coordinates'}
@@ -4739,6 +4741,7 @@ CMDs[#CMDs + 1] = {NAME = 'antivoid', DESC = 'Prevents you from falling into the
 CMDs[#CMDs + 1] = {NAME = 'unantivoid / noantivoid', DESC = 'Disables antivoid'}
 CMDs[#CMDs + 1] = {NAME = '', DESC = ''}
 CMDs[#CMDs + 1] = {NAME = 'fullbright / fb (CLIENT)', DESC = 'Makes the map brighter / more visible'}
+CMDs[#CMDs + 1] = {NAME = 'BLACKED / BLACKED', DESC = 'SEE BLACK PEOPLE'}
 CMDs[#CMDs + 1] = {NAME = 'unfullbright / unfb (CLIENT)', DESC = 'Undoes fullbright'}
 CMDs[#CMDs + 1] = {NAME = 'loopfullbright / loopfb (CLIENT)', DESC = 'Makes the map brighter / more visible but looped'}
 CMDs[#CMDs + 1] = {NAME = 'unloopfullbright / unloopfb', DESC = 'Unloops and undoes fullbright'}
@@ -11418,6 +11421,355 @@ function getTorso(x)
 	x = x or Players.LocalPlayer.Character
 	return x:FindFirstChild("Torso") or x:FindFirstChild("UpperTorso") or x:FindFirstChild("LowerTorso") or x:FindFirstChild("HumanoidRootPart")
 end
+
+
+addcmd("ballify", {"ball"}, function(args, speaker)
+-- this was supposed to be a hamsterball its just broken ;)
+--backspace to exit
+
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local plr = Players.LocalPlayer
+local character = plr.Character or plr.CharacterAdded:Wait()
+local humanoid = character:WaitForChild("Humanoid")
+local root = character:WaitForChild("HumanoidRootPart")
+local camera = workspace.CurrentCamera
+
+local ball = Instance.new("Part")
+ball.Name = "PinkHamsterBall"
+ball.Shape = Enum.PartType.Ball
+ball.Size = Vector3.new(9, 9, 9)
+ball.Color = Color3.fromRGB(255, 100, 190)
+ball.Material = Enum.Material.SmoothPlastic
+ball.Transparency = 0.3
+ball.CanCollide = true
+ball.Anchored = false
+ball.Massless = false
+ball.CFrame = root.CFrame * CFrame.new(0, 1, 0)
+ball.Parent = workspace
+
+local mesh = Instance.new("SpecialMesh")
+mesh.MeshType = Enum.MeshType.Sphere
+mesh.Parent = ball
+
+local attachment = Instance.new("Attachment", ball)
+
+local velocity = Instance.new("LinearVelocity")
+velocity.Attachment0 = attachment
+velocity.RelativeTo = Enum.ActuatorRelativeTo.World
+velocity.MaxForce = 50000
+velocity.VectorVelocity = Vector3.zero
+velocity.Parent = ball
+
+local angular = Instance.new("AngularVelocity")
+angular.Attachment0 = attachment
+angular.RelativeTo = Enum.ActuatorRelativeTo.World
+angular.MaxTorque = 50000
+angular.AngularVelocity = Vector3.zero
+angular.Parent = ball
+
+local oldCameraSubject = camera.CameraSubject
+
+root.Anchored = false
+humanoid.PlatformStand = true
+humanoid.AutoRotate = false
+
+local speed = 45
+local currentVelocity = Vector3.zero
+local active = true
+
+local connection
+connection = RunService.Heartbeat:Connect(function(dt)
+    if not active or not ball.Parent then
+        return
+    end
+
+    local move = humanoid.MoveDirection
+    local direction = Vector3.new(move.X, 0, move.Z)
+
+    local targetVelocity = direction * speed
+    currentVelocity = currentVelocity:Lerp(targetVelocity, math.clamp(dt * 5, 0, 1))
+
+    velocity.VectorVelocity = Vector3.new(
+        currentVelocity.X,
+        ball.AssemblyLinearVelocity.Y,
+        currentVelocity.Z
+    )
+
+    angular.AngularVelocity = Vector3.new(
+        -currentVelocity.Z / 4.5,
+        0,
+        currentVelocity.X / 4.5
+    )
+
+    if ball.Position.Y < -100 then
+        ball:Destroy()
+    end
+end)
+
+camera.CameraSubject = ball
+
+local inputConnection
+inputConnection = UserInputService.InputBegan:Connect(function(input, processed)
+    if processed then return end
+
+    if input.KeyCode == Enum.KeyCode.Space then
+        if math.abs(ball.AssemblyLinearVelocity.Y) < 2 then
+            ball:ApplyImpulse(Vector3.new(0, ball.AssemblyMass * 65, 0))
+        end
+    end
+
+    if input.KeyCode == Enum.KeyCode.Backspace then
+        active = false
+        connection:Disconnect()
+        inputConnection:Disconnect()
+
+        ball:Destroy()
+        humanoid.PlatformStand = false
+        humanoid.AutoRotate = true
+        camera.CameraSubject = humanoid
+    end
+ end)
+end)
+
+
+addcmd("Telekinesis", {"Magneto"}, function(args, speaker)
+    local plr = speaker
+    if not plr then return end
+
+    local backpack = plr:WaitForChild("Backpack")
+    local character = plr.Character
+
+    if backpack:FindFirstChild("Telekinesis")
+        or (character and character:FindFirstChild("Telekinesis")) then
+        return
+    end
+
+    local mouse = plr:GetMouse()
+
+    local tool = Instance.new("Tool")
+    tool.Name = "Telekinesis"
+    tool.RequiresHandle = false
+    tool.Parent = backpack
+
+    local heldPart
+    local attachment
+    local alignPos
+    local alignOri
+    local connection
+    local respawnConnection
+    local removingConnection
+
+    local holdDistance = 20
+    local verticalOffset = 0
+    local cleaned = false
+
+    local function releasePart()
+        if alignPos then
+            alignPos:Destroy()
+            alignPos = nil
+        end
+
+        if alignOri then
+            alignOri:Destroy()
+            alignOri = nil
+        end
+
+        if attachment then
+            attachment:Destroy()
+            attachment = nil
+        end
+
+        if heldPart and heldPart.Parent then
+            heldPart.AssemblyLinearVelocity = Vector3.zero
+            heldPart.AssemblyAngularVelocity = Vector3.zero
+        end
+
+        heldPart = nil
+        verticalOffset = 0
+    end
+
+    local function cleanup()
+        if cleaned then return end
+        cleaned = true
+
+        releasePart()
+
+        if connection then
+            connection:Disconnect()
+            connection = nil
+        end
+
+        if respawnConnection then
+            respawnConnection:Disconnect()
+            respawnConnection = nil
+        end
+
+        if removingConnection then
+            removingConnection:Disconnect()
+            removingConnection = nil
+        end
+    end
+
+    tool.Activated:Connect(function()
+        if heldPart then
+            releasePart()
+            return
+        end
+
+        local target = mouse.Target
+
+        if not target or not target:IsA("BasePart") then
+            return
+        end
+
+        if target.Anchored then return end
+
+        if plr.Character and target:IsDescendantOf(plr.Character) then
+            return
+        end
+
+        local root = target.AssemblyRootPart or target
+
+        if not root or root.Anchored then return end
+
+        heldPart = root
+
+        local cam = workspace.CurrentCamera
+        if not cam then
+            releasePart()
+            return
+        end
+
+        holdDistance = math.clamp(
+            (root.Position - cam.CFrame.Position).Magnitude,
+            10,
+            45
+        )
+
+        verticalOffset = 0
+
+        local totalMass = math.max(root.AssemblyMass, 1)
+        local safeForce = totalMass * 600
+
+        attachment = Instance.new("Attachment")
+        attachment.Name = "TelekinesisAttachment"
+        attachment.Parent = heldPart
+
+        alignPos = Instance.new("AlignPosition")
+        alignPos.Name = "TelekinesisPos"
+        alignPos.Mode = Enum.PositionAlignmentMode.OneAttachment
+        alignPos.Attachment0 = attachment
+        alignPos.ApplyAtCenterOfMass = true
+        alignPos.MaxForce = safeForce
+        alignPos.MaxVelocity = 80
+        alignPos.Responsiveness = 18
+        alignPos.Parent = heldPart
+
+        alignOri = Instance.new("AlignOrientation")
+        alignOri.Name = "TelekinesisOri"
+        alignOri.Mode = Enum.OrientationAlignmentMode.OneAttachment
+        alignOri.Attachment0 = attachment
+        alignOri.MaxTorque = totalMass * 400
+        alignOri.Responsiveness = 12
+        alignOri.CFrame = root.CFrame
+        alignOri.Parent = heldPart
+    end)
+
+    tool.Unequipped:Connect(releasePart)
+
+    connection = RunService.Heartbeat:Connect(function(dt)
+        if cleaned then return end
+
+        if not tool.Parent then
+            cleanup()
+            return
+        end
+
+        if heldPart and heldPart.Parent and alignPos then
+            if not UserInputService:GetFocusedTextBox() then
+                local speed = 25 * dt
+
+                if UserInputService:IsKeyDown(Enum.KeyCode.E) then
+                    verticalOffset = math.clamp(
+                        verticalOffset + speed, -40, 60
+                    )
+                end
+
+                if UserInputService:IsKeyDown(Enum.KeyCode.Q) then
+                    verticalOffset = math.clamp(
+                        verticalOffset - speed, -40, 60
+                    )
+                end
+            end
+
+            local cam = workspace.CurrentCamera
+            if not cam then
+                releasePart()
+                return
+            end
+
+            local ray = cam:ScreenPointToRay(mouse.X, mouse.Y)
+
+            local targetPosition =
+                ray.Origin
+                + ray.Direction * holdDistance
+                + Vector3.new(0, verticalOffset, 0)
+
+            alignPos.Position = targetPosition
+
+            local vel = heldPart.AssemblyLinearVelocity
+
+            if vel.Magnitude > 100 then
+                heldPart.AssemblyLinearVelocity = vel.Unit * 100
+            end
+
+        elseif heldPart then
+            releasePart()
+        end
+    end)
+
+    respawnConnection = plr.CharacterAdded:Connect(function()
+        cleanup()
+    end)
+
+    removingConnection = tool.AncestryChanged:Connect(function()
+        if not tool:IsDescendantOf(game) then
+            cleanup()
+        end
+    end)
+end)
+
+
+
+
+
+
+addcmd("BLACKED", {"BLACKED"}, function(args, speaker)
+    for _, player in ipairs(game.Players:GetPlayers()) do
+        if player ~= speaker and player.Character then
+            local body = player.Character:FindFirstChildOfClass("BodyColors")
+
+            if body then
+                local c = body.TorsoColor3
+                local dark = c.R < 0.3 and c.G < 0.3 and c.B < 0.3
+                local brown = c.R > c.G and c.G > c.B and c.R < 0.7 and c.G < 0.5
+
+                if dark or brown then
+                    local h = Instance.new("Highlight")
+                    h.Name = "BLACKED_Highlight"
+                    h.FillColor = Color3.fromRGB(255, 0, 0)
+                    h.Parent = player.Character
+                end
+            end
+        end
+    end
+end)
+
+
 
 addcmd("bang", {"rape"}, function(args, speaker)
 	execCmd("unbang")
