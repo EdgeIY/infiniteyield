@@ -7047,8 +7047,8 @@ addcmd('copyjoinlink', {'joinlink'}, function(args, speaker)
 	end
 end)
 
-addcmd('notifyjobid',{},function(args, speaker)
-	notify('JobId / PlaceId',JobId..' / '..PlaceId)
+addcmd('notifyjobid',{'notifyplaceid'},function(args, speaker)
+	notify('JobId / PlaceId', JobId..' / '..PlaceId)
 end)
 
 addcmd("joinjobid", {"jjid", "jid"}, function(args, speaker)
