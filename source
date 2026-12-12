@@ -4902,7 +4902,7 @@ CMDs[#CMDs + 1] = {NAME = 'infpathtools', DESC = 'Makes your tools go in a infin
 CMDs[#CMDs + 1] = {NAME = 'uninfpathtools', DESC = 'Stops infpathtools command'}
 CMDs[#CMDs + 1] = {NAME = 'trip [num] [volatile]', DESC = 'Makes your character fall over (higher num = more velocity/force)'}
 CMDs[#CMDs + 1] = {NAME = 'wallwalk / walkonwalls', DESC = 'Walk on walls'}
-CMDs[#CMDs + 1] = {NAME = 'marble / ball [size] [speed] [jump] [gap]', DESC = 'Turns your character into a rollable marble'}
+CMDs[#CMDs + 1] = {NAME = 'marble / ball [size] [speed] [jump] [gap]', DESC = 'Turns your character into a rollable marble (backspace to stop)'}
 CMDs[#CMDs + 1] = {NAME = 'unmarble / unball', DESC = 'Reverts your character back from a marble'}
 CMDs[#CMDs + 1] = {NAME = 'marblevis', DESC = 'Toggle whether marble should be visible'}
 CMDs[#CMDs + 1] = {NAME = 'promptr6', DESC = 'Prompts the game to switch your rig type to R6'}
@@ -13403,6 +13403,9 @@ addcmd('marble', {'ball'}, function(args, speaker)
 		if UserInputService:IsKeyDown(Enum.KeyCode.D) then
 			ball.AssemblyAngularVelocity += Camera.CFrame.LookVector * delta * SPEED_MULTIPLIER
 		end
+   		if UserInputService:IsKeyDown(Enum.KeyCode.Backspace) then
+        	execCmd("unmarble")
+    	end
 	end)
 
 	marbleJPReq = UserInputService.JumpRequest:Connect(function()
