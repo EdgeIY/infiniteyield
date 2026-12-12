@@ -10347,7 +10347,9 @@ addcmd('unsit', {}, function(args, speaker)
 end)
 
 addcmd("lay", {"laydown"}, function(args, speaker)
-	unsit(speaker, 0.1)
+	local humanoid = speaker.Character:FindFirstChildWhichIsA("Humanoid")
+	humanoid.Sit = true
+	task.wait(0.1)	
 	humanoid.RootPart.CFrame = humanoid.RootPart.CFrame * CFrame.Angles(math.pi * 0.5, 0, 0)
 	for _, v in ipairs(humanoid:GetPlayingAnimationTracks()) do
 		v:Stop()
