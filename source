@@ -2090,6 +2090,16 @@ function getRoot(char)
 	end
 end
 
+function unsit(speaker, delay)
+	local hum = speaker and speaker.Character and speaker.Character:FindFirstChildWhichIsA("Humanoid")
+	if hum and hum.SeatPart then
+		hum.Sit = false
+		if delay and delay > 0 then
+			task.wait(delay)
+		end
+	end
+end
+
 function tools(plr)
 	if plr:FindFirstChildOfClass("Backpack"):FindFirstChildOfClass("Tool") or plr.Character:FindFirstChildOfClass("Tool") then
 		return true
@@ -9448,7 +9458,7 @@ addcmd('loopgoto', {}, function(args, speaker)
 
 	if #target_players == 0 then return end
 
-	execCmd("unsit")
+	unsit(speaker, 0.1)
 
 	local distance = tonumber(args[2]) or 3
 	local lDelay = tonumber(args[3]) or 0
@@ -9501,7 +9511,7 @@ addcmd('pulsetp', {'ptp'}, function(args, speaker)
 			local tRoot = getRoot(target_plr.Character)
 			if sRoot and tRoot then
 				local startPos = sRoot.CFrame
-				execCmd("unsit")
+				unsit(speaker, 0.1)
 				sRoot.CFrame = tRoot.CFrame + Vector3.new(3, 1, 0)
 				task.wait(seconds)
 				if speaker.Character and getRoot(speaker.Character) then
@@ -11571,7 +11581,7 @@ addcmd('gotopart',{'topart'},function(args, speaker)
 	local compa = getstring(1, args):lower()
 	for _, v in ipairs(workspace:GetDescendants()) do
 		if v.Name:lower() == compa and v:IsA("BasePart") then
-			execCmd("unsit")
+			unsit(speaker, 0.1)
 			task.wait(gotopartDelay)
 			getRoot(speaker.Character).CFrame = v.CFrame
 		end
@@ -11582,7 +11592,7 @@ addcmd('tweengotopart',{'tgotopart','ttopart'},function(args, speaker)
 	local compa = getstring(1, args):lower()
 	for _, v in ipairs(workspace:GetDescendants()) do
 		if v.Name:lower() == compa and v:IsA("BasePart") then
-			execCmd("unsit")
+			unsit(speaker, 0.1)
 			task.wait(gotopartDelay)
 			TweenService:Create(getRoot(speaker.Character), TweenInfo.new(tweenSpeed, Enum.EasingStyle.Linear), {CFrame = v.CFrame}):Play()
 		end
@@ -11593,7 +11603,7 @@ addcmd('gotopartclass',{'gpc'},function(args, speaker)
 	local compa = getstring(1, args):lower()
 	for _, v in ipairs(workspace:GetDescendants()) do
 		if v.ClassName:lower() == compa and v:IsA("BasePart") then
-			execCmd("unsit")
+			unsit(speaker, 0.1)
 			task.wait(gotopartDelay)
 			getRoot(speaker.Character).CFrame = v.CFrame
 		end
@@ -11604,7 +11614,7 @@ addcmd('tweengotopartclass',{'tgpc'},function(args, speaker)
 	local compa = getstring(1, args):lower()
 	for _, v in ipairs(workspace:GetDescendants()) do
 		if v.ClassName:lower() == compa and v:IsA("BasePart") then
-			execCmd("unsit")
+			unsit(speaker, 0.1)
 			task.wait(gotopartDelay)
 			TweenService:Create(getRoot(speaker.Character), TweenInfo.new(tweenSpeed, Enum.EasingStyle.Linear), {CFrame = v.CFrame}):Play()
 		end
@@ -11615,7 +11625,7 @@ addcmd('gotomodel',{'tomodel'},function(args, speaker)
 	local compa = getstring(1, args):lower()
 	for _, v in ipairs(workspace:GetDescendants()) do
 		if v.Name:lower() == compa and v:IsA("Model") then
-			execCmd("unsit")
+			unsit(speaker, 0.1)
 			task.wait(gotopartDelay)
 			getRoot(speaker.Character).CFrame = v:GetPivot()
 		end
@@ -11626,7 +11636,7 @@ addcmd('tweengotomodel',{'tgotomodel','ttomodel'},function(args, speaker)
 	local compa = getstring(1, args):lower()
 	for _, v in ipairs(workspace:GetDescendants()) do
 		if v.Name:lower() == compa and v:IsA("Model") then
-			execCmd("unsit")
+			unsit(speaker, 0.1)
 			task.wait(gotopartDelay)
 			TweenService:Create(getRoot(speaker.Character), TweenInfo.new(tweenSpeed, Enum.EasingStyle.Linear), {CFrame = v:GetPivot()}):Play()
 		end
