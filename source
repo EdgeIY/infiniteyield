@@ -4685,8 +4685,6 @@ CMDs[#CMDs + 1] = {NAME = 'freecamwaypoint / fcwp [name]', DESC = 'Moves / opens
 CMDs[#CMDs + 1] = {NAME = 'freecamgoto / fcgoto / fctp [player]', DESC = 'Moves / opens freecam to a player'}
 CMDs[#CMDs + 1] = {NAME = 'unfreecam / unfc', DESC = 'Disables freecam'}
 CMDs[#CMDs + 1] = {NAME = 'freecamspeed / fcspeed [num]', DESC = 'Adjusts freecam speed (default is 1 on PC, 60 on mobile)'}
-CMDs[#CMDs + 1] = {NAME = 'fcmovefaster / fcmf [true/false]', DESC = 'Toggles holding click/touch to boost mobile freecam speed'}
-CMDs[#CMDs + 1] = {NAME = 'fcmfmultiplier / fcmfmulti [num]', DESC = 'Sets the speed multiplier for fcmovefaster (default is 2)'}
 CMDs[#CMDs + 1] = {NAME = 'notifyfreecamposition / notifyfcpos', DESC = 'Notifies you your freecam coordinates'}
 CMDs[#CMDs + 1] = {NAME = 'copyfreecamposition / copyfcpos', DESC = 'Copies your freecam coordinates to your clipboard'}
 CMDs[#CMDs + 1] = {NAME = 'gotocamera / gotocam', DESC = 'Teleports you to the location of your camera'}
@@ -8804,10 +8802,8 @@ end
 
 FCSPEED2 = 60
 FCSPEED_ED = FCSPEED2
-FC_ASM = true
-FC_MULTIPLIER = 2
-
 FCSelected = nil
+
 function getNextMovement(deltaTime)
 	if UserInputService:GetFocusedTextBox() then return CFrame.new() end
 
@@ -8978,20 +8974,6 @@ addcmd('freecamspeed', {'fcspeed'}, function(args, speaker)
 		FCSPEED2 = tonumber(args[1]) or 60
 		FCSPEED_ED = FCSPEED2
 	end
-end)
-
-addcmd("fcmovefaster", {"fcmf"}, function(args, speaker)
-	if not IsOnMobile then
-		return "This command is only applicable on mobile."
-	end
-	FC_ASM = parseBoolean(args[1], not FC_ASM)
-end)
-
-addcmd("fcmfmultiplier", {"fcmfmulti"}, function(args, speaker)
-	if not IsOnMobile then
-		return "This command is only applicable on mobile."
-	end
-	FC_MULTIPLIER = tonumber(args[1]) or 2
 end)
 
 addcmd('notifyfreecamposition', {'notifyfcpos'}, function(args, speaker)
