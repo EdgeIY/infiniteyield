@@ -8805,7 +8805,7 @@ end
 FCSPEED2 = 60
 FCSPEED_ED = FCSPEED2
 FC_ASM = true
-FC_MULTIPLER = 2
+FC_MULTIPLIER = 2
 
 FCSelected = nil
 function getNextMovement(deltaTime)
@@ -8841,7 +8841,7 @@ function MFreeCam(speaker, pos)
 
 	local c = workspace.CurrentCamera
 	c.CameraSubject = root
-	getRoot(char).Anchored = true
+	if getRoot(char) then getRoot(char).Anchored = true end
 
 	FCSelected = RunService.RenderStepped:Connect(function(delta)
 		local look = c.CFrame.LookVector
@@ -8856,7 +8856,7 @@ end
 function MFreeCamSpeed()
 	FC_SpeedDown = IYMouse.Button1Down:Connect(function()
 		if FC_ASM then
-			FCSPEED_ED = FCSPEED2 * FC_MULTIPLER
+			FCSPEED_ED = FCSPEED2 * FC_MULTIPLIER
 		end
 	end)
 	FC_SpeedUp = IYMouse.Button1Up:Connect(function()
@@ -8991,7 +8991,7 @@ addcmd("fcmfmultiplier", {"fcmfmulti"}, function(args, speaker)
 	if not IsOnMobile then
 		return "This command is only applicable on mobile."
 	end
-	FC_MULTIPLER = tonumber(args[1]) or 2
+	FC_MULTIPLIER = tonumber(args[1]) or 2
 end)
 
 addcmd('notifyfreecamposition', {'notifyfcpos'}, function(args, speaker)
