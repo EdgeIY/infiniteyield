@@ -8823,6 +8823,8 @@ fc2camera = nil
 function MFreeCam(speaker, pos)
 	local char = speaker.Character
 	if not char or not getRoot(char) then return end
+	local humanoid = speaker.Character:FindFirstChildWhichIsA("Humanoid")
+	if not humanoid then return end
 
 	fcRunning = true
 
@@ -8845,6 +8847,10 @@ function MFreeCam(speaker, pos)
 		local pos = root.Position
 		root.CFrame = CFrame.new(pos, pos + look) * move
 	end)
+
+	FCDied = humanoid.Died:Connect(function()
+		MFreeCamKill(speaker)
+	end)
 end
 
 function MFreeCamKill(speaker)
@@ -8856,6 +8862,10 @@ function MFreeCamKill(speaker)
 	if fc2camera then
 		fc2camera:Destroy()
 		fc2camera = nil
+	end
+	if FCDied then
+		FCDied:Destroy()
+		FCDied = nil
 	end
 	local char = speaker.Character
 	local hum = char and char:FindFirstChildWhichIsA("Humanoid")
