@@ -5066,6 +5066,7 @@ function respawn(plr)
 	if hum then
 		hum:SetStateEnabled(Enum.HumanoidStateType.Dead, true)
 	end
+	workspace.CurrentCamera.CameraType = camType
 end
 
 local refreshCmd = false
@@ -7648,7 +7649,7 @@ function find_duplicate_wps(wpname_lc)
 	end
 	if AllWaypoints ~= nil then
 		for i = #AllWaypoints, 1, -1 do
-			if tostring(AllWaypoints[i].NAME):lower() == wpname_lc and AllWaypoints[i].GAME == PlaceId then
+			if tostring(AllWaypoints[i].NAME):lower() == wpname_lc and (AllWaypoints[i].GAME == PlaceId or not AllWaypoints[i].GAME) then
 				table.remove(AllWaypoints, i)
 			end
 		end
@@ -7674,7 +7675,10 @@ addcmd('setwaypoint',{'swp','setwp','spos','saveposition','savepos'},function(ar
 end)
 
 addcmd('waypointpos',{'wpp','setwaypointposition','setpos','setwaypointpos'},function(args, speaker)
-	local WPName = tostring(getstring(1, args)) or ""
+	if not args[1] then 
+		return notify("Unable to Create Waypoint", "Enter 4 arguments, formatted as [name] [x] [y] [z]")
+	end
+	local WPName = args[1]
 	local wpname_lc = WPName:lower()
 
 	local x, y, z = tonumber(args[2]), tonumber(args[3]), tonumber(args[4])
