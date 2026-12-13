@@ -7675,16 +7675,13 @@ addcmd('setwaypoint',{'swp','setwp','spos','saveposition','savepos'},function(ar
 end)
 
 addcmd('waypointpos',{'wpp','setwaypointposition','setpos','setwaypointpos'},function(args, speaker)
-	if not args[1] then 
+	local WPName = args[1]
+	if not (WPName and isNumber(args[2]) and isNumber(args[3]) and isNumber(args[4])) then
 		return notify("Unable to Create Waypoint", "Enter 4 arguments, formatted as [name] [x] [y] [z]")
 	end
-	local WPName = args[1]
-	local wpname_lc = WPName:lower()
 
 	local x, y, z = tonumber(args[2]), tonumber(args[3]), tonumber(args[4])
-	if not x or not y or not z then
-		return notify("Unable to Create Waypoint", "You must give a position in the format X Y Z.")
-	end
+	local wpname_lc = WPName:lower()
 
 	find_duplicate_wps(wpname_lc)
 
