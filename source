@@ -4689,6 +4689,8 @@ CMDs[#CMDs + 1] = {NAME = 'notifyfreecamposition / notifyfcpos', DESC = 'Notifie
 CMDs[#CMDs + 1] = {NAME = 'copyfreecamposition / copyfcpos', DESC = 'Copies your freecam coordinates to your clipboard'}
 CMDs[#CMDs + 1] = {NAME = 'gotocamera / gotocam', DESC = 'Teleports you to the location of your camera'}
 CMDs[#CMDs + 1] = {NAME = 'tweengotocam / tgotocam', DESC = 'Tweens you to the location of your camera'}
+CMDs[#CMDs + 1] = {NAME = 'zoom', DESC = 'Toggles scroll wheel FOV zoom'}
+CMDs[#CMDs + 1] = {NAME = 'unzoom / nozoom', DESC = 'Disables zoom and restores FOV'}
 CMDs[#CMDs + 1] = {NAME = 'firstp', DESC = 'Forces camera to go into first person'}
 CMDs[#CMDs + 1] = {NAME = 'thirdp', DESC = 'Allows camera to go into third person'}
 CMDs[#CMDs + 1] = {NAME = 'noclipcam / nccam', DESC = 'Allows camera to go through objects like walls'}
@@ -8801,7 +8803,6 @@ function StopFreecam()
 end
 
 FCSPEED2 = 60
-FCSPEED_ED = FCSPEED2
 FCSelected = nil
 
 function getNextMovement(deltaTime)
@@ -8855,16 +8856,16 @@ end
 
 function MFreeCamKill(speaker)
 	fcRunning = false
-	if FCSelected then
-		FCSelected:Disconnect()
-		FCSelected = nil
-	end
 	if fc2camera then
 		fc2camera:Destroy()
 		fc2camera = nil
 	end
+	if FCSelected then
+		FCSelected:Disconnect()
+		FCSelected = nil
+	end
 	if FCDied then
-		FCDied:Destroy()
+		FCDied:Disconnect()
 		FCDied = nil
 	end
 	local char = speaker.Character
