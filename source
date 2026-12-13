@@ -8838,7 +8838,6 @@ function MFreeCam(speaker, pos)
 	fc2camera.CFrame = pos or (getRoot(char).CFrame + Vector3.new(0, 5, 0))
 
 	local root = fc2camera
-	-- currentPos = root.Position
 
 	local c = workspace.CurrentCamera
 	c.CameraSubject = root
@@ -9017,6 +9016,69 @@ end)
 
 addcmd('tweengotocamera',{'tweengotocam','tgotocam','ttocam'},function(args, speaker)
 	TweenService:Create(getRoot(speaker.Character), TweenInfo.new(tweenSpeed, Enum.EasingStyle.Linear), {CFrame = workspace.Camera.CFrame}):Play()
+end)
+
+originalFOV = nil
+currentFOV = nil
+addcmd("zoom", {}, function(args, speaker)
+	execCmd("unzoom")
+
+	if not Camera then return end
+
+	originalFOV = Camera.FieldOfView
+	currentFOV = originalFOV
+
+	ContextActionService:BindActionAtPriority(
+		"InfiniteYieldScrollZoom",
+		function(_, state, input)
+			if state ~= Enum.UserInputState.Change then
+				return Enum.ContextActionResult.Pass
+			end
+
+			if UserInputService:GetFocusedTextBox() then
+				return Enum.ContextActionResult.Pass
+			end
+
+			if fcRunning and not IsOnMobile then
+				cameraFov = math.clamp(cameraFov - input.Position.Z * 5, 10, 120)
+			else
+				currentFOV = math.clamp(
+					currentFOV - input.Position.Z * 5,
+					10,
+					math.max(10, originalFOV)
+				)
+			end
+
+			return Enum.ContextActionResult.Sink
+		end,
+		false,
+		3000,
+		Enum.UserInputType.MouseWheel
+	)
+
+	RunService:BindToRenderStep(
+		"InfiniteYieldZoomRender",
+		Enum.RenderPriority.Camera.Value + 10,
+		function()
+			if not (fcRunning and not IsOnMobile) and Camera and currentFOV then
+				Camera.FieldOfView = currentFOV
+			end
+		end
+	)
+end)
+
+addcmd("unzoom", {"nozoom"}, function(args, speaker)
+	ContextActionService:UnbindAction("InfiniteYieldScrollZoom")
+	RunService:UnbindFromRenderStep("InfiniteYieldZoomRender")
+
+	if fcRunning and not IsOnMobile then
+		cameraFov = originalFOV or 70
+	elseif Camera and originalFOV then
+		Camera.FieldOfView = originalFOV
+	end
+
+	originalFOV = nil
+	currentFOV = nil
 end)
 
 addcmd('fov',{},function(args, speaker)
