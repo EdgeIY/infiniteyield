@@ -4530,6 +4530,9 @@ CMDs[#CMDs + 1] = {NAME = 'guidelete', DESC = 'Enables backspace to delete GUI'}
 CMDs[#CMDs + 1] = {NAME = 'unguidelete / noguidelete', DESC = 'Disables guidelete'}
 CMDs[#CMDs + 1] = {NAME = 'hideiy', DESC = 'Hides the main IY GUI'}
 CMDs[#CMDs + 1] = {NAME = 'showiy / unhideiy', DESC = 'Shows IY again'}
+CMDs[#CMDs + 1] = {NAME = 'hidecircle / hideiycircle / nocircle', DESC = 'Hides the mobile IY circle button'}
+CMDs[#CMDs + 1] = {NAME = 'showcircle / showiycircle / unhidecircle', DESC = 'Shows the mobile IY circle button'}
+CMDs[#CMDs + 1] = {NAME = 'togglecircle / toggleiycircle', DESC = 'Toggles the visibility of the mobile IY circle button'}
 CMDs[#CMDs + 1] = {NAME = 'keepiy', DESC = 'Auto execute IY when you teleport through servers'}
 CMDs[#CMDs + 1] = {NAME = 'unkeepiy', DESC = 'Disables keepiy'}
 CMDs[#CMDs + 1] = {NAME = 'togglekeepiy', DESC = 'Toggles keepiy'}
@@ -13860,8 +13863,9 @@ addcmd("debug", {}, function(args, speaker)
     return _G.IY_DEBUG and "Enabled" or "Disabled"
 end)
 
+local QuickCapture
 if IsOnMobile then
-	local QuickCapture = Instance.new("TextButton")
+	QuickCapture = Instance.new("TextButton")
 	local UICorner = Instance.new("UICorner")
 	QuickCapture.Name = randomString()
 	QuickCapture.Parent = PARENT
@@ -13886,6 +13890,24 @@ if IsOnMobile then
 	table.insert(shade1, QuickCapture)
 	table.insert(text1, QuickCapture)
 end
+
+addcmd('hidecircle', {'hideiycircle', 'nocircle'}, function(args, speaker)
+	if QuickCapture then
+		QuickCapture.Visible = false
+	end
+end)
+
+addcmd('showcircle', {'showiycircle', 'unhidecircle'}, function(args, speaker)
+	if QuickCapture then
+		QuickCapture.Visible = true
+	end
+end)
+
+addcmd('togglecircle', {'toggleiycircle'}, function(args, speaker)
+	if QuickCapture then
+		QuickCapture.Visible = not QuickCapture.Visible
+	end
+end)
 
 pcall(function() Scale.Scale = math.max(Holder.AbsoluteSize.X / 1920, guiScale) end)
 Scale.Parent = ScaledHolder
