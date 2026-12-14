@@ -11552,10 +11552,29 @@ addcmd('unfriend',{},function(args, speaker)
 	end
 end)
 
+function matchesInstancePath(inst, query, segments, useClass)
+	local targetProp = useClass and inst.ClassName:lower() or inst.Name:lower()
+	if targetProp == query then
+		return true
+	end
+	if #segments > 1 and targetProp == segments[#segments] then
+		local current = inst.Parent
+		for i = #segments - 1, 1, -1 do
+			if not current or current == game or current.Name:lower() ~= segments[i] then
+				return false
+			end
+			current = current.Parent
+		end
+		return true
+	end
+	return false
+end
+
 addcmd('bringpart',{},function(args, speaker)
 	local compa = getstring(1, args):lower()
+	local segments = string.split(compa, ".")
 	for _, v in ipairs(workspace:GetDescendants()) do
-		if v.Name:lower() == compa and v:IsA("BasePart") then
+		if v:IsA("BasePart") and matchesInstancePath(v, compa, segments, false) then
 			v.CFrame = getRoot(speaker.Character).CFrame
 		end
 	end
@@ -11563,8 +11582,9 @@ end)
 
 addcmd('bringpartclass',{'bpc'},function(args, speaker)
 	local compa = getstring(1, args):lower()
+	local segments = string.split(compa, ".")
 	for _, v in ipairs(workspace:GetDescendants()) do
-		if v.ClassName:lower() == compa and v:IsA("BasePart") then
+		if v:IsA("BasePart") and matchesInstancePath(v, compa, segments, true) then
 			v.CFrame = getRoot(speaker.Character).CFrame
 		end
 	end
@@ -11573,8 +11593,9 @@ end)
 gotopartDelay = 0.1
 addcmd('gotopart',{'topart'},function(args, speaker)
 	local compa = getstring(1, args):lower()
+	local segments = string.split(compa, ".")
 	for _, v in ipairs(workspace:GetDescendants()) do
-		if v.Name:lower() == compa and v:IsA("BasePart") then
+		if v:IsA("BasePart") and matchesInstancePath(v, compa, segments, false) then
 			unsit(speaker, 0.1)
 			task.wait(gotopartDelay)
 			getRoot(speaker.Character).CFrame = v.CFrame
@@ -11584,8 +11605,9 @@ end)
 
 addcmd('tweengotopart',{'tgotopart','ttopart'},function(args, speaker)
 	local compa = getstring(1, args):lower()
+	local segments = string.split(compa, ".")
 	for _, v in ipairs(workspace:GetDescendants()) do
-		if v.Name:lower() == compa and v:IsA("BasePart") then
+		if v:IsA("BasePart") and matchesInstancePath(v, compa, segments, false) then
 			unsit(speaker, 0.1)
 			task.wait(gotopartDelay)
 			TweenService:Create(getRoot(speaker.Character), TweenInfo.new(tweenSpeed, Enum.EasingStyle.Linear), {CFrame = v.CFrame}):Play()
@@ -11595,8 +11617,9 @@ end)
 
 addcmd('gotopartclass',{'gpc'},function(args, speaker)
 	local compa = getstring(1, args):lower()
+	local segments = string.split(compa, ".")
 	for _, v in ipairs(workspace:GetDescendants()) do
-		if v.ClassName:lower() == compa and v:IsA("BasePart") then
+		if v:IsA("BasePart") and matchesInstancePath(v, compa, segments, true) then
 			unsit(speaker, 0.1)
 			task.wait(gotopartDelay)
 			getRoot(speaker.Character).CFrame = v.CFrame
@@ -11606,8 +11629,9 @@ end)
 
 addcmd('tweengotopartclass',{'tgpc'},function(args, speaker)
 	local compa = getstring(1, args):lower()
+	local segments = string.split(compa, ".")
 	for _, v in ipairs(workspace:GetDescendants()) do
-		if v.ClassName:lower() == compa and v:IsA("BasePart") then
+		if v:IsA("BasePart") and matchesInstancePath(v, compa, segments, true) then
 			unsit(speaker, 0.1)
 			task.wait(gotopartDelay)
 			TweenService:Create(getRoot(speaker.Character), TweenInfo.new(tweenSpeed, Enum.EasingStyle.Linear), {CFrame = v.CFrame}):Play()
@@ -11617,8 +11641,9 @@ end)
 
 addcmd('gotomodel',{'tomodel'},function(args, speaker)
 	local compa = getstring(1, args):lower()
+	local segments = string.split(compa, ".")
 	for _, v in ipairs(workspace:GetDescendants()) do
-		if v.Name:lower() == compa and v:IsA("Model") then
+		if v:IsA("Model") and matchesInstancePath(v, compa, segments, false) then
 			unsit(speaker, 0.1)
 			task.wait(gotopartDelay)
 			getRoot(speaker.Character).CFrame = v:GetPivot()
@@ -11628,8 +11653,9 @@ end)
 
 addcmd('tweengotomodel',{'tgotomodel','ttomodel'},function(args, speaker)
 	local compa = getstring(1, args):lower()
+	local segments = string.split(compa, ".")
 	for _, v in ipairs(workspace:GetDescendants()) do
-		if v.Name:lower() == compa and v:IsA("Model") then
+		if v:IsA("Model") and matchesInstancePath(v, compa, segments, false) then
 			unsit(speaker, 0.1)
 			task.wait(gotopartDelay)
 			TweenService:Create(getRoot(speaker.Character), TweenInfo.new(tweenSpeed, Enum.EasingStyle.Linear), {CFrame = v:GetPivot()}):Play()
