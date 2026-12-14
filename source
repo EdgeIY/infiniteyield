@@ -10462,11 +10462,13 @@ end)
 addcmd('edgejump',{'ejump'},function(args, speaker)
 	local Char = speaker.Character
 	local Human = Char and Char:FindFirstChildWhichIsA("Humanoid")
-	-- Full credit to NoelGamer06 @V3rmillion
+	if not Human then return end
+
+	-- Method by NoelGamer06 @V3rmillion
 	local state
 	local laststate
 	local lastcf
-	local function edgejump()
+	local function edgeJump()
 		if Char and Human then
 			laststate = state
 			state = Human:GetState()
@@ -10480,18 +10482,41 @@ addcmd('edgejump',{'ejump'},function(args, speaker)
 			lastcf = edroot.CFrame
 		end
 	end
-	edgejump()
-	HumanModCons.ejLoop = (HumanModCons.ejLoop and HumanModCons.ejLoop:Disconnect() and false) or RunService.RenderStepped:Connect(edgejump)
-	HumanModCons.ejCA = (HumanModCons.ejCA and HumanModCons.ejCA:Disconnect() and false) or speaker.CharacterAdded:Connect(function(nChar)
+	edgeJump()
+
+	local function purgeConnection()
+		if HumanModCons.egLoop then
+			HumanModCons.egLoop:Disconnect()
+			HumanModCons.egLoop = nil
+		end
+	end
+	purgeConnection()
+
+	HumanModCons.egLoop = RunService.RenderStepped:Connect(edgeJump)
+
+	if HumanModCons.egCA then
+		HumanModCons.egCA:Disconnect()
+		HumanModCons.egCA = nil
+	end
+
+	HumanModCons.egCA = speaker.CharacterAdded:Connect(function(nChar)
 		Char, Human = nChar, nChar:WaitForChild("Humanoid")
-		edgejump()
-		HumanModCons.ejLoop = (HumanModCons.ejLoop and HumanModCons.ejLoop:Disconnect() and false) or RunService.RenderStepped:Connect(edgejump)
+		edgeJump()
+		purgeConnection()
+		HumanModCons.egLoop = RunService.RenderStepped:Connect(edgeJump)
 	end)
 end)
 
 addcmd('unedgejump',{'noedgejump', 'noejump', 'unejump'},function(args, speaker)
-	HumanModCons.ejLoop = (HumanModCons.ejLoop and HumanModCons.ejLoop:Disconnect() and false) or nil
-	HumanModCons.ejCA = (HumanModCons.ejCA and HumanModCons.ejCA:Disconnect() and false) or nil
+	if HumanModCons.egLoop then
+		HumanModCons.egLoop:Disconnect()
+		HumanModCons.egLoop = nil
+	end
+
+	if HumanModCons.egCA then
+		HumanModCons.egCA:Disconnect()
+		HumanModCons.egCA = nil
+	end
 end)
 
 addcmd('bunnyhop',{'bhop'},function(args, speaker)
