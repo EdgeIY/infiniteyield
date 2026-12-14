@@ -4826,17 +4826,19 @@ CMDs[#CMDs + 1] = {NAME = 'god', DESC = 'Makes your character difficult to kill 
 CMDs[#CMDs + 1] = {NAME = 'invisible / invis', DESC = 'Makes you invisible to other players'}
 CMDs[#CMDs + 1] = {NAME = 'visible / vis', DESC = 'Makes you visible to other players'}
 CMDs[#CMDs + 1] = {NAME = 'toolinvisible / toolinvis / tinvis', DESC = 'Makes you invisible to other players and able to use tools'}
-CMDs[#CMDs + 1] = {NAME = 'speed / ws / walkspeed [num]', DESC = 'Change your walkspeed (default is 16)'}
+CMDs[#CMDs + 1] = {NAME = 'speed / ws / walkspeed [num]', DESC = 'Change your WalkSpeed (default is 16)'}
 CMDs[#CMDs + 1] = {NAME = 'spoofspeed / spoofws [num]', DESC = 'Spoofs your WalkSpeed on the Client'}
-CMDs[#CMDs + 1] = {NAME = 'loopspeed / loopws [num]', DESC = 'Loops your walkspeed'}
+CMDs[#CMDs + 1] = {NAME = 'unspoofspeed / unspoofws', DESC = 'Stops spoofing WalkSpeed'}
+CMDs[#CMDs + 1] = {NAME = 'loopspeed / loopws [num]', DESC = 'Loops your WalkSpeed'}
 CMDs[#CMDs + 1] = {NAME = 'unloopspeed / unloopws', DESC = 'Turns off loopspeed'}
-CMDs[#CMDs + 1] = {NAME = 'hipheight / hheight [num]', DESC = 'Adjusts hip height'}
-CMDs[#CMDs + 1] = {NAME = 'jumppower / jpower / jp [num]', DESC = 'Change a players jump height (default is 50)'}
-CMDs[#CMDs + 1] = {NAME = 'spoofjumppower / spoofjp [num]', DESC = 'Spoofs your JumpPower on the Client'}
-CMDs[#CMDs + 1] = {NAME = 'loopjumppower / loopjp [num]', DESC = 'Loops your jump height'}
+CMDs[#CMDs + 1] = {NAME = 'jumppower / jpower / jp [num]', DESC = 'Change your JumpPower/JumpHeight (default is 50/7.2)'}
+CMDs[#CMDs + 1] = {NAME = 'spoofjumppower / spoofjp [num]', DESC = 'Spoofs your JumpPower/JumpHeight on the Client'}
+CMDs[#CMDs + 1] = {NAME = 'unspoofjumppower / unspoofjp', DESC = 'Stops spoofing JumpPower/JumpHeight'}
+CMDs[#CMDs + 1] = {NAME = 'loopjumppower / loopjp [num]', DESC = 'Loops your JumpPower/JumpHeight'}
 CMDs[#CMDs + 1] = {NAME = 'unloopjumppower / unloopjp', DESC = 'Turns off loopjumppower'}
 CMDs[#CMDs + 1] = {NAME = 'maxslopeangle / msa [num]', DESC = 'Adjusts MaxSlopeAngle'}
 CMDs[#CMDs + 1] = {NAME = 'gravity / grav [num] (CLIENT)', DESC = 'Change your gravity'}
+CMDs[#CMDs + 1] = {NAME = 'hipheight / hheight [num]', DESC = 'Adjusts HipHeight'}
 CMDs[#CMDs + 1] = {NAME = 'sit', DESC = 'Makes your character sit'}
 CMDs[#CMDs + 1] = {NAME = 'lay / laydown', DESC = 'Makes your character lay down'}
 CMDs[#CMDs + 1] = {NAME = 'climb', DESC = 'Climb on nothing'}
@@ -4898,8 +4900,10 @@ CMDs[#CMDs + 1] = {NAME = 'unnilchar / nonilchar', DESC = 'Sets your characters 
 CMDs[#CMDs + 1] = {NAME = 'noroot / removeroot / rroot', DESC = 'Removes your characters HumanoidRootPart'}
 CMDs[#CMDs + 1] = {NAME = 'replaceroot', DESC = 'Replaces your characters HumanoidRootPart'}
 CMDs[#CMDs + 1] = {NAME = 'clearcharappearance / clearchar / clrchar', DESC = 'Removes all accessory, shirt, pants, charactermesh, and bodycolors'}
-CMDs[#CMDs + 1] = {NAME = 'tpwalk / teleportwalk [num]', DESC = 'Teleports you to your move direction'}
+CMDs[#CMDs + 1] = {NAME = 'tpwalk / teleportwalk [num] [add?]', DESC = 'Teleports you to your move direction'}
 CMDs[#CMDs + 1] = {NAME = 'untpwalk / unteleportwalk', DESC = 'Undoes tpwalk / teleportwalk'}
+CMDs[#CMDs + 1] = {NAME = 'tpjump / teleportjump [num] [add?]', DESC = 'Teleports you upward while jumping'}
+CMDs[#CMDs + 1] = {NAME = 'untpjump / unteleportjump', DESC = 'Undoes tpjump / teleportjump'}
 CMDs[#CMDs + 1] = {NAME = 'infpathtools', DESC = 'Makes your tools go in a infinity path'}
 CMDs[#CMDs + 1] = {NAME = 'uninfpathtools', DESC = 'Stops infpathtools command'}
 CMDs[#CMDs + 1] = {NAME = 'trip [num] [volatile]', DESC = 'Makes your character fall over (higher num = more velocity/force)'}
@@ -10125,17 +10129,6 @@ addcmd("breakvelocity", {}, function(args, speaker)
 	end
 end)
 
-addcmd('jpower',{'jumppower','jp'},function(args, speaker)
-	local jpower = args[1] or 50
-	if isNumber(jpower) then
-		if speaker.Character:FindFirstChildOfClass('Humanoid').UseJumpPower then
-			speaker.Character:FindFirstChildOfClass('Humanoid').JumpPower = jpower
-		else
-			speaker.Character:FindFirstChildOfClass('Humanoid').JumpHeight  = jpower
-		end
-	end
-end)
-
 addcmd("maxslopeangle", {"msa"}, function(args, speaker)
 	local sangle = args[1] or 89
 	if isNumber(sangle) then
@@ -10955,127 +10948,216 @@ addcmd('walktopos',{'walktoposition'},function(args, speaker)
 end)
 
 addcmd('speed',{'ws','walkspeed'},function(args, speaker)
-	if args[2] then
-		local speed = args[2] or 16
-		if isNumber(speed) then
-			speaker.Character:FindFirstChildOfClass('Humanoid').WalkSpeed = speed
-		end
-	else
-		local speed = args[1] or 16
-		if isNumber(speed) then
-			speaker.Character:FindFirstChildOfClass('Humanoid').WalkSpeed = speed
-		end
-	end
-end)
-
-addcmd('spoofspeed',{'spoofws','spoofwalkspeed'},function(args, speaker)
-	if args[1] and isNumber(args[1]) then
-		if hookmetamethod then
-			local char = speaker.Character
-			local setspeed;
-			local index; index = hookmetamethod(game, "__index", function(self, key)
-				if not checkcaller() and typeof(self) == "Instance" and self:IsA("Humanoid") and (key == "WalkSpeed" or key == "walkSpeed") and self:IsDescendantOf(char) then
-					return setspeed or args[1]
-				end
-				return index(self, key)
-			end)
-			local newindex; newindex = hookmetamethod(game, "__newindex", function(self, key, value)
-				if not checkcaller() and typeof(self) == "Instance" and self:IsA("Humanoid") and (key == "WalkSpeed" or key == "walkSpeed") and self:IsDescendantOf(char) then
-					setspeed = tonumber(value)
-				end
-				return newindex(self, key, value)
-			end)
-		else
-			notify('Incompatible Exploit','Your exploit does not support this command (missing hookmetamethod)')
-		end
-	end
-end)
-
-addcmd('loopspeed',{'loopws'},function(args, speaker)
-	local speed = args[1] or 16
-	if args[2] then
-		speed = args[2] or 16
-	end
+	local speed = args[2] or args[1] or 16
 	if isNumber(speed) then
-		local Char = speaker.Character or workspace:FindFirstChild(speaker.Name)
-		local Human = Char and Char:FindFirstChildWhichIsA("Humanoid")
-		local function WalkSpeedChange()
-			if Char and Human then
-				Human.WalkSpeed = speed
-			end
-		end
-		WalkSpeedChange()
-		HumanModCons.wsLoop = (HumanModCons.wsLoop and HumanModCons.wsLoop:Disconnect() and false) or Human:GetPropertyChangedSignal("WalkSpeed"):Connect(WalkSpeedChange)
-		HumanModCons.wsCA = (HumanModCons.wsCA and HumanModCons.wsCA:Disconnect() and false) or speaker.CharacterAdded:Connect(function(nChar)
-			Char, Human = nChar, nChar:WaitForChild("Humanoid")
-			WalkSpeedChange()
-			HumanModCons.wsLoop = (HumanModCons.wsLoop and HumanModCons.wsLoop:Disconnect() and false) or Human:GetPropertyChangedSignal("WalkSpeed"):Connect(WalkSpeedChange)
-		end)
+		speaker.Character:FindFirstChildOfClass('Humanoid').WalkSpeed = speed
 	end
 end)
 
-addcmd('unloopspeed',{'unloopws'},function(args, speaker)
-	HumanModCons.wsLoop = (HumanModCons.wsLoop and HumanModCons.wsLoop:Disconnect() and false) or nil
-	HumanModCons.wsCA = (HumanModCons.wsCA and HumanModCons.wsCA:Disconnect() and false) or nil
-end)
+spoofedSpeed, wsHooked = nil, false
+addcmd('spoofspeed', {'spoofws', 'spoofwalkspeed'}, function(args, speaker)
+	local speed = args[2] or args[1] or 16
+	if not isNumber(speed) then return end
 
-addcmd('spoofjumppower',{'spoofjp'},function(args, speaker)
-	if args[1] and isNumber(args[1]) then
-		if hookmetamethod then
-			local char = speaker.Character
-			local setpower;
-			local index; index = hookmetamethod(game, "__index", function(self, key)
-				if not checkcaller() and typeof(self) == "Instance" and self:IsA("Humanoid") and (key == "JumpPower" or key == "jumpPower") and self:IsDescendantOf(char) then
-					return setpower or args[1]
-				end
-				return index(self, key)
-			end)
-			local newindex; newindex = hookmetamethod(game, "__newindex", function(self, key, value)
-				if not checkcaller() and typeof(self) == "Instance" and self:IsA("Humanoid") and (key == "JumpPower" or key == "jumpPower") and self:IsDescendantOf(char) then
-					setpower = tonumber(value)
-				end
-				return newindex(self, key, value)
-			end)
-		else
-			notify('Incompatible Exploit','Your exploit does not support this command (missing hookmetamethod)')
-		end
+	if not hookmetamethod then
+		return notify('Incompatible Exploit', 'Your exploit does not support this command (missing hookmetamethod)')
 	end
-end)
 
-addcmd('loopjumppower',{'loopjp','loopjpower'},function(args, speaker)
-	local jpower = args[1] or 50
-	if isNumber(jpower) then
-		local Char = speaker.Character or workspace:FindFirstChild(speaker.Name)
-		local Human = Char and Char:FindFirstChildWhichIsA("Humanoid")
-		local function JumpPowerChange()
-			if Char and Human then
-				if speaker.Character:FindFirstChildOfClass('Humanoid').UseJumpPower then
-					speaker.Character:FindFirstChildOfClass('Humanoid').JumpPower = jpower
-				else
-					speaker.Character:FindFirstChildOfClass('Humanoid').JumpHeight  = jpower
-				end
-			end
+	spoofedSpeed = tonumber(speed)
+	if wsHooked then return end
+	wsHooked = true
+
+	local index
+	index = hookmetamethod(game, "__index", function(self, key)
+		if spoofedSpeed and not checkcaller() and typeof(self) == "Instance" and self:IsA("Humanoid") and type(key) == "string" and key:lower() == "walkspeed" and speaker.Character and self:IsDescendantOf(speaker.Character) then
+			return spoofedSpeed
 		end
-		JumpPowerChange()
-		HumanModCons.jpLoop = (HumanModCons.jpLoop and HumanModCons.jpLoop:Disconnect() and false) or Human:GetPropertyChangedSignal("JumpPower"):Connect(JumpPowerChange)
-		HumanModCons.jpCA = (HumanModCons.jpCA and HumanModCons.jpCA:Disconnect() and false) or speaker.CharacterAdded:Connect(function(nChar)
-			Char, Human = nChar, nChar:WaitForChild("Humanoid")
-			JumpPowerChange()
-			HumanModCons.jpLoop = (HumanModCons.jpLoop and HumanModCons.jpLoop:Disconnect() and false) or Human:GetPropertyChangedSignal("JumpPower"):Connect(JumpPowerChange)
-		end)
-	end
+		return index(self, key)
+	end)
+
+	local newindex
+	newindex = hookmetamethod(game, "__newindex", function(self, key, value)
+		if spoofedSpeed and not checkcaller() and typeof(self) == "Instance" and self:IsA("Humanoid") and type(key) == "string" and key:lower() == "walkspeed" and speaker.Character and self:IsDescendantOf(speaker.Character) then
+			spoofedSpeed = tonumber(value)
+		end
+		return newindex(self, key, value)
+	end)
 end)
 
-addcmd('unloopjumppower',{'unloopjp','unloopjpower'},function(args, speaker)
-	local Char = speaker.Character or workspace:FindFirstChild(speaker.Name)
+addcmd('unspoofspeed', {'unspoofws', 'unspoofwalkspeed'}, function(args, speaker)
+	spoofedSpeed = nil
+end)
+
+addcmd('loopspeed', {'loopws', 'loopwalkspeed'}, function(args, speaker)
+	local Char = speaker.Character
 	local Human = Char and Char:FindFirstChildWhichIsA("Humanoid")
-	HumanModCons.jpLoop = (HumanModCons.jpLoop and HumanModCons.jpLoop:Disconnect() and false) or nil
-	HumanModCons.jpCA = (HumanModCons.jpCA and HumanModCons.jpCA:Disconnect() and false) or nil
+	if not Human then return end
+
+	local speed = args[2] or args[1] or 16
+	if not isNumber(speed) then return end
+
+	local function WalkSpeedChange()
+		if Char and Human then
+			Human.WalkSpeed = speed
+		end
+	end
+	WalkSpeedChange()
+
+	local function purgeConnection()
+		if HumanModCons.wsLoop then
+			HumanModCons.wsLoop:Disconnect()
+			HumanModCons.wsLoop = nil
+		end
+	end
+	purgeConnection()
+
+	HumanModCons.wsLoop = Human:GetPropertyChangedSignal("WalkSpeed"):Connect(WalkSpeedChange)
+
+	if HumanModCons.wsCA then
+		HumanModCons.wsCA:Disconnect()
+		HumanModCons.wsCA = nil
+	end
+
+	HumanModCons.wsCA = speaker.CharacterAdded:Connect(function(nChar)
+		Char, Human = nChar, nChar:WaitForChild("Humanoid")
+		WalkSpeedChange()
+		purgeConnection()
+		HumanModCons.wsLoop = Human:GetPropertyChangedSignal("WalkSpeed"):Connect(WalkSpeedChange)
+	end)
+end)
+
+addcmd('unloopspeed', {'unloopws', 'unloopwalkspeed'}, function(args, speaker)
+	local Char = speaker.Character
+	local Human = Char and Char:FindFirstChildWhichIsA("Humanoid")
+
+	if HumanModCons.wsLoop then
+		HumanModCons.wsLoop:Disconnect()
+		HumanModCons.wsLoop = nil
+	end
+
+	if HumanModCons.wsCA then
+		HumanModCons.wsCA:Disconnect()
+		HumanModCons.wsCA = nil
+	end
+
 	if Char and Human then
-		if speaker.Character:FindFirstChildOfClass('Humanoid').UseJumpPower then
-			speaker.Character:FindFirstChildOfClass('Humanoid').JumpPower = 50
+		Human.WalkSpeed = 16
+	end
+end)
+
+addcmd('jpower', {'jumppower', 'jp'}, function(args, speaker)
+	local humanoid = speaker.Character:FindFirstChildOfClass('Humanoid')
+	local ujpbool = humanoid.UseJumpPower
+	local jpower = args[1] or (ujpbool and 50 or 7.2)
+	if not isNumber(jpower) then return end
+
+	if ujpbool then
+		humanoid.JumpPower = jpower
+	else
+		humanoid.JumpHeight = jpower
+	end
+end)
+
+spoofedJump, spoofJumpProp, jpHooked = nil, nil, false
+addcmd('spoofjumppower', {'spoofjp', 'spoofjpower'}, function(args, speaker)
+	local humanoid = speaker.Character and speaker.Character:FindFirstChildOfClass('Humanoid')
+	if not humanoid then return end
+
+	local ujpbool = humanoid.UseJumpPower
+	local jpower = args[1] or (ujpbool and 50 or 7.2)
+	if not isNumber(jpower) then return end
+
+	if not hookmetamethod then
+		return notify('Incompatible Exploit', 'Your exploit does not support this command (missing hookmetamethod)')
+	end
+
+	spoofedJump = tonumber(jpower)
+	spoofJumpProp = ujpbool and "jumppower" or "jumpheight"
+
+	if jpHooked then return end
+	jpHooked = true
+
+	local index
+	index = hookmetamethod(game, "__index", function(self, key)
+		if spoofedJump and not checkcaller() and typeof(self) == "Instance" and self:IsA("Humanoid") and type(key) == "string" and key:lower() == spoofJumpProp and speaker.Character and self:IsDescendantOf(speaker.Character) then
+			return spoofedJump
+		end
+		return index(self, key)
+	end)
+
+	local newindex
+	newindex = hookmetamethod(game, "__newindex", function(self, key, value)
+		if spoofedJump and not checkcaller() and typeof(self) == "Instance" and self:IsA("Humanoid") and type(key) == "string" and key:lower() == spoofJumpProp and speaker.Character and self:IsDescendantOf(speaker.Character) then
+			spoofedJump = tonumber(value)
+		end
+		return newindex(self, key, value)
+	end)
+end)
+
+addcmd('unspoofjumppower', {'unspoofjp', 'unspoofjpower'}, function(args, speaker)
+	spoofedJump = nil
+	spoofJumpProp = nil
+end)
+
+addcmd('loopjumppower', {'loopjp', 'loopjpower'}, function(args, speaker)
+	local Char = speaker.Character
+	local Human = Char and Char:FindFirstChildWhichIsA("Humanoid")
+	if not Human then return end
+
+	local ujpbool = Human.UseJumpPower
+	local jpowerlog = ujpbool and "JumpPower" or "JumpHeight"
+	local jpower = args[1] or (ujpbool and 50 or 7.2)
+	if not isNumber(jpower) then return end
+
+	local function JumpPowerChange()
+		if Char and Human then
+			Human[jpowerlog] = jpower
+		end
+	end
+	JumpPowerChange()
+
+	local function purgeConnection()
+		if HumanModCons.jpLoop then
+			HumanModCons.jpLoop:Disconnect()
+			HumanModCons.jpLoop = nil
+		end
+	end
+	purgeConnection()
+
+	HumanModCons.jpLoop = Human:GetPropertyChangedSignal(jpowerlog):Connect(JumpPowerChange)
+
+	if HumanModCons.jpCA then
+		HumanModCons.jpCA:Disconnect()
+		HumanModCons.jpCA = nil
+	end
+
+	HumanModCons.jpCA = speaker.CharacterAdded:Connect(function(nChar)
+		Char, Human = nChar, nChar:WaitForChild("Humanoid")
+		JumpPowerChange()
+		purgeConnection()
+		HumanModCons.jpLoop = Human:GetPropertyChangedSignal(jpowerlog):Connect(JumpPowerChange)
+	end)
+end)
+
+addcmd('unloopjumppower', {'unloopjp', 'unloopjpower'}, function(args, speaker)
+	local Char = speaker.Character
+	local Human = Char and Char:FindFirstChildWhichIsA("Humanoid")
+
+	if HumanModCons.jpLoop then
+		HumanModCons.jpLoop:Disconnect()
+		HumanModCons.jpLoop = nil
+	end
+
+	if HumanModCons.jpCA then
+		HumanModCons.jpCA:Disconnect()
+		HumanModCons.jpCA = nil
+	end
+
+	if Char and Human then
+		if Human.UseJumpPower then
+			Human.JumpPower = 50
 		else
-			speaker.Character:FindFirstChildOfClass('Humanoid').JumpHeight  = 50
+			Human.JumpHeight = 7.2
 		end
 	end
 end)
@@ -12802,34 +12884,80 @@ end)
 
 tpwalkStack = 0
 addcmd("teleportwalk", {"tpwalk"}, function(args, speaker)
-    pcall(function() tpwalking:Disconnect() end)
+	if tpwalking then
+		tpwalking:Disconnect()
+		tpwalking = nil
+	end
 
-    local character = speaker.Character
-    local humanoid = character and character:FindFirstChildWhichIsA("Humanoid")
-    local speed = (args[1] and isNumber(args[1])) and tonumber(args[1]) or 1
+	local character = speaker.Character
+	local humanoid = character and character:FindFirstChildWhichIsA("Humanoid")
+	local speed = tonumber(args[1]) or 1
 
-    if parseBoolean(args[2]) then
-        tpwalkStack = tpwalkStack + speed
-    end
+	if parseBoolean(args[2]) then
+		tpwalkStack = tpwalkStack + speed
+	end
 
-    tpwalking = RunService.Heartbeat:Connect(function(delta)
-        if not (character and humanoid and humanoid.Parent) then
-            tpwalking:Disconnect()
-            return
-        end
+	tpwalking = RunService.Heartbeat:Connect(function(delta)
+		if not (character and humanoid and humanoid.Parent) then
+			tpwalking:Disconnect()
+			tpwalking = nil
+			return
+		end
 
-        if humanoid.MoveDirection.Magnitude > 0 then
-            character:TranslateBy(humanoid.MoveDirection * (speed + tpwalkStack) * delta * 10)
-        end
-    end)
+		if humanoid.MoveDirection.Magnitude > 0 then
+			character:TranslateBy(humanoid.MoveDirection * (speed + tpwalkStack) * delta * 10)
+		end
+	end)
 end)
 
 addcmd("unteleportwalk", {"untpwalk"}, function(args, speaker)
-    tpwalkStack = 0
-    tpwalking:Disconnect()
+	tpwalkStack = 0
+	if tpwalking then
+		tpwalking:Disconnect()
+		tpwalking = nil
+	end
 end)
 
-local infinitypathtool
+tpjumpStack = 0
+addcmd("teleportjump", {"tpjump"}, function(args, speaker)
+	if tpjumping then
+		tpjumping:Disconnect()
+		tpjumping = nil
+	end
+
+	local character = speaker.Character
+	local humanoid = character and character:FindFirstChildWhichIsA("Humanoid")
+	local root = character and getRoot(character)
+
+	local speed = tonumber(args[1]) or 1
+
+	if parseBoolean(args[2]) then
+		tpjumpStack = tpjumpStack + speed
+	end
+
+	tpjumping = RunService.Heartbeat:Connect(function(delta)
+		if not (character and humanoid and humanoid.Parent and root and root.Parent) then
+			tpjumping:Disconnect()
+			tpjumping = nil
+			return
+		end
+
+		local state = humanoid:GetState()
+		if (state == Enum.HumanoidStateType.Jumping or state == Enum.HumanoidStateType.Freefall) and root.AssemblyLinearVelocity.Y > 0 and humanoid.Jump then
+			root.CFrame = root.CFrame + Vector3.new(0, (speed + tpjumpStack) * delta * 10, 0)
+		end
+	end)
+end)
+
+addcmd("unteleportjump", {"untpjump"}, function(args, speaker)
+	tpjumpStack = 0
+	if tpjumping then
+		tpjumping:Disconnect()
+		tpjumping = nil
+	end
+end)
+
+infinitypathtool = nil
 addcmd('infpathtools',{},function(args,speaker)
     if tools(speaker) then
         execCmd("uninfpathtools")
