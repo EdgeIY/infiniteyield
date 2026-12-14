@@ -11581,9 +11581,8 @@ end
 
 addcmd('bringpart',{},function(args, speaker)
 	local compa = getstring(1, args):lower()
-	local segments = string.split(compa, ".")
 	for _, v in ipairs(workspace:GetDescendants()) do
-		if v:IsA("BasePart") and matchesInstancePath(v, compa, segments, false) then
+		if v:IsA("BasePart") and matchesInstancePath(v, compa, false) then
 			v.CFrame = getRoot(speaker.Character).CFrame
 		end
 	end
@@ -11591,9 +11590,8 @@ end)
 
 addcmd('bringpartclass',{'bpc'},function(args, speaker)
 	local compa = getstring(1, args):lower()
-	local segments = string.split(compa, ".")
 	for _, v in ipairs(workspace:GetDescendants()) do
-		if v:IsA("BasePart") and matchesInstancePath(v, compa, segments, true) then
+		if v:IsA("BasePart") and matchesInstancePath(v, compa, true) then
 			v.CFrame = getRoot(speaker.Character).CFrame
 		end
 	end
@@ -11602,9 +11600,8 @@ end)
 gotopartDelay = 0.1
 addcmd('gotopart',{'topart'},function(args, speaker)
 	local compa = getstring(1, args):lower()
-	local segments = string.split(compa, ".")
 	for _, v in ipairs(workspace:GetDescendants()) do
-		if v:IsA("BasePart") and matchesInstancePath(v, compa, segments, false) then
+		if v:IsA("BasePart") and matchesInstancePath(v, compa, false) then
 			unsit(speaker, 0.1)
 			task.wait(gotopartDelay)
 			getRoot(speaker.Character).CFrame = v.CFrame
@@ -11614,9 +11611,8 @@ end)
 
 addcmd('tweengotopart',{'tgotopart','ttopart'},function(args, speaker)
 	local compa = getstring(1, args):lower()
-	local segments = string.split(compa, ".")
 	for _, v in ipairs(workspace:GetDescendants()) do
-		if v:IsA("BasePart") and matchesInstancePath(v, compa, segments, false) then
+		if v:IsA("BasePart") and matchesInstancePath(v, compa, false) then
 			unsit(speaker, 0.1)
 			task.wait(gotopartDelay)
 			TweenService:Create(getRoot(speaker.Character), TweenInfo.new(tweenSpeed, Enum.EasingStyle.Linear), {CFrame = v.CFrame}):Play()
@@ -11626,9 +11622,8 @@ end)
 
 addcmd('gotopartclass',{'gpc'},function(args, speaker)
 	local compa = getstring(1, args):lower()
-	local segments = string.split(compa, ".")
 	for _, v in ipairs(workspace:GetDescendants()) do
-		if v:IsA("BasePart") and matchesInstancePath(v, compa, segments, true) then
+		if v:IsA("BasePart") and matchesInstancePath(v, compa, true) then
 			unsit(speaker, 0.1)
 			task.wait(gotopartDelay)
 			getRoot(speaker.Character).CFrame = v.CFrame
@@ -11638,9 +11633,8 @@ end)
 
 addcmd('tweengotopartclass',{'tgpc'},function(args, speaker)
 	local compa = getstring(1, args):lower()
-	local segments = string.split(compa, ".")
 	for _, v in ipairs(workspace:GetDescendants()) do
-		if v:IsA("BasePart") and matchesInstancePath(v, compa, segments, true) then
+		if v:IsA("BasePart") and matchesInstancePath(v, compa, true) then
 			unsit(speaker, 0.1)
 			task.wait(gotopartDelay)
 			TweenService:Create(getRoot(speaker.Character), TweenInfo.new(tweenSpeed, Enum.EasingStyle.Linear), {CFrame = v.CFrame}):Play()
@@ -11649,10 +11643,9 @@ addcmd('tweengotopartclass',{'tgpc'},function(args, speaker)
 end)
 
 addcmd('gotomodel',{'tomodel'},function(args, speaker)
-	local compa = getstring(1, args):lower()
-	local segments = string.split(compa, ".")
+ 	local compa = getstring(1, args):lower()	
 	for _, v in ipairs(workspace:GetDescendants()) do
-		if v:IsA("Model") and matchesInstancePath(v, compa, segments, false) then
+		if v:IsA("Model") and matchesInstancePath(v, compa, false) then
 			unsit(speaker, 0.1)
 			task.wait(gotopartDelay)
 			getRoot(speaker.Character).CFrame = v:GetPivot()
@@ -11662,9 +11655,8 @@ end)
 
 addcmd('tweengotomodel',{'tgotomodel','ttomodel'},function(args, speaker)
 	local compa = getstring(1, args):lower()
-	local segments = string.split(compa, ".")
 	for _, v in ipairs(workspace:GetDescendants()) do
-		if v:IsA("Model") and matchesInstancePath(v, compa, segments, false) then
+		if v:IsA("Model") and matchesInstancePath(v, compa, false) then
 			unsit(speaker, 0.1)
 			task.wait(gotopartDelay)
 			TweenService:Create(getRoot(speaker.Character), TweenInfo.new(tweenSpeed, Enum.EasingStyle.Linear), {CFrame = v:GetPivot()}):Play()
