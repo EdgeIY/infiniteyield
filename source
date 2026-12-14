@@ -11778,8 +11778,7 @@ addcmd('uninstantproximityprompts',{'uninstantpp'},function(args, speaker)
 	end
 end)
 
-local promptConnection, disabledPrompts = nil, {}
-
+promptConnection, disabledPrompts = nil, {}
 addcmd('disableproximityprompts', {'disablepp'}, function(args, speaker)
 	execCmd("enableproximityprompts nonotify")
 	table.clear(disabledPrompts)
