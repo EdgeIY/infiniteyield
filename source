@@ -4631,7 +4631,6 @@ CMDs[#CMDs + 1] = {NAME = 'walltp', DESC = 'Teleports you above/over any wall yo
 CMDs[#CMDs + 1] = {NAME = 'nowalltp / unwalltp', DESC = 'Disables walltp'}
 CMDs[#CMDs + 1] = {NAME = 'teleporttool / tptool', DESC = 'Gives you a teleport tool'}
 CMDs[#CMDs + 1] = {NAME = 'tweentptool / tweenteleporttool', DESC = 'Gives you a tween teleport tool'}
-CMDs[#CMDs + 1] = {NAME = 'walktotool / wttool', DESC = 'Gives you a walk to tool'}
 CMDs[#CMDs + 1] = {NAME = '', DESC = ''}
 CMDs[#CMDs + 1] = {NAME = 'logs', DESC = 'Opens the logs GUI'}
 CMDs[#CMDs + 1] = {NAME = 'chatlogs / clogs', DESC = 'Log what people say or whisper'}
@@ -4946,8 +4945,6 @@ CMDs[#CMDs + 1] = {NAME = 'clicktype [type]', DESC = 'Sets click type'}
 CMDs[#CMDs + 1] = {NAME = 'clickfiretouch / clicktouch', DESC = 'Click a part with a TouchTransmitter to firetouchinterest'}
 CMDs[#CMDs + 1] = {NAME = 'unclickfiretouch / unclicktouch', DESC = 'Disables clickfiretouch'}
 CMDs[#CMDs + 1] = {NAME = 'mouseteleport / mousetp', DESC = 'Teleports your character to your mouse. This is recommended as a keybind'}
-CMDs[#CMDs + 1] = {NAME = 'mousetweentp / mousetweenteleport', DESC = 'Tween teleports your character to your mouse. This is recommended as a keybind'}
-CMDs[#CMDs + 1] = {NAME = 'mousewalkto / mousewt', DESC = 'Makes your character walk to your mouse. This is recommended as a keybind'}
 CMDs[#CMDs + 1] = {NAME = '', DESC = ''}
 CMDs[#CMDs + 1] = {NAME = 'tools', DESC = 'Copies tools from ReplicatedStorage and Lighting'}
 CMDs[#CMDs + 1] = {NAME = 'notools / removetools / deletetools', DESC = 'Removes tools from character and backpack'}
@@ -10827,51 +10824,6 @@ addcmd("mouseteleport", {"mousetp"}, function(args, speaker)
     end
 end)
 
-addcmd("mousetweentp", {"mousetweenteleport", "mousetwtp"}, function(args, speaker)
-    local character = speaker and speaker.Character
-    local root = getRoot(character)
-    local humanoid = character and character:FindFirstChildWhichIsA("Humanoid")
-    local pos = IYMouse.Hit
-
-    if not root or not pos then return end
-
-    local oldState = humanoid and humanoid:GetStateEnabled(Enum.HumanoidStateType.Seated)
-    if humanoid then
-        humanoid:SetStateEnabled(Enum.HumanoidStateType.Seated, false)
-        if humanoid.SeatPart then
-            humanoid.Sit = false
-            task.wait(0.1)
-        end
-    end
-
-    local targetCFrame = CFrame.new(pos.X, pos.Y + 3, pos.Z, select(4, root.CFrame:components()))
-
-    local activeTween = TweenService:Create(root, TweenInfo.new(tweenSpeed or 1, Enum.EasingStyle.Linear), {
-        CFrame = targetCFrame
-    })
-    activeTween:Play()
-
-    activeTween.Completed:Once(function()
-        breakVelocity()
-        if humanoid and type(oldState) == "boolean" then
-            humanoid:SetStateEnabled(Enum.HumanoidStateType.Seated, oldState)
-        end
-    end)
-end)
-
-addcmd('mousewalkto', {'mousewt', 'mousewalktoposition'}, function(args, speaker)
-    local hum = speaker.Character:FindFirstChildOfClass('Humanoid')
-	if hum.SeatPart then
-		hum.Sit = false
-		task.wait(.1)
-	end
-    local root = getRoot(speaker.Character)
-    local pos = IYMouse.Hit
-    if root and pos then
-        hum.WalkToPoint = Vector3.new(pos.X, pos.Y + 3, pos.Z)
-    end
-end)
-
 addcmd("tptool", {"teleporttool"}, function(args, speaker)
     local TpTool = Instance.new("Tool")
     TpTool.Name = "Teleport Tool"
@@ -10883,24 +10835,6 @@ addcmd("tptool", {"teleporttool"}, function(args, speaker)
         if not root or not pos then return end
         root.CFrame = CFrame.new(pos.X, pos.Y + 3, pos.Z, select(4, root.CFrame:components()))
         breakVelocity()
-    end)
-end)
-
-addcmd("wttool", {"walktotool"}, function(args, speaker)
-    local TpTool = Instance.new("Tool")
-    TpTool.Name = "Walk To Tool"
-    TpTool.RequiresHandle = false
-    TpTool.Parent = speaker:FindFirstChildOfClass("Backpack")
-    TpTool.Activated:Connect(function()
-        local root = getRoot(speaker.Character)
-        local pos = IYMouse.Hit
-        if not root or not pos then return end
-        local hum = speaker.Character:FindFirstChildOfClass('Humanoid')
-		if hum.SeatPart then
-			hum.Sit = false
-			task.wait(.1)
-		end
-        hum.WalkToPoint = Vector3.new(pos.X, pos.Y + 3, pos.Z)
     end)
 end)
 
