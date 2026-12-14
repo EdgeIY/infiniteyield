@@ -11552,21 +11552,30 @@ addcmd('unfriend',{},function(args, speaker)
 	end
 end)
 
-function matchesInstancePath(inst, query, segments, useClass)
-	local targetProp = useClass and inst.ClassName:lower() or inst.Name:lower()
-	if targetProp == query then
+function matchesInstancePath(inst, query, useClass)
+	local leaf = useClass and inst.ClassName:lower() or inst.Name:lower()
+	if leaf == query then
 		return true
 	end
-	if #segments > 1 and targetProp == segments[#segments] then
-		local current = inst.Parent
-		for i = #segments - 1, 1, -1 do
-			if not current or current == game or current.Name:lower() ~= segments[i] then
-				return false
+	if not string.find(query, ".", 1, true) then
+		return false
+	end
+
+	local suffix = "." .. query
+	local path = leaf
+	local node = inst.Parent
+
+	while node and node ~= game do
+		local label = (node == workspace) and "workspace" or node.Name:lower()
+		path = label .. "." .. path
+		if #path >= #query then
+			if path == query or path:sub(-#suffix) == suffix then
+				return true
 			end
-			current = current.Parent
 		end
-		return true
+		node = node.Parent
 	end
+
 	return false
 end
 
