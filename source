@@ -10219,17 +10219,21 @@ end
 
 addcmd('noarms', {'rarms'}, function(args, speaker)
 	local sub = args[1] and args[1]:lower() or ""
-	removeLimbs(speaker, limbMap[sub] and sub or (sub ~= "" and sub .. "arm" or "arms"))
+	local keylimb = limbMap[sub] and sub or (limbMap[sub .. "arm"] and sub .. "arm") or 
+		(limbMap[sub .. "arms"] and sub .. "arms") or (sub == "" and "arms")
+	removeLimbs(speaker, keylimb)
 end)
 
 addcmd('nolegs', {'rlegs'}, function(args, speaker)
 	local sub = args[1] and args[1]:lower() or ""
-	removeLimbs(speaker, limbMap[sub] and sub or (sub ~= "" and sub .. "leg" or "legs"))
+	local keylimb = limbMap[sub] and sub or (limbMap[sub .. "leg"] and sub .. "leg") or 
+		(limbMap[sub .. "legs"] and sub .. "legs") or (sub == "" and "legs")
+	removeLimbs(speaker, keylimb)
 end)
 
 addcmd('nolimbs', {'rlimbs'}, function(args, speaker)
 	local sub = args[1] and args[1]:lower() or "all"
-	removeLimbs(speaker, limbMap[sub] and sub or "all")
+	removeLimbs(speaker, sub)
 end)
 
 function makeheadless(speaker, pis)
