@@ -143,7 +143,7 @@ end
 if makefolder and isfolder and writefile and isfile then
 	pcall(function() -- current executors have a bad filesystem don't blame me
 		local assets = "https://raw.githubusercontent.com/infyiff/backup/refs/heads/main/"
-		for _, folder in {"infiniteyield", "infiniteyield/assets"} do
+		for _, folder in {"infiniteyield", "infiniteyield/assets", "infiniteyield/logs"} do
 			if not isfolder(folder) then
 				makefolder(folder)
 			end
@@ -4038,6 +4038,7 @@ SaveChatlogs.MouseButton1Down:Connect(function()
 	if writefileExploit() then
 		if #scroll_2:GetChildren() > 0 then
 			notify("Loading",'Hold on a sec')
+			
 			local placeName = CleanFileName(MarketplaceService:GetProductInfo(PlaceId).Name)
 			local writelogs = '-- Infinite Yield Chat logs for "'..placeName..'"\n'
 			for _, child in pairs(scroll_2:GetChildren()) do
@@ -4047,16 +4048,17 @@ SaveChatlogs.MouseButton1Down:Connect(function()
 			local fileext = 0
 			local function nameFile()
 				local file
-				pcall(function() file = readfile(placeName..' Chat Logs ('..fileext..').txt') end)
+				local filePath = 'infiniteyield/logs/'..placeName..' Chat Logs ('..fileext..').txt'
+				pcall(function() file = readfile(filePath) end)
 				if file then
 					fileext = fileext+1
 					nameFile()
 				else
-					writefileCooldown(placeName..' Chat Logs ('..fileext..').txt', writelogsFile)
+					writefileCooldown(filePath, writelogsFile)
 				end
 			end
 			nameFile()
-			notify('Chat Logs','Saved chat logs to the workspace folder within your exploit folder.')
+			notify('Chat Logs','Saved chat logs to workspace/infiniteyield/logs.')
 		end
 	else
 		notify('Chat Logs','Your exploit does not support write file. You cannot save chat logs.')
@@ -8124,42 +8126,44 @@ addcmd("savegame", {"saveplace"}, function(args, speaker)
 end)
 
 addcmd("savelogs", {"saveclogs", "saveconsolelogs"}, function(args, speaker)
-    local placeName = CleanFileName(MarketplaceService:GetProductInfo(PlaceId).Name)
-    local writelogs = '-- Infinite Yield console logs for "'..placeName..'"\n'
-    local getLogMessages = LogService:GetLogHistory()
-    local array = {}
-    local writelogsFile
-
-    if not writefileExploit() then
+	if not writefileExploit() then
 		return notify('Incompatible Exploit','Your exploit does not support read/writefile.')
 	end
 
-    notify("Loading",'Hold on a sec')
-    for i, v in ipairs(getLogMessages) do
-        local logMessage = v.message
-        local logMessageName = v.messageType.Name
-        local logMessageType = logMessageName:gsub('Message', '')
-        local logMessageTimestamp = os.date('%H:%M:%S', v.timestamp)
-        local formattedString = string.format('%s [%s] %s', logMessageTimestamp, logMessageType, logMessage).."\n"
-        array[i] = formattedString
-    end
+	notify("Loading",'Hold on a sec')
+
+	local placeName = CleanFileName(MarketplaceService:GetProductInfo(PlaceId).Name)
+	local writelogs = '-- Infinite Yield console logs for "'..placeName..'"\n'
+	local getLogMessages = LogService:GetLogHistory()
+	local array = {}
+	local writelogsFile
+
+	for i, v in ipairs(getLogMessages) do
+		local logMessage = v.message
+		local logMessageName = v.messageType.Name
+		local logMessageType = logMessageName:gsub('Message', '')
+		local logMessageTimestamp = os.date('%H:%M:%S', v.timestamp)
+		local formattedString = string.format('%s [%s] %s', logMessageTimestamp, logMessageType, logMessage).."\n"
+		array[i] = formattedString
+	end
 
 	writelogsFile = writelogs..'\n'..table.concat(array)
 
 	local fileext = 0
-    local function nameFile()
-    	local file
-   		pcall(function() file = readfile(placeName..' Console Logs ('..fileext..').txt') end)
-    	if file then
-    		fileext += 1
-        	nameFile()
-    	else
-        	writefileCooldown(placeName..' Console Logs ('..fileext..').txt', writelogsFile)
-    	end
+	local function nameFile()
+		local file
+		local filePath = 'infiniteyield/logs/'..placeName..' Console Logs ('..fileext..').txt'
+		pcall(function() file = readfile(filePath) end)
+		if file then
+			fileext += 1
+			nameFile()
+		else
+			writefileCooldown(filePath, writelogsFile)
+		end
 	end
         
 	nameFile()
-    notify('Success','Saved console logs to the workspace within your exploit folder.')
+	notify('Success','Saved console logs to workspace/infiniteyield/logs.')
 end)
 
 addcmd("clearerror", {"clearerrors"}, function(args, speaker)
