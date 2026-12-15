@@ -4837,10 +4837,10 @@ CMDs[#CMDs + 1] = {NAME = 'loopjumppower / loopjp [num]', DESC = 'Loops your jum
 CMDs[#CMDs + 1] = {NAME = 'unloopjumppower / unloopjp', DESC = 'Turns off loopjumppower'}
 CMDs[#CMDs + 1] = {NAME = 'maxslopeangle / msa [num]', DESC = 'Adjusts MaxSlopeAngle'}
 CMDs[#CMDs + 1] = {NAME = 'gravity / grav [num] (CLIENT)', DESC = 'Change your gravity'}
-CMDs[#CMDs + 1] = {NAME = 'infsimrad', DESC = 'Tries to make the simulation radius infinite'}
+CMDs[#CMDs + 1] = {NAME = 'infsimrad', DESC = 'Tries to make simulation radius infinite'}
 CMDs[#CMDs + 1] = {NAME = 'setfflag [flag] [value]', DESC = 'Changes the value of a FastFlag'}
-CMDs[#CMDs + 1] = {NAME = 'raknetdesync / rnd', DESC = 'Enables RakNet desync'}
-CMDs[#CMDs + 1] = {NAME = 'unraknetdesync / unrnd', DESC = 'Disables RakNet desync'}
+CMDs[#CMDs + 1] = {NAME = 'raknetdesync / rnd', DESC = 'Enables RakNet Desync'}
+CMDs[#CMDs + 1] = {NAME = 'unraknetdesync / unrnd', DESC = 'Disables RakNet Desync'}
 CMDs[#CMDs + 1] = {NAME = 'sit', DESC = 'Makes your character sit'}
 CMDs[#CMDs + 1] = {NAME = 'lay / laydown', DESC = 'Makes your character lay down'}
 CMDs[#CMDs + 1] = {NAME = 'climb', DESC = 'Climb on nothing'}
@@ -10154,11 +10154,12 @@ addcmd("gravity", {"grav"}, function(args, speaker)
 	end
 end)
 
-addcmd("infsimrad", {"infsimradius", "infsimulationradius"}, function(args, speaker)
+addcmd("infsimrad", {"infsimradius", "infsimulationradius", "maxsimrad"}, function(args, speaker)
     if setsimulationradius then
 		setsimulationradius(1e9, 1e9)
+		return "Set simulation radius to maximum."
     else
-		notify("Incompatible Exploit", "Your exploit does not support this command (missing sethiddenproperty)")
+		notify("Incompatible Exploit", "Your exploit does not support this command (missing setsimulationradius)")
 	end
 end)
 
@@ -10182,13 +10183,13 @@ end)
 addcmd("raknetdesync", {"rnd"}, function(args, speaker)
 	if not (raknet and raknet.desync) then return notify("Incompatible Exploit", "Your exploit does not support this command (missing raknet.desync())") end
 	raknet.desync(true)
-	return "Enabled"
+	notify("RakNet Desync", "Enabled")
 end)
 
 addcmd("unraknetdesync", {"unrnd"}, function(args, speaker)
 	if not (raknet and raknet.desync) then return notify("Incompatible Exploit", "Your exploit does not support this command (missing raknet.desync())") end
 	raknet.desync(false)
-	return "Disabled"
+	notify("RakNet Desync", "Disabled")
 end)
 
 addcmd("hipheight", {"hheight"}, function(args, speaker)
