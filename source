@@ -11942,21 +11942,97 @@ addcmd('unequiptools',{},function(args, speaker)
 	speaker.Character:FindFirstChildOfClass('Humanoid'):UnequipTools()
 end)
 
-local function GetHandleTools(p)
-	p = p or Players.LocalPlayer
-	local r = {}
-	for _, v in ipairs(p.Character and p.Character:GetChildren() or {}) do
-		if v.IsA(v, "BackpackItem") and v.FindFirstChild(v, "Handle") then
-			r[#r + 1] = v
+function getCharacterAndBackpackTools(player)
+	local found = {}
+	local char = player.Character
+	local bp = player:FindFirstChildOfClass("Backpack")
+
+	if bp then
+		for _, item in ipairs(bp:GetChildren()) do
+			if item:IsA("Tool") then
+				table.insert(found, item)
+			end
 		end
 	end
-	for _, v in ipairs(p.Backpack:GetChildren()) do
-		if v.IsA(v, "BackpackItem") and v.FindFirstChild(v, "Handle") then
-			r[#r + 1] = v
+
+	if char then
+		for _, item in ipairs(char:GetChildren()) do
+			if item:IsA("Tool") then
+				table.insert(found, item)
+			end
 		end
 	end
-	return r
+
+	return found
 end
+
+addcmd("dupetools", {"clonetools"}, function(args, speaker)
+	local loopNum = math.max(1, tonumber(args[1]) or 1)
+
+	local char = speaker.Character
+	if not char then return end
+	local hum = char:FindFirstChildWhichIsA("Humanoid")
+	local hrp = getRoot(char)
+	if not hum or not hrp then return end
+
+	local origCFrame = hrp.CFrame
+	local tempPos = Vector3.new(math.random(-2e5, 2e5), 2e5, math.random(-2e5, 2e5))
+
+	for i = 1, loopNum do
+		char = speaker.Character or speaker.CharacterAdded:Wait()
+		hum = char:WaitForChild("Humanoid")
+		hrp = hum.RootPart or char:WaitForChild("HumanoidRootPart")
+
+		char:MoveTo(tempPos)
+		task.wait(0.1)
+
+		local toolsToDrop = getCharacterAndBackpackTools(speaker)
+		local droppedTools = {}
+
+		for _, tool in ipairs(toolsToDrop) do
+			tool.Parent = char
+		end
+		task.wait()
+
+		for _, tool in ipairs(toolsToDrop) do
+			if tool.Parent == char then
+				tool.Parent = workspace
+				table.insert(droppedTools, tool)
+			end
+		end
+
+		hum.Health = 0
+
+		local newChar = speaker.CharacterAdded:Wait()
+		local newHum = newChar:WaitForChild("Humanoid")
+		local newHrp = newHum.RootPart or newChar:WaitForChild("HumanoidRootPart")
+		local newBp = speaker:WaitForChild("Backpack")
+
+		task.wait(0.15)
+		newChar:MoveTo(tempPos)
+		task.wait(0.1)
+
+		for _, tool in ipairs(droppedTools) do
+			if tool and tool.Parent == workspace then
+				local handle = tool:FindFirstChild("Handle")
+				if handle and handle:IsA("BasePart") then
+					firetouchinterest(newHrp, handle, 0)
+					firetouchinterest(newHrp, handle, 1)
+				end
+				tool.Parent = newBp
+			end
+		end
+
+		newHum:UnequipTools()
+		newHrp.CFrame = (i == loopNum) and origCFrame or CFrame.new(tempPos)
+
+		if i < loopNum then
+			task.wait(0.3)
+		end
+
+		tempPos = tempPos + Vector3.new(10, math.random(-5, 5), 0)
+	end
+end)
 
 addcmd('touchinterests', {'touchinterest', 'firetouchinterests', 'firetouchinterest'}, function(args, speaker)
 	local Root = getRoot(speaker.Character) or speaker.Character:FindFirstChildWhichIsA("BasePart")
