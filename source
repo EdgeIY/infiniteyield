@@ -11733,66 +11733,100 @@ addcmd('notifyping',{'ping'},function(args, speaker)
 	notify("Ping", math.round(speaker:GetNetworkPing() * 1000) .. "ms")
 end)
 
-addcmd('grabtools', {}, function(args, speaker)
-	local humanoid = speaker.Character:FindFirstChildWhichIsA("Humanoid")
+function grabtools(speaker, new)
+	local char = speaker.Character
+	local humanoid = char and char:FindFirstChildWhichIsA("Humanoid")
+	if not humanoid then return end
+
+	if new then
+		if new:IsA("BackpackItem") and new:FindFirstChild("Handle") then
+			humanoid:EquipTool(new)
+		end
+		return
+	end
+
 	for _, child in ipairs(workspace:GetChildren()) do
-		if speaker.Character and child:IsA("BackpackItem") and child:FindFirstChild("Handle") then
+		if child:IsA("BackpackItem") and child:FindFirstChild("Handle") then
 			humanoid:EquipTool(child)
 		end
 	end
+end
 
-	if grabtoolsFunc then 
-		grabtoolsFunc:Disconnect() 
-	end
+addcmd('grabtools', {}, function(args, speaker)
+	execCmd("ungrabtools nonotify")
+	grabtools(speaker)
 
 	grabtoolsFunc = workspace.ChildAdded:Connect(function(child)
-		if speaker.Character and child:IsA("BackpackItem") and child:FindFirstChild("Handle") then
-			humanoid:EquipTool(child)
-		end
+		grabtools(speaker, child)
 	end)
 
 	notify("Grabtools", "Picking up any dropped tools")
 end)
 
-addcmd('nograbtools',{'ungrabtools'},function(args, speaker)
+addcmd('nograbtools', {'ungrabtools'}, function(args, speaker)
 	if grabtoolsFunc then 
 		grabtoolsFunc:Disconnect() 
+		grabtoolsFunc = nil
 	end
 
-	notify("Grabtools", "Grabtools has been disabled")
-end)
-
-local specifictoolremoval = {}
-addcmd('removespecifictool',{},function(args, speaker)
-	if args[1] and speaker:FindFirstChildOfClass("Backpack") then
-		local tool = string.lower(getstring(1, args))
-		local RST = RunService.RenderStepped:Connect(function()
-			if speaker:FindFirstChildOfClass("Backpack") then
-				for i,v in pairs(speaker:FindFirstChildOfClass("Backpack"):GetChildren()) do
-					if v.Name:lower() == tool then
-						v:Remove()
-					end
-				end
-			end
-		end)
-		specifictoolremoval[tool] = RST
+	if args[1] ~= "nonotify" then
+		notify("Grabtools", "Grabtools has been disabled")
 	end
 end)
 
-addcmd('unremovespecifictool',{},function(args, speaker)
-	if args[1] then
-		local tool = string.lower(getstring(1, args))
-		if specifictoolremoval[tool] ~= nil then
-			specifictoolremoval[tool]:Disconnect()
-			specifictoolremoval[tool] = nil
+specificToolRemoval = {}
+addcmd('removespecifictool', {}, function(args, speaker)
+	if not args[1] then return end
+	local tool = string.lower(getstring(1, args))
+
+	execCmd('unremovespecifictool ' .. tool)
+
+	local rstoolconns = {}
+
+	local function check_dest(item)
+		if item:IsA("BackpackItem") and item.Name:lower() == tool then
+			task.defer(item.Destroy, item)
 		end
 	end
+
+	local function watch_can(container)
+		if not container then return end
+		for _, item in ipairs(container:GetChildren()) do
+			check_dest(item)
+		end
+		table.insert(rstoolconns, container.ChildAdded:Connect(check_dest))
+	end
+
+	local function rstcharadd(char)
+		watch_can(char)
+		watch_can(speaker:WaitForChild("Backpack", 5))
+	end
+
+	if speaker.Character then
+		rstcharadd(speaker.Character)
+	else
+		watch_can(speaker:FindFirstChildOfClass("Backpack"))
+	end
+
+	table.insert(rstoolconns, speaker.CharacterAdded:Connect(rstcharadd))
+	specificToolRemoval[tool] = rstoolconns
 end)
 
-addcmd('clearremovespecifictool',{},function(args, speaker)
-	for obj in pairs(specifictoolremoval) do
-		specifictoolremoval[obj]:Disconnect()
-		specifictoolremoval[obj] = nil
+addcmd('unremovespecifictool', {}, function(args, speaker)
+	if not args[1] then return end
+	local tool = string.lower(getstring(1, args))
+
+	if specificToolRemoval[tool] then
+		for _, conn in ipairs(specificToolRemoval[tool]) do
+			conn:Disconnect()
+		end
+		specificToolRemoval[tool] = nil
+	end
+end)
+
+addcmd('clearremovespecifictool', {}, function(args, speaker)
+	for tool in pairs(specificToolRemoval) do
+		execCmd('unremovespecifictool ' .. tool)
 	end
 end)
 
@@ -11852,16 +11886,23 @@ addcmd('deletelighting', {'dlighting', 'removelighting'}, function(args, speaker
 	end
 end)
 
-addcmd('copytools',{},function(args, speaker)
+addcmd('copytools', {}, function(args, speaker)
+	local backpack = speaker:FindFirstChildOfClass("Backpack")
+	if not backpack then return end
+
 	local players = getPlayer(args[1], speaker)
-	for i,v in pairs(players)do
-		task.spawn(function()
-			for i,v in pairs(Players[v]:FindFirstChildOfClass("Backpack"):GetChildren()) do
-				if v:IsA('Tool') or v:IsA('HopperBin') then
-					v:Clone().Parent = speaker:FindFirstChildOfClass("Backpack")
+	for _, player in ipairs(players) do
+		local target = Players:FindFirstChild(player)
+		if target then
+			local containers = {target:FindFirstChildOfClass("Backpack"), target.Character}
+			for _, container in ipairs(containers) do
+				for _, item in ipairs(container:GetChildren()) do
+					if item:IsA("BackpackItem") then
+						item:Clone().Parent = backpack
+					end
 				end
 			end
-		end)
+		end
 	end
 end)
 
@@ -12070,72 +12111,95 @@ addcmd('unequiptools',{},function(args, speaker)
 	speaker.Character:FindFirstChildOfClass('Humanoid'):UnequipTools()
 end)
 
-local function GetHandleTools(p)
-	p = p or Players.LocalPlayer
-	local r = {}
-	for _, v in ipairs(p.Character and p.Character:GetChildren() or {}) do
-		if v.IsA(v, "BackpackItem") and v.FindFirstChild(v, "Handle") then
-			r[#r + 1] = v
+function getCharacterAndBackpackTools(player)
+	local found = {}
+	local char = player.Character
+	local bp = player:FindFirstChildOfClass("Backpack")
+
+	if bp then
+		for _, item in ipairs(bp:GetChildren()) do
+			if item:IsA("Tool") then
+				table.insert(found, item)
+			end
 		end
 	end
-	for _, v in ipairs(p.Backpack:GetChildren()) do
-		if v.IsA(v, "BackpackItem") and v.FindFirstChild(v, "Handle") then
-			r[#r + 1] = v
+
+	if char then
+		for _, item in ipairs(char:GetChildren()) do
+			if item:IsA("Tool") then
+				table.insert(found, item)
+			end
 		end
 	end
-	return r
+
+	return found
 end
-addcmd('dupetools', {'clonetools'}, function(args, speaker)
-	local LOOP_NUM = tonumber(args[1]) or 1
-	local OrigPos = speaker.Character.Humanoid.RootPart.Position
-	local Tools, TempPos = {}, Vector3.new(math.random(-2e5, 2e5), 2e5, math.random(-2e5, 2e5))
-	for i = 1, LOOP_NUM do
-		local Human = speaker.Character:WaitForChild("Humanoid")
-		wait(.1, Human.Parent:MoveTo(TempPos))
-		Human.RootPart.Anchored = speaker:ClearCharacterAppearance(wait(.1)) or true
-		local t = GetHandleTools(speaker)
-		while #t > 0 do
-			for _, v in ipairs(t) do
-				task.spawn(function()
-					for _ = 1, 25 do
-						v.Parent = speaker.Character
-						v.Handle.Anchored = true
-					end
-					for _ = 1, 5 do
-						v.Parent = workspace
-					end
-					table.insert(Tools, v.Handle)
-				end)
-			end
-			t = GetHandleTools(speaker)
+
+addcmd("dupetools", {"clonetools"}, function(args, speaker)
+	local loopNum = math.max(1, tonumber(args[1]) or 1)
+
+	local char = speaker.Character
+	if not char then return end
+	local hum = char:FindFirstChildWhichIsA("Humanoid")
+	local hrp = getRoot(char)
+	if not hum or not hrp then return end
+
+	local origCFrame = hrp.CFrame
+	local tempPos = Vector3.new(math.random(-2e5, 2e5), 2e5, math.random(-2e5, 2e5))
+
+	for i = 1, loopNum do
+		char = speaker.Character or speaker.CharacterAdded:Wait()
+		hum = char:WaitForChild("Humanoid")
+		hrp = hum.RootPart or char:WaitForChild("HumanoidRootPart")
+
+		char:MoveTo(tempPos)
+		task.wait(0.1)
+
+		local toolsToDrop = getCharacterAndBackpackTools(speaker)
+		local droppedTools = {}
+
+		for _, tool in ipairs(toolsToDrop) do
+			tool.Parent = char
 		end
-		wait(.1)
-		speaker.Character = speaker.Character:Destroy()
-		speaker.CharacterAdded:Wait():WaitForChild("Humanoid").Parent:MoveTo(LOOP_NUM == i and OrigPos or TempPos, wait(.1))
-		if i == LOOP_NUM or i % 5 == 0 then
-			local HRP = speaker.Character.Humanoid.RootPart
-			if type(firetouchinterest) == "function" then
-				for _, v in ipairs(Tools) do
-					v.Anchored = not firetouchinterest(v, HRP, 1, firetouchinterest(v, HRP, 0)) and false or false
-				end
-			else
-				for _, v in ipairs(Tools) do
-					task.spawn(function()
-						local x = v.CanCollide
-						v.CanCollide = false
-						v.Anchored = false
-						for _ = 1, 10 do
-							v.CFrame = HRP.CFrame
-							wait()
-						end
-						v.CanCollide = x
-					end)
-				end
+		task.wait()
+
+		for _, tool in ipairs(toolsToDrop) do
+			if tool.Parent == char then
+				tool.Parent = workspace
+				table.insert(droppedTools, tool)
 			end
-			wait(.1)
-			Tools = {}
 		end
-		TempPos = TempPos + Vector3.new(10, math.random(-5, 5), 0)
+
+		hum.Health = 0
+
+		local newChar = speaker.CharacterAdded:Wait()
+		local newHum = newChar:WaitForChild("Humanoid")
+		local newHrp = newHum.RootPart or newChar:WaitForChild("HumanoidRootPart")
+		local newBp = speaker:WaitForChild("Backpack")
+
+		task.wait(0.15)
+		newChar:MoveTo(tempPos)
+		task.wait(0.1)
+
+		for _, tool in ipairs(droppedTools) do
+			if tool and tool.Parent == workspace then
+				local handle = tool:FindFirstChild("Handle")
+				if handle and handle:IsA("BasePart") then
+					firetouchinterest(newHrp, handle, 0)
+					firetouchinterest(newHrp, handle, 1)
+				end
+				tool.Parent = newBp
+			end
+		end
+
+		newHum:UnequipTools()
+		newHrp.CFrame = (i == loopNum) and origCFrame or CFrame.new(tempPos)
+
+		if i < loopNum then
+			task.wait(0.3)
+		end
+
+		tempPos = tempPos + Vector3.new(10, math.random(-5, 5), 0)
 	end
 end)
 
