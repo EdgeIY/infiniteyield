@@ -10209,7 +10209,7 @@ limbMap = {
 
 function removeLimbs(speaker, key)
 	local targets = limbMap[key]
-	if not targets then return end
+	if not targets or not speaker.Character then return end
 	for _, v in ipairs(speaker.Character:GetChildren()) do
 		if v:IsA("BasePart") and table.find(targets, v.Name) then
 			v:Destroy()
@@ -11997,9 +11997,12 @@ end)
 
 addcmd('split', {'halve'}, function(args, speaker)
 	if r15(speaker) then
-		speaker.Character.UpperTorso.Waist:Destroy()
+		local lptorso = speaker.Character and speaker.Character:FindFirstChild("UpperTorso")
+		if not lptorso then return end
+		local waist = lptorso:FindFirstChild("Waist")
+		if waist then waist:Destroy() end
 		if args[1] and (args[1]:lower() == 'float' or args[1]:lower() == 'anchor') then
-			speaker.Character.UpperTorso.Anchored = true
+			lptorso.Anchored = true
 		end
 	else
 		notify('R15 Required', 'This command requires the r15 rig type')
