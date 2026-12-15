@@ -7602,7 +7602,7 @@ end)
 
 addcmd('unswim', {'noswim'}, function(args, speaker)
 	local swimc = speaker.Character
-	locsl swimhum = swimc and swimc:FindFirstChildWhichIsA("Humanoid")
+	local swimhum = swimc and swimc:FindFirstChildWhichIsA("Humanoid")
 	setGravity(oldGrav)
 	swimming = false
 	if gravReset then
