@@ -7559,7 +7559,7 @@ swimming = false
 swimbeat = nil
 addcmd('swim', {}, function(args, speaker)
 	local swimc = speaker.Character
-	locsl swimhum = swimc and swimc:FindFirstChildWhichIsA("Humanoid")
+	local swimhum = swimc and swimc:FindFirstChildWhichIsA("Humanoid")
 	if not swimhum then return end
 
 	if ffloop then
@@ -7588,12 +7588,12 @@ addcmd('swim', {}, function(args, speaker)
 	swimhum:ChangeState(Enum.HumanoidStateType.Swimming)
 	
 	swimbeat = RunService.Heartbeat:Connect(function()
-		local root = getRoot(speaker.Character)
-		local isMoving = Humanoid.MoveDirection.Magnitude > 0
+		local root = speaker.Character and getRoot(speaker.Character)
+		local isMoving = swimhum.MoveDirection.Magnitude > 0
 		local isJumping = UserInputService:IsKeyDown(Enum.KeyCode.Space)
 
 		if not (isMoving or isJumping) then
-    		root.Velocity = Vector3.zero
+    		if root then root.Velocity = Vector3.zero end
 		end
 	end)
 		
@@ -7616,7 +7616,7 @@ addcmd('unswim', {'noswim'}, function(args, speaker)
 	table.remove(enums, table.find(enums, Enum.HumanoidStateType.None))
 	if not swimhum then return end
 	for i, v in pairs(enums) do
-		Humanoid:SetStateEnabled(v, true)
+		swimhum:SetStateEnabled(v, true)
 	end
 end)
 
@@ -9220,14 +9220,14 @@ end)
 
 addcmd("fefvelocity", {"fefvelo", "fefvelocitytarget", "fefvelotarget"}, function(args, speaker)
 	fvtarg = args[1] or -1
-	if isNumber(args[1]) then
+	if isNumber(fvtarg) then
 		fefVeloTarget = tonumber(fvtarg)
 	end
 end)
 
 addcmd("fefgravity", {"fefgrav"}, function(args, speaker)
 	fgravt = args[1] or 20
-	if isNumber(args[1]) then
+	if isNumber(fgravt) then
 		fefGrav = tonumber(fgravt)
 	end
 end)
