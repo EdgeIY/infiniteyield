@@ -9198,11 +9198,11 @@ addcmd("featherfall", {"fef"}, function(args, speaker)
 		end
 					
 		if root.AssemblyLinearVelocity.Y < fefVeloTarget then
-			if workspace.Gravity ~= fefGrav then
+			if math.abs(workspace.Gravity - fefGrav) > 0.001 then
 				setGravity(fefGrav)
 			end
 		else
-			if workspace.Gravity ~= oldGrav then
+			if math.abs(workspace.Gravity - oldGrav) > 0.001 then
 				setGravity(oldGrav)
 			end
 		end
