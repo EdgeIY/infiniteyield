@@ -7556,56 +7556,63 @@ addcmd('togglefloat',{},function(args, speaker)
 end)
 
 swimming = false
-local swimbeat = nil
-
+swimbeat = nil
 addcmd('swim', {}, function(args, speaker)
-	if not swimming and speaker and speaker.Character and speaker.Character:FindFirstChildWhichIsA("Humanoid") then
-		if ffloop then
-			execCmd("unfeatherfall")
-		end
-		setGravity(0)
-		
-		local swimDied = function()
-			setGravity(oldGrav)
-			swimming = false
-		end
-		
-		local Humanoid = speaker.Character:FindFirstChildWhichIsA("Humanoid")
-		gravReset = Humanoid.Died:Connect(swimDied)
-		
-		local enums = Enum.HumanoidStateType:GetEnumItems()
-		table.remove(enums, table.find(enums, Enum.HumanoidStateType.None))
-		for i, v in pairs(enums) do
-			Humanoid:SetStateEnabled(v, false)
-		end
-		
-		Humanoid:ChangeState(Enum.HumanoidStateType.Swimming)
-		swimbeat = RunService.Heartbeat:Connect(function()
-			pcall(function()
-				getRoot(speaker.Character).Velocity = ((Humanoid.MoveDirection ~= Vector3.new() or UserInputService:IsKeyDown(Enum.KeyCode.Space)) and getRoot(speaker.Character).Velocity or Vector3.new())
-			end)
-		end)
-		swimming = true
+	local swimc = speaker.Character
+	locsl swimhum = swimc and swimc:FindFirstChildWhichIsA("Humanoid")
+	if not swimhum then return end
+
+	if ffloop then
+		execCmd("unfeatherfall")
 	end
+		
+	if swimbeat then
+		execCmd("unswim")
+	end
+	
+	setGravity(0)
+		
+	local swimDied = function()
+		setGravity(oldGrav)
+		swimming = false
+	end
+		
+	gravReset = swimhum.Died:Connect(swimDied)
+		
+	local enums = Enum.HumanoidStateType:GetEnumItems()
+	table.remove(enums, table.find(enums, Enum.HumanoidStateType.None))
+	for i, v in pairs(enums) do
+		swimhum:SetStateEnabled(v, false)
+	end
+		
+	swimhum:ChangeState(Enum.HumanoidStateType.Swimming)
+	
+	swimbeat = RunService.Heartbeat:Connect(function()
+		pcall(function()
+			getRoot(speaker.Character).Velocity = ((Humanoid.MoveDirection ~= Vector3.new() or UserInputService:IsKeyDown(Enum.KeyCode.Space)) and getRoot(speaker.Character).Velocity or Vector3.new())
+		end)
+	end)
+		
+	swimming = true
 end)
 
 addcmd('unswim', {'noswim'}, function(args, speaker)
-	if speaker and speaker.Character and speaker.Character:FindFirstChildWhichIsA("Humanoid") then
-		setGravity(oldGrav)
-		swimming = false
-		if gravReset then
-			gravReset:Disconnect()
-		end
-		if swimbeat ~= nil then
-			swimbeat:Disconnect()
-			swimbeat = nil
-		end
-		local Humanoid = speaker.Character:FindFirstChildWhichIsA("Humanoid")
-		local enums = Enum.HumanoidStateType:GetEnumItems()
-		table.remove(enums, table.find(enums, Enum.HumanoidStateType.None))
-		for i, v in pairs(enums) do
-			Humanoid:SetStateEnabled(v, true)
-		end
+	local swimc = speaker.Character
+	locsl swimhum = swimc and swimc:FindFirstChildWhichIsA("Humanoid")
+	setGravity(oldGrav)
+	swimming = false
+	if gravReset then
+		gravReset:Disconnect()
+	end
+	if swimbeat then
+		swimbeat:Disconnect()
+		swimbeat = nil
+	end
+	local enums = Enum.HumanoidStateType:GetEnumItems()
+	table.remove(enums, table.find(enums, Enum.HumanoidStateType.None))
+	if not swimhum then return end
+	for i, v in pairs(enums) do
+		Humanoid:SetStateEnabled(v, true)
 	end
 end)
 
@@ -9175,6 +9182,9 @@ addcmd("featherfall", {"fef"}, function(args, speaker)
 	if ffloop then
 		execCmd("unfeatherfall")
 	end
+	if swimbeat then
+		execCmd("unswim")
+	end
 	local root = speaker.Character and getRoot(speaker.Character)
 	if not root then return end
 
@@ -9205,11 +9215,17 @@ addcmd("unfeatherfall", {"unfef"}, function(args, speaker)
 end)
 
 addcmd("fefvelocity", {"fefvelo", "fefvelocitytarget", "fefvelotarget"}, function(args, speaker)
-	fefVeloTarget = tonumber(args[1]) or -1
+	fvtarg = args[1] or -1
+	if isNumber(args[1]) then
+		fefVeloTarget = tonumber(fvtarg)
+	end
 end)
 
 addcmd("fefgravity", {"fefgrav"}, function(args, speaker)
-	fefGrav = tonumber(args[1]) or 20
+	fgravt = args[1] or 20
+	if isNumber(args[1]) then
+		fefGrav = tonumber(fgravt)
+	end
 end)
 
 addcmd('age',{},function(args, speaker)
