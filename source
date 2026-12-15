@@ -7573,8 +7573,7 @@ addcmd('swim', {}, function(args, speaker)
 	setGravity(0)
 		
 	local swimDied = function()
-		setGravity(oldGrav)
-		swimming = false
+		execCmd("unswim")
 	end
 		
 	gravReset = swimhum.Died:Connect(swimDied)
@@ -9171,7 +9170,7 @@ expectedGrav = workspace.Gravity
 oldGrav = workspace.Gravity
 
 workspace:GetPropertyChangedSignal("Gravity"):Connect(function()
-	if workspace.Gravity ~= expectedGrav then
+	if math.abs(workspace.Gravity - expectedGrav) > 0.001 then -- prevent rounding errors
 		oldGrav = workspace.Gravity
 		expectedGrav = workspace.Gravity
 	end
@@ -9219,14 +9218,14 @@ addcmd("unfeatherfall", {"unfef"}, function(args, speaker)
 end)
 
 addcmd("fefvelocity", {"fefvelo", "fefvelocitytarget", "fefvelotarget"}, function(args, speaker)
-	fvtarg = args[1] or -1
+	local fvtarg = args[1] or -1
 	if isNumber(fvtarg) then
 		fefVeloTarget = tonumber(fvtarg)
 	end
 end)
 
 addcmd("fefgravity", {"fefgrav"}, function(args, speaker)
-	fgravt = args[1] or 20
+	local fgravt = args[1] or 20
 	if isNumber(fgravt) then
 		fefGrav = tonumber(fgravt)
 	end
@@ -10201,7 +10200,9 @@ end)
 addcmd("gravity", {"grav"}, function(args, speaker)
 	local grav = args[1] or oldGrav
 	if isNumber(grav) then
-		setGravity(tonumber(grav))
+		grav = tonumber(grav)
+		oldGrav = grav
+		setGravity(grav)
 	end
 end)
 
