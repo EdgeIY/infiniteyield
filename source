@@ -7588,9 +7588,13 @@ addcmd('swim', {}, function(args, speaker)
 	swimhum:ChangeState(Enum.HumanoidStateType.Swimming)
 	
 	swimbeat = RunService.Heartbeat:Connect(function()
-		pcall(function()
-			getRoot(speaker.Character).Velocity = ((Humanoid.MoveDirection ~= Vector3.new() or UserInputService:IsKeyDown(Enum.KeyCode.Space)) and getRoot(speaker.Character).Velocity or Vector3.new())
-		end)
+		local root = getRoot(speaker.Character)
+		local isMoving = Humanoid.MoveDirection.Magnitude > 0
+		local isJumping = UserInputService:IsKeyDown(Enum.KeyCode.Space)
+
+		if not (isMoving or isJumping) then
+    		root.Velocity = Vector3.zero
+		end
 	end)
 		
 	swimming = true
