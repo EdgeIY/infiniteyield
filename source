@@ -4922,6 +4922,7 @@ CMDs[#CMDs + 1] = {NAME = 'grabtools', DESC = 'Automatically get tools that are 
 CMDs[#CMDs + 1] = {NAME = 'ungrabtools / nograbtools', DESC = 'Disables grabtools'}
 CMDs[#CMDs + 1] = {NAME = 'copytools [player] (CLIENT)', DESC = 'Copies a players tools'}
 CMDs[#CMDs + 1] = {NAME = 'viewbackpack / viewbp [player]', DESC = 'View the tools in a players backpack'}
+CMDs[#CMDs + 1] = {NAME = 'dupetools / clonetools [num]', DESC = 'Duplicates your inventory tools a set amount of times'}
 CMDs[#CMDs + 1] = {NAME = 'droptools', DESC = 'Drops your tools'}
 CMDs[#CMDs + 1] = {NAME = 'droppabletools', DESC = 'Makes your tools droppable'}
 CMDs[#CMDs + 1] = {NAME = 'equiptools', DESC = 'Equips every tool in your inventory at once'}
@@ -11602,66 +11603,100 @@ addcmd('notifyping',{'ping'},function(args, speaker)
 	notify("Ping", math.round(speaker:GetNetworkPing() * 1000) .. "ms")
 end)
 
-addcmd('grabtools', {}, function(args, speaker)
-	local humanoid = speaker.Character:FindFirstChildWhichIsA("Humanoid")
+function grabtools(speaker, new)
+	local char = speaker.Character
+	local humanoid = char and char:FindFirstChildWhichIsA("Humanoid")
+	if not humanoid then return end
+
+	if new then
+		if new:IsA("BackpackItem") and new:FindFirstChild("Handle") then
+			humanoid:EquipTool(new)
+		end
+		return
+	end
+
 	for _, child in ipairs(workspace:GetChildren()) do
-		if speaker.Character and child:IsA("BackpackItem") and child:FindFirstChild("Handle") then
+		if child:IsA("BackpackItem") and child:FindFirstChild("Handle") then
 			humanoid:EquipTool(child)
 		end
 	end
+end
 
-	if grabtoolsFunc then 
-		grabtoolsFunc:Disconnect() 
-	end
+addcmd('grabtools', {}, function(args, speaker)
+	execCmd("ungrabtools nonotify")
+	grabtools(speaker)
 
 	grabtoolsFunc = workspace.ChildAdded:Connect(function(child)
-		if speaker.Character and child:IsA("BackpackItem") and child:FindFirstChild("Handle") then
-			humanoid:EquipTool(child)
-		end
+		grabtools(speaker, child)
 	end)
 
 	notify("Grabtools", "Picking up any dropped tools")
 end)
 
-addcmd('nograbtools',{'ungrabtools'},function(args, speaker)
+addcmd('nograbtools', {'ungrabtools'}, function(args, speaker)
 	if grabtoolsFunc then 
 		grabtoolsFunc:Disconnect() 
+		grabtoolsFunc = nil
 	end
 
-	notify("Grabtools", "Grabtools has been disabled")
-end)
-
-local specifictoolremoval = {}
-addcmd('removespecifictool',{},function(args, speaker)
-	if args[1] and speaker:FindFirstChildOfClass("Backpack") then
-		local tool = string.lower(getstring(1, args))
-		local RST = RunService.RenderStepped:Connect(function()
-			if speaker:FindFirstChildOfClass("Backpack") then
-				for i,v in pairs(speaker:FindFirstChildOfClass("Backpack"):GetChildren()) do
-					if v.Name:lower() == tool then
-						v:Remove()
-					end
-				end
-			end
-		end)
-		specifictoolremoval[tool] = RST
+	if args[1] ~= "nonotify" then
+		notify("Grabtools", "Grabtools has been disabled")
 	end
 end)
 
-addcmd('unremovespecifictool',{},function(args, speaker)
-	if args[1] then
-		local tool = string.lower(getstring(1, args))
-		if specifictoolremoval[tool] ~= nil then
-			specifictoolremoval[tool]:Disconnect()
-			specifictoolremoval[tool] = nil
+specificToolRemoval = {}
+addcmd('removespecifictool', {}, function(args, speaker)
+	if not args[1] then return end
+	local tool = string.lower(getstring(1, args))
+
+	execCmd('unremovespecifictool ' .. tool)
+
+	local rstoolconns = {}
+
+	local function check_dest(item)
+		if item:IsA("BackpackItem") and item.Name:lower() == tool then
+			task.defer(item.Destroy, item)
 		end
 	end
+
+	local function watch_can(container)
+		if not container then return end
+		for _, item in ipairs(container:GetChildren()) do
+			check_dest(item)
+		end
+		table.insert(rstoolconns, container.ChildAdded:Connect(check_dest))
+	end
+
+	local function rstcharadd(char)
+		watch_can(char)
+		watch_can(speaker:WaitForChild("Backpack", 5))
+	end
+
+	if speaker.Character then
+		rstcharadd(speaker.Character)
+	else
+		watch_can(speaker:FindFirstChildOfClass("Backpack"))
+	end
+
+	table.insert(rstoolconns, speaker.CharacterAdded:Connect(rstcharadd))
+	specificToolRemoval[tool] = rstoolconns
 end)
 
-addcmd('clearremovespecifictool',{},function(args, speaker)
-	for obj in pairs(specifictoolremoval) do
-		specifictoolremoval[obj]:Disconnect()
-		specifictoolremoval[obj] = nil
+addcmd('unremovespecifictool', {}, function(args, speaker)
+	if not args[1] then return end
+	local tool = string.lower(getstring(1, args))
+
+	if specificToolRemoval[tool] then
+		for _, conn in ipairs(specificToolRemoval[tool]) do
+			conn:Disconnect()
+		end
+		specificToolRemoval[tool] = nil
+	end
+end)
+
+addcmd('clearremovespecifictool', {}, function(args, speaker)
+	for tool in pairs(specificToolRemoval) do
+		execCmd('unremovespecifictool ' .. tool)
 	end
 end)
 
@@ -11724,16 +11759,23 @@ addcmd('deletelighting', {'dlighting', 'removelighting'}, function(args, speaker
 	end
 end)
 
-addcmd('copytools',{},function(args, speaker)
+addcmd('copytools', {}, function(args, speaker)
+	local backpack = speaker:FindFirstChildOfClass("Backpack")
+	if not backpack then return end
+
 	local players = getPlayer(args[1], speaker)
-	for i,v in pairs(players)do
-		task.spawn(function()
-			for i,v in pairs(Players[v]:FindFirstChildOfClass("Backpack"):GetChildren()) do
-				if v:IsA('Tool') or v:IsA('HopperBin') then
-					v:Clone().Parent = speaker:FindFirstChildOfClass("Backpack")
+	for _, player in ipairs(players) do
+		local target = Players:FindFirstChild(player)
+		if target then
+			local containers = {target:FindFirstChildOfClass("Backpack"), target.Character}
+			for _, container in ipairs(containers) do
+				for _, item in ipairs(container:GetChildren()) do
+					if item:IsA("BackpackItem") then
+						item:Clone().Parent = backpack
+					end
 				end
 			end
-		end)
+		end
 	end
 end)
 
