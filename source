@@ -11038,63 +11038,6 @@ addcmd('unspoofspeed', {'unspoofws', 'unspoofwalkspeed'}, function(args, speaker
 	spoofedSpeed = nil
 end)
 
-addcmd('loopspeed', {'loopws', 'loopwalkspeed'}, function(args, speaker)
-	local Char = speaker.Character
-	local Human = Char and Char:FindFirstChildWhichIsA("Humanoid")
-	if not Human then return end
-
-	local speed = args[2] or args[1] or 16
-	if not isNumber(speed) then return end
-
-	local function WalkSpeedChange()
-		if Char and Human then
-			Human.WalkSpeed = speed
-		end
-	end
-	WalkSpeedChange()
-
-	local function purgeConnection()
-		if HumanModCons.wsLoop then
-			HumanModCons.wsLoop:Disconnect()
-			HumanModCons.wsLoop = nil
-		end
-	end
-	purgeConnection()
-
-	HumanModCons.wsLoop = Human:GetPropertyChangedSignal("WalkSpeed"):Connect(WalkSpeedChange)
-
-	if HumanModCons.wsCA then
-		HumanModCons.wsCA:Disconnect()
-		HumanModCons.wsCA = nil
-	end
-
-	HumanModCons.wsCA = speaker.CharacterAdded:Connect(function(nChar)
-		Char, Human = nChar, nChar:WaitForChild("Humanoid")
-		WalkSpeedChange()
-		purgeConnection()
-		HumanModCons.wsLoop = Human:GetPropertyChangedSignal("WalkSpeed"):Connect(WalkSpeedChange)
-	end)
-end)
-
-addcmd('unloopspeed', {'unloopws', 'unloopwalkspeed'}, function(args, speaker)
-	local Char = speaker.Character
-	local Human = Char and Char:FindFirstChildWhichIsA("Humanoid")
-
-	if HumanModCons.wsLoop then
-		HumanModCons.wsLoop:Disconnect()
-		HumanModCons.wsLoop = nil
-	end
-
-	if HumanModCons.wsCA then
-		HumanModCons.wsCA:Disconnect()
-		HumanModCons.wsCA = nil
-	end
-
-	if Char and Human then
-		Human.WalkSpeed = 16
-	end
-end)
-
 addcmd('jpower', {'jumppower', 'jp'}, function(args, speaker)
 	local humanoid = speaker.Character:FindFirstChildOfClass('Humanoid')
 	local ujpbool = humanoid.UseJumpPower
@@ -11149,67 +11092,130 @@ addcmd('unspoofjumppower', {'unspoofjp', 'unspoofjpower'}, function(args, speake
 	spoofJumpProp = nil
 end)
 
-addcmd('loopjumppower', {'loopjp', 'loopjpower'}, function(args, speaker)
+function resolveProp(Human, prop)
+	if prop == "Jump" then
+		return Human.UseJumpPower and "JumpPower" or "JumpHeight", Human.UseJumpPower and 50 or 7.2
+	end
+	return prop, 16
+end
+
+function stopHumanMod(loopKey, caKey, speaker, prop)
+	if HumanModCons[loopKey] then
+		HumanModCons[loopKey]:Disconnect()
+		HumanModCons[loopKey] = nil
+	end
+
+	if HumanModCons[caKey] then
+		HumanModCons[caKey]:Disconnect()
+		HumanModCons[caKey] = nil
+	end
+
+	if prop then
+		local Char = speaker.Character
+		local Human = Char and Char:FindFirstChildWhichIsA("Humanoid")
+		if Human then
+			local activeProp, defaultVal = resolveProp(Human, prop)
+			Human[activeProp] = defaultVal
+		end
+	end
+end
+
+function startHumanMod(loopKey, caKey, speaker, prop, applyRule)
 	local Char = speaker.Character
 	local Human = Char and Char:FindFirstChildWhichIsA("Humanoid")
 	if not Human then return end
 
-	local ujpbool = Human.UseJumpPower
-	local jpowerlog = ujpbool and "JumpPower" or "JumpHeight"
-	local jpower = args[1] or (ujpbool and 50 or 7.2)
-	if not isNumber(jpower) then return end
+	local activeProp = resolveProp(Human, prop)
 
-	local function JumpPowerChange()
+	local function onPropChange()
 		if Char and Human then
-			Human[jpowerlog] = jpower
+			applyRule(Human, activeProp)
 		end
 	end
-	JumpPowerChange()
 
-	local function purgeConnection()
-		if HumanModCons.jpLoop then
-			HumanModCons.jpLoop:Disconnect()
-			HumanModCons.jpLoop = nil
-		end
-	end
-	purgeConnection()
+	stopHumanMod(loopKey, caKey, speaker)
+	onPropChange()
+	HumanModCons[loopKey] = Human:GetPropertyChangedSignal(activeProp):Connect(onPropChange)
 
-	HumanModCons.jpLoop = Human:GetPropertyChangedSignal(jpowerlog):Connect(JumpPowerChange)
-
-	if HumanModCons.jpCA then
-		HumanModCons.jpCA:Disconnect()
-		HumanModCons.jpCA = nil
-	end
-
-	HumanModCons.jpCA = speaker.CharacterAdded:Connect(function(nChar)
+	HumanModCons[caKey] = speaker.CharacterAdded:Connect(function(nChar)
 		Char, Human = nChar, nChar:WaitForChild("Humanoid")
-		JumpPowerChange()
-		purgeConnection()
-		HumanModCons.jpLoop = Human:GetPropertyChangedSignal(jpowerlog):Connect(JumpPowerChange)
+		activeProp = resolveProp(Human, prop)
+		if HumanModCons[loopKey] then
+			HumanModCons[loopKey]:Disconnect()
+		end
+		onPropChange()
+		HumanModCons[loopKey] = Human:GetPropertyChangedSignal(activeProp):Connect(onPropChange)
+	end)
+end
+
+addcmd('loopspeed', {'loopws', 'loopwalkspeed'}, function(args, speaker)
+	stopHumanMod("bsLoop", "bsCA", speaker)
+	local speed = tonumber(args[2] or args[1] or 16)
+	if not speed then return end
+
+	startHumanMod("wsLoop", "wsCA", speaker, "WalkSpeed", function(Human, prop)
+		Human[prop] = speed
+	end)
+end)
+
+addcmd('unloopspeed', {'unloopws', 'unloopwalkspeed'}, function(args, speaker)
+	stopHumanMod("wsLoop", "wsCA", speaker, "WalkSpeed")
+end)
+
+addcmd('boostspeed', {'boostws', 'boostwalkspeed'}, function(args, speaker)
+	stopHumanMod("wsLoop", "wsCA", speaker)
+	local speedBoost = tonumber(args[1] or 10)
+	local threshold = tonumber(args[2] or 6)
+	if not (speedBoost and threshold) or speedBoost <= 0 then return end
+
+	startHumanMod("bsLoop", "bsCA", speaker, "WalkSpeed", function(Human, prop)
+		if Human[prop] <= threshold + 0.0001 then
+			Human[prop] += speedBoost
+		end
+	end)
+end)
+
+addcmd('unboostspeed', {'unboostws', 'unboostwalkspeed'}, function(args, speaker)
+	stopHumanMod("bsLoop", "bsCA", speaker, "WalkSpeed")
+end)
+
+addcmd('loopjumppower', {'loopjp', 'loopjpower'}, function(args, speaker)
+	stopHumanMod("bjpLoop", "bjpCA", speaker)
+	local Char = speaker.Character
+	local Human = Char and Char:FindFirstChildWhichIsA("Humanoid")
+	if not Human then return end
+
+	local jpower = tonumber(args[1] or (Human.UseJumpPower and 50 or 7.2))
+	if not jpower then return end
+
+	startHumanMod("jpLoop", "jpCA", speaker, "Jump", function(Human, prop)
+		Human[prop] = jpower
 	end)
 end)
 
 addcmd('unloopjumppower', {'unloopjp', 'unloopjpower'}, function(args, speaker)
+	stopHumanMod("jpLoop", "jpCA", speaker, "Jump")
+end)
+
+addcmd('boostjumppower', {'boostjp', 'boostjpower'}, function(args, speaker)
+	stopHumanMod("jpLoop", "jpCA", speaker)
 	local Char = speaker.Character
 	local Human = Char and Char:FindFirstChildWhichIsA("Humanoid")
+	if not Human then return end
 
-	if HumanModCons.jpLoop then
-		HumanModCons.jpLoop:Disconnect()
-		HumanModCons.jpLoop = nil
-	end
+	local jpBoost = tonumber(args[1] or (Human.UseJumpPower and 25 or 4))
+	local threshold = tonumber(args[2] or (Human.UseJumpPower and 20 or 3))
+	if not (jpBoost and threshold) or jpBoost <= 0 then return end
 
-	if HumanModCons.jpCA then
-		HumanModCons.jpCA:Disconnect()
-		HumanModCons.jpCA = nil
-	end
-
-	if Char and Human then
-		if Human.UseJumpPower then
-			Human.JumpPower = 50
-		else
-			Human.JumpHeight = 7.2
+	startHumanMod("bjpLoop", "bjpCA", speaker, "Jump", function(Human, prop)
+		if Human[prop] <= threshold + 0.0001 then
+			Human[prop] += jpBoost
 		end
-	end
+	end)
+end)
+
+addcmd('unboostjumppower', {'unboostjp', 'unboostjpower'}, function(args, speaker)
+	stopHumanMod("bjpLoop", "bjpCA", speaker, "Jump")
 end)
 
 addcmd('tools',{'gears'},function(args, speaker)
