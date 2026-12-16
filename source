@@ -10409,120 +10409,6 @@ addcmd("unflyjump", {"noflyjump"}, function(args, speaker)
 	if flyjump then flyjump:Disconnect() end
 end)
 
-local HumanModCons = {}
-addcmd('autojump', {'ajump'}, function(args, speaker)
-	local Char = speaker.Character
-	local Human = Char and Char:FindFirstChildWhichIsA("Humanoid")
-	if not Human then return end
-
-	local function autoJump()
-		if Char and Human then
-			local adroot = getRoot(Char)
-			if not adroot then return end
-			local check1 = workspace:FindPartOnRay(Ray.new(adroot.Position-Vector3.new(0,1.5,0), adroot.CFrame.lookVector*3), Human.Parent)
-			local check2 = workspace:FindPartOnRay(Ray.new(adroot.Position+Vector3.new(0,1.5,0), adroot.CFrame.lookVector*3), Human.Parent)
-			if check1 or check2 then
-				Human.Jump = true
-			end
-		end
-	end
-	autoJump()
-
-	local function purgeConnection()
-		if HumanModCons.ajLoop then
-			HumanModCons.ajLoop:Disconnect()
-			HumanModCons.ajLoop = nil
-		end
-	end
-	purgeConnection()
-
-	HumanModCons.ajLoop = RunService.RenderStepped:Connect(autoJump)
-
-	if HumanModCons.ajCA then
-		HumanModCons.ajCA:Disconnect()
-		HumanModCons.ajCA = nil
-	end
-
-	HumanModCons.ajCA = speaker.CharacterAdded:Connect(function(nChar)
-		Char, Human = nChar, nChar:WaitForChild("Humanoid")
-		autoJump()
-		purgeConnection()
-		HumanModCons.ajLoop = RunService.RenderStepped:Connect(autoJump)
-	end)
-end)
-
-addcmd('unautojump',{'noautojump', 'noajump', 'unajump'},function(args, speaker)
-	if HumanModCons.ajLoop then
-		HumanModCons.ajLoop:Disconnect()
-		HumanModCons.ajLoop = nil
-	end
-
-	if HumanModCons.ajCA then
-		HumanModCons.ajCA:Disconnect()
-		HumanModCons.ajCA = nil
-	end
-end)
-
-addcmd('edgejump',{'ejump'},function(args, speaker)
-	local Char = speaker.Character
-	local Human = Char and Char:FindFirstChildWhichIsA("Humanoid")
-	if not Human then return end
-
-	-- Method by NoelGamer06 @V3rmillion
-	local state
-	local laststate
-	local lastcf
-	local function edgeJump()
-		if Char and Human then
-			laststate = state
-			state = Human:GetState()
-			local edroot = getRoot(Char)
-			if not edroot then return end
-			if laststate ~= state and state == Enum.HumanoidStateType.Freefall and laststate ~= Enum.HumanoidStateType.Jumping and lastcf then
-				edroot.CFrame = lastcf
-				local jutype = Human.UseJumpPower and Human.JumpPower or math.sqrt(2 * workspace.Gravity * Human.JumpHeight)
-				edroot.Velocity = Vector3.new(edroot.Velocity.X, jutype, edroot.Velocity.Z)
-			end
-			lastcf = edroot.CFrame
-		end
-	end
-	edgeJump()
-
-	local function purgeConnection()
-		if HumanModCons.egLoop then
-			HumanModCons.egLoop:Disconnect()
-			HumanModCons.egLoop = nil
-		end
-	end
-	purgeConnection()
-
-	HumanModCons.egLoop = RunService.RenderStepped:Connect(edgeJump)
-
-	if HumanModCons.egCA then
-		HumanModCons.egCA:Disconnect()
-		HumanModCons.egCA = nil
-	end
-
-	HumanModCons.egCA = speaker.CharacterAdded:Connect(function(nChar)
-		Char, Human = nChar, nChar:WaitForChild("Humanoid")
-		edgeJump()
-		purgeConnection()
-		HumanModCons.egLoop = RunService.RenderStepped:Connect(edgeJump)
-	end)
-end)
-
-addcmd('unedgejump',{'noedgejump', 'noejump', 'unejump'},function(args, speaker)
-	if HumanModCons.egLoop then
-		HumanModCons.egLoop:Disconnect()
-		HumanModCons.egLoop = nil
-	end
-
-	if HumanModCons.egCA then
-		HumanModCons.egCA:Disconnect()
-		HumanModCons.egCA = nil
-	end
-end)
-
 addcmd('bunnyhop',{'bhop'},function(args, speaker)
 	execCmd("unbhop")
 
@@ -11096,6 +10982,8 @@ addcmd('unspoofjumppower', {'unspoofjp', 'unspoofjpower'}, function(args, speake
 	spoofJumpProp = nil
 end)
 
+HumanModCons = {}
+
 function resolveProp(Human, prop)
 	if prop == "Jump" then
 		return Human.UseJumpPower and "JumpPower" or "JumpHeight", Human.UseJumpPower and 50 or 7.2
@@ -11119,6 +11007,29 @@ function stopHumanMod(loopKey, caKey, speaker, prop)
 			Human[activeProp] = defaultVal
 		end
 	end
+end
+
+function startHumanLoop(loopKey, caKey, speaker, createStepCallback)
+	stopHumanMod(loopKey, caKey, speaker)
+
+	local function bindHumanoid(Char)
+		local Human = Char:WaitForChild("Humanoid", 10)
+		if not Human then return end
+
+		if HumanModCons[loopKey] then
+			HumanModCons[loopKey]:Disconnect()
+		end
+
+		local stepFn = createStepCallback(Char, Human)
+		stepFn()
+		HumanModCons[loopKey] = RunService.RenderStepped:Connect(stepFn)
+	end
+
+	if speaker.Character then
+		task.spawn(bindHumanoid, speaker.Character)
+	end
+
+	HumanModCons[caKey] = speaker.CharacterAdded:Connect(bindHumanoid)
 end
 
 function startHumanMod(loopKey, caKey, speaker, prop, applyRule)
@@ -11167,6 +11078,52 @@ function startHumanMod(loopKey, caKey, speaker, prop, applyRule)
 
 	HumanModCons[caKey] = speaker.CharacterAdded:Connect(bindHumanoid)
 end
+
+addcmd('autojump', {'ajump'}, function(args, speaker)
+	startHumanLoop("ajLoop", "ajCA", speaker, function(Char, Human)
+		return function()
+			if not (Char.Parent and Human.Parent) then return end
+			local adroot = getRoot(Char)
+			if not adroot then return end
+
+			local check1 = workspace:FindPartOnRay(Ray.new(adroot.Position - Vector3.new(0, 1.5, 0), adroot.CFrame.lookVector * 3), Human.Parent)
+			local check2 = workspace:FindPartOnRay(Ray.new(adroot.Position + Vector3.new(0, 1.5, 0), adroot.CFrame.lookVector * 3), Human.Parent)
+			if check1 or check2 then
+				Human.Jump = true
+			end
+		end
+	end)
+end)
+
+addcmd('unautojump', {'noautojump', 'noajump', 'unajump'}, function(args, speaker)
+	stopHumanMod("ajLoop", "ajCA", speaker)
+end)
+
+addcmd('edgejump', {'ejump'}, function(args, speaker)
+	-- Method by NoelGamer06 @V3rmillion
+	startHumanLoop("egLoop", "egCA", speaker, function(Char, Human)
+		local state, laststate, lastcf
+
+		return function()
+			if not (Char.Parent and Human.Parent) then return end
+			laststate = state
+			state = Human:GetState()
+			local edroot = getRoot(Char)
+			if not edroot then return end
+
+			if laststate ~= state and state == Enum.HumanoidStateType.Freefall and laststate ~= Enum.HumanoidStateType.Jumping and lastcf then
+				edroot.CFrame = lastcf
+				local jutype = Human.UseJumpPower and Human.JumpPower or math.sqrt(2 * workspace.Gravity * Human.JumpHeight)
+				edroot.Velocity = Vector3.new(edroot.Velocity.X, jutype, edroot.Velocity.Z)
+			end
+			lastcf = edroot.CFrame
+		end
+	end)
+end)
+
+addcmd('unedgejump', {'noedgejump', 'noejump', 'unejump'}, function(args, speaker)
+	stopHumanMod("egLoop", "egCA", speaker)
+end)
 
 addcmd('loopspeed', {'loopws', 'loopwalkspeed'}, function(args, speaker)
 	stopHumanMod("bsLoop", "bsCA", speaker)
