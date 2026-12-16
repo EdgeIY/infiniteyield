@@ -11100,14 +11100,11 @@ function resolveProp(Human, prop)
 end
 
 function stopHumanMod(loopKey, caKey, speaker, prop)
-	if HumanModCons[loopKey] then
-		HumanModCons[loopKey]:Disconnect()
-		HumanModCons[loopKey] = nil
-	end
-
-	if HumanModCons[caKey] then
-		HumanModCons[caKey]:Disconnect()
-		HumanModCons[caKey] = nil
+	for _, key in ipairs({loopKey, caKey, loopKey .. "_ujp"}) do
+		if HumanModCons[key] then
+			HumanModCons[key]:Disconnect()
+			HumanModCons[key] = nil
+		end
 	end
 
 	if prop then
@@ -11121,31 +11118,50 @@ function stopHumanMod(loopKey, caKey, speaker, prop)
 end
 
 function startHumanMod(loopKey, caKey, speaker, prop, applyRule)
-	local Char = speaker.Character
-	local Human = Char and Char:FindFirstChildWhichIsA("Humanoid")
-	if not Human then return end
-
-	local activeProp = resolveProp(Human, prop)
-
-	local function onPropChange()
-		if Char and Human then
-			applyRule(Human, activeProp)
-		end
-	end
-
 	stopHumanMod(loopKey, caKey, speaker)
-	onPropChange()
-	HumanModCons[loopKey] = Human:GetPropertyChangedSignal(activeProp):Connect(onPropChange)
 
-	HumanModCons[caKey] = speaker.CharacterAdded:Connect(function(nChar)
-		Char, Human = nChar, nChar:WaitForChild("Humanoid")
-		activeProp = resolveProp(Human, prop)
+	local isUpdating = false
+
+	local function bindHumanoid(Char)
+		local Human = Char:WaitForChild("Humanoid", 10)
+		if not Human then return end
+
+		local activeProp = resolveProp(Human, prop)
+
+		local function onPropChange()
+			if isUpdating or not Char.Parent or not Human.Parent then return end
+			isUpdating = true
+			applyRule(Human, activeProp)
+			isUpdating = false
+		end
+
 		if HumanModCons[loopKey] then
 			HumanModCons[loopKey]:Disconnect()
 		end
+
 		onPropChange()
 		HumanModCons[loopKey] = Human:GetPropertyChangedSignal(activeProp):Connect(onPropChange)
-	end)
+
+		if prop == "Jump" then
+			if HumanModCons[loopKey .. "_ujp"] then
+				HumanModCons[loopKey .. "_ujp"]:Disconnect()
+			end
+			HumanModCons[loopKey .. "_ujp"] = Human:GetPropertyChangedSignal("UseJumpPower"):Connect(function()
+				activeProp = resolveProp(Human, prop)
+				if HumanModCons[loopKey] then
+					HumanModCons[loopKey]:Disconnect()
+				end
+				onPropChange()
+				HumanModCons[loopKey] = Human:GetPropertyChangedSignal(activeProp):Connect(onPropChange)
+			end)
+		end
+	end
+
+	if speaker.Character then
+		task.spawn(bindHumanoid, speaker.Character)
+	end
+
+	HumanModCons[caKey] = speaker.CharacterAdded:Connect(bindHumanoid)
 end
 
 addcmd('loopspeed', {'loopws', 'loopwalkspeed'}, function(args, speaker)
