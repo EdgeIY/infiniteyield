@@ -10157,9 +10157,17 @@ end)
 addcmd("infsimrad", {"infsimradius", "infsimulationradius", "maxsimrad"}, function(args, speaker)
     if setsimulationradius then
 		setsimulationradius(1e9, 1e9)
+	end
+
+	if sethidden then
+        sethidden(speaker, "MaximumSimulationRadius", 1e9)
+      	sethidden(speaker, "SimulationRadius", 1e9)
+    end
+
+	if not (setsimulationradius or sethidden) then 
+		notify("Incompatible Exploit", "Your exploit does not support this command (missing setsimulationradius/sethiddenproperty)")
+	else
 		return "Set simulation radius to maximum."
-    else
-		notify("Incompatible Exploit", "Your exploit does not support this command (missing setsimulationradius)")
 	end
 end)
 
