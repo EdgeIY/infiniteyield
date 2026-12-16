@@ -4728,7 +4728,8 @@ CMDs[#CMDs + 1] = {NAME = 'instantproximityprompts / instantpp', DESC = 'Disable
 CMDs[#CMDs + 1] = {NAME = 'uninstantproximityprompts / uninstantpp', DESC = 'Undo the cooldown removal'}
 CMDs[#CMDs + 1] = {NAME = 'disableproximityprompts / disablepp', DESC = 'Disables all proximity prompts'}
 CMDs[#CMDs + 1] = {NAME = 'enableproximityprompts / enablepp', DESC = 'Undoes disableproximityprompts'}
-CMDs[#CMDs + 1] = {NAME = 'tpunanchored / tpua [player]', DESC = 'Teleports unanchored parts to a player'}
+CMDs[#CMDs + 1] = {NAME = 'tpunanchored / tpua [player] [loop?]', DESC = 'Teleports unanchored parts to a player'}
+CMDs[#CMDs + 1] = {NAME = 'untpunanchored / untpua', DESC = 'Undoes tpunanchored'}
 CMDs[#CMDs + 1] = {NAME = 'freezeunanchored / freezeua', DESC = 'Freezes unanchored parts'}
 CMDs[#CMDs + 1] = {NAME = 'thawunanchored / thawua / unfreezeua', DESC = 'Unfreezes unanchored parts'}
 CMDs[#CMDs + 1] = {NAME = 'removeterrain / rterrain / noterrain', DESC = 'Removes all terrain'}
@@ -13643,31 +13644,8 @@ end)
 freezingua = nil
 moveuame = nil
 
-badnames = {
-	"Head",
-	"UpperTorso",
-	"LowerTorso",
-	"RightUpperArm",
-	"LeftUpperArm",
-	"RightLowerArm",
-	"LeftLowerArm",
-	"RightHand",
-	"LeftHand",
-	"RightUpperLeg",
-	"LeftUpperLeg",
-	"RightLowerLeg",
-	"LeftLowerLeg",
-	"RightFoot",
-	"LeftFoot",
-	"Torso",
-	"Right Arm",
-	"Left Arm",
-	"Right Leg",
-	"Left Leg",
-	"HumanoidRootPart"
-}
 badmovers = {"BodyMover", "Constraint"}
-frozenParts = {}
+frozenParts = setmetatable({}, { __mode = "k" })
 
 function clearMovers(part)
 	for _, c in pairs(part:GetChildren()) do
@@ -13684,13 +13662,13 @@ function prepareUnanchoredPart(part, speaker, targetPos)
 	if not part:IsA("BasePart") then return nil end
 	if part.Anchored then return nil end
 	if speaker.Character and part:IsDescendantOf(speaker.Character) then return nil end
-	if table.find(badnames, part.Name) then return nil end
+	if part.Parent and (part.Parent:FindFirstChildWhichIsA("Humanoid") or part.Parent:FindFirstChild("Head") or part.Name == "Handle") then
+		return nil
+	end
 
 	clearMovers(part)
 
-	if not table.find(frozenParts, part) then
-		table.insert(frozenParts, part)
-	end
+	frozenParts[part] = true
 
 	local bodypos = Instance.new("BodyPosition")
 	bodypos.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
@@ -13701,7 +13679,7 @@ function prepareUnanchoredPart(part, speaker, targetPos)
 end
 
 addcmd('freezeunanchored', {'freezeua'}, function(args, speaker)
-	execCmd("thawunanchored")
+	execCmd("thawunanchored\\untpua")
 
 	local function freezePart(part)
 		if prepareUnanchoredPart(part, speaker, part.Position) then
@@ -13720,20 +13698,18 @@ addcmd('freezeunanchored', {'freezeua'}, function(args, speaker)
 end)
 
 addcmd('thawunanchored', {'thawua', 'unfreezeunanchored', 'unfreezeua'}, function(args, speaker)
-	execCmd("untpua")
-
 	if freezingua then
 		freezingua:Disconnect()
 		freezingua = nil
 	end
 
-	for _, part in pairs(frozenParts) do
+	for part in pairs(frozenParts) do
 		if part and part.Parent then
 			clearMovers(part)
 		end
 	end
 
-	frozenParts = {}
+	frozenParts = setmetatable({}, { __mode = "k" })
 end)
 
 addcmd('tpunanchored', {'tpua'}, function(args, speaker)
@@ -13768,6 +13744,7 @@ addcmd('untpunanchored', {'untpua'}, function(args, speaker)
 		moveuame:Disconnect()
 		moveuame = nil
 	end
+	execCmd("thawua")
 end)
 
 keycodeMap = {
