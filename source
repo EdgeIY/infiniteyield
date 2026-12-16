@@ -13667,8 +13667,10 @@ function isValidUA(part, speaker)
 	if not part:IsA("BasePart") or part.Anchored then
 		return false
 	end
-	if speaker.Character and part:IsDescendantOf(speaker.Character) then
-		return false
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p.Character and part:IsDescendantOf(p.Character) then
+			return false
+		end
 	end
 	local parent = part.Parent
 	if parent and (parent:FindFirstChildWhichIsA("Humanoid") or parent:FindFirstChild("Head") or part.Name == "Handle") then
@@ -13810,7 +13812,9 @@ addcmd("followunanchored", { "followua" }, function(args, speaker)
 				if part.Parent and bp.Parent and not part.Anchored then
 					bp.Position = pos
 				else
+					if bp and bp.Parent then bp:Destroy() end
 					activeMovers[part] = nil
+					uaState.parts[part] = nil				
 				end
 			end
 		end
