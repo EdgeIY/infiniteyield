@@ -10888,7 +10888,7 @@ addcmd('walktopos',{'walktoposition'},function(args, speaker)
 end)
 
 addcmd('speed',{'ws','walkspeed'},function(args, speaker)
-	local speed = args[2] or args[1] or 16
+	local speed = args[1] or 16
 	if isNumber(speed) then
 		speaker.Character:FindFirstChildOfClass('Humanoid').WalkSpeed = speed
 	end
@@ -10896,7 +10896,7 @@ end)
 
 spoofedSpeed, wsHooked = nil, false
 addcmd('spoofspeed', {'spoofws', 'spoofwalkspeed'}, function(args, speaker)
-	local speed = args[2] or args[1] or 16
+	local speed = args[1] or 16
 	if not isNumber(speed) then return end
 
 	if not hookmetamethod then
@@ -11127,7 +11127,7 @@ end)
 
 addcmd('loopspeed', {'loopws', 'loopwalkspeed'}, function(args, speaker)
 	stopHumanMod("bsLoop", "bsCA", speaker)
-	local speed = tonumber(args[2] or args[1] or 16)
+	local speed = tonumber(args[1] or 16)
 	if not speed then return end
 
 	startHumanMod("wsLoop", "wsCA", speaker, "WalkSpeed", function(Human, prop)
