@@ -4728,8 +4728,10 @@ CMDs[#CMDs + 1] = {NAME = 'instantproximityprompts / instantpp', DESC = 'Disable
 CMDs[#CMDs + 1] = {NAME = 'uninstantproximityprompts / uninstantpp', DESC = 'Undo the cooldown removal'}
 CMDs[#CMDs + 1] = {NAME = 'disableproximityprompts / disablepp', DESC = 'Disables all proximity prompts'}
 CMDs[#CMDs + 1] = {NAME = 'enableproximityprompts / enablepp', DESC = 'Undoes disableproximityprompts'}
-CMDs[#CMDs + 1] = {NAME = 'tpunanchored / tpua [player] [loop?]', DESC = 'Teleports unanchored parts to a player'}
+CMDs[#CMDs + 1] = {NAME = 'tpunanchored / tpua [player] [add?]', DESC = 'Teleports unanchored parts to a player. If add = true, new parts will also tp'}
+CMDs[#CMDs + 1] = {NAME = 'followunanchored / followua [player] [add?]', DESC = 'Tpua but the parts follow the player. If add = true, new parts will also follow'}
 CMDs[#CMDs + 1] = {NAME = 'untpunanchored / untpua', DESC = 'Undoes tpunanchored'}
+CMDs[#CMDs + 1] = {NAME = 'unfollowunanchored / unfollowua', DESC = 'Undoes followunanchored'}
 CMDs[#CMDs + 1] = {NAME = 'freezeunanchored / freezeua', DESC = 'Freezes unanchored parts'}
 CMDs[#CMDs + 1] = {NAME = 'thawunanchored / thawua / unfreezeua', DESC = 'Unfreezes unanchored parts'}
 CMDs[#CMDs + 1] = {NAME = 'removeterrain / rterrain / noterrain', DESC = 'Removes all terrain'}
@@ -13643,6 +13645,9 @@ end)
 
 freezingua = nil
 moveuame = nil
+followingua = nil
+followuame = nil
+followedParts = setmetatable({}, { __mode = "k" })
 
 badmovers = {"BodyMover", "Constraint"}
 frozenParts = setmetatable({}, { __mode = "k" })
@@ -13679,7 +13684,7 @@ function prepareUnanchoredPart(part, speaker, targetPos)
 end
 
 addcmd('freezeunanchored', {'freezeua'}, function(args, speaker)
-	execCmd("thawunanchored\\untpua")
+	execCmd("thawua\\untpua\\unfollowua")
 
 	local function freezePart(part)
 		if prepareUnanchoredPart(part, speaker, part.Position) then
@@ -13713,7 +13718,7 @@ addcmd('thawunanchored', {'thawua', 'unfreezeunanchored', 'unfreezeua'}, functio
 end)
 
 addcmd('tpunanchored', {'tpua'}, function(args, speaker)
-	execCmd("untpua")
+	execCmd("thawua\\untpua\\unfollowua")
 	local tpuaplrd = getPlayer(args[1], speaker)[1]
 	local tpuaplr = tpuaplrd and Players:FindFirstChild(tpuaplrd)
 	local hook_laterua = parseBoolean(args[2], false)
@@ -13745,6 +13750,80 @@ addcmd('untpunanchored', {'untpua'}, function(args, speaker)
 		moveuame = nil
 	end
 	execCmd("thawua")
+end)
+
+addcmd('followunanchored', {'followua'}, function(args, speaker)
+	execCmd("thawua\\untpua\\unfollowua")
+	local followuaplrd = getPlayer(args[1], speaker)[1]
+	local followuaplr = followuaplrd and Players:FindFirstChild(followuaplrd)
+	local hook_laterua = parseBoolean(args[2], false)
+
+	if not followuaplr or not followuaplr.Character then return end
+	if not followuaplr.Character:FindFirstChild("Head") then return end
+
+	execCmd("infsimrad nonotify")
+
+	local activeMovers = setmetatable({}, { __mode = "k" })
+
+	local function followPart(part)
+		local head = followuaplr.Character and followuaplr.Character:FindFirstChild("Head")
+		if not head then return end
+
+		local bodypos = prepareUnanchoredPart(part, speaker, head.Position)
+		if bodypos then
+			followedParts[part] = true
+			activeMovers[part] = bodypos
+		end
+	end
+
+	for _, part in pairs(workspace:GetDescendants()) do
+		followPart(part)
+	end
+
+	if hook_laterua then
+		followuame = workspace.DescendantAdded:Connect(followPart)
+	end
+
+	followingua = task.spawn(function()
+		while task.wait(0.05) do
+			if not followuaplr or not followuaplr.Parent then
+				followingua = nil
+				break
+			end
+			local char = followuaplr and followuaplr.Character
+			local head = char and char:FindFirstChild("Head")
+			if not head then continue end
+
+			local targetPos = head.Position
+			for part, bodypos in pairs(activeMovers) do
+				if part and part.Parent and bodypos and bodypos.Parent and not part.Anchored then
+					bodypos.Position = targetPos
+				else
+					activeMovers[part] = nil
+				end
+			end
+		end
+	end)
+end)
+
+addcmd('unfollowunanchored', {'unfollowua'}, function(args, speaker)
+	if followingua then
+		task.cancel(followingua)
+		followingua = nil
+	end
+
+	if followuame then
+		followuame:Disconnect()
+		followuame = nil
+	end
+
+	for part in pairs(followedParts) do
+		if part and part.Parent then
+			clearMovers(part)
+		end
+	end
+
+	followedParts = setmetatable({}, { __mode = "k" })
 end)
 
 keycodeMap = {
