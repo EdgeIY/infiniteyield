@@ -11553,6 +11553,9 @@ addcmd('unfriend',{},function(args, speaker)
 end)
 
 function matchesInstancePath(inst, query, useClass)
+	query = query:match("^%s*(.-)%s*$"):gsub("^game%.", "")
+	if query == "" then return false end
+
 	local leaf = useClass and inst.ClassName:lower() or inst.Name:lower()
 	if leaf == query then
 		return true
