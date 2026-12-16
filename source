@@ -13643,18 +13643,18 @@ addcmd("phonebook", {"call"}, function(args, speaker)
 	end
 end)
 
-freezingua = nil
-moveuame = nil
-followingua = nil
-followuame = nil
-followedParts = setmetatable({}, { __mode = "k" })
+uaState = {
+	mode = nil,
+	conn = nil,
+	loopThread = nil,
+	parts = setmetatable({}, { __mode = "k" }),
+}
 
-badmovers = {"BodyMover", "Constraint"}
-frozenParts = setmetatable({}, { __mode = "k" })
+badmovers = { "BodyMover", "Constraint" }
 
 function clearMovers(part)
-	for _, c in pairs(part:GetChildren()) do
-		for _, mv in badmovers do
+	for _, c in ipairs(part:GetChildren()) do
+		for _, mv in ipairs(badmovers) do
 			if c:IsA(mv) then
 				c:Destroy()
 				break
@@ -13663,141 +13663,152 @@ function clearMovers(part)
 	end
 end
 
-function prepareUnanchoredPart(part, speaker, targetPos)
-	if not part:IsA("BasePart") then return nil end
-	if part.Anchored then return nil end
-	if speaker.Character and part:IsDescendantOf(speaker.Character) then return nil end
-	if part.Parent and (part.Parent:FindFirstChildWhichIsA("Humanoid") or part.Parent:FindFirstChild("Head") or part.Name == "Handle") then
-		return nil
+function isValidUA(part, speaker)
+	if not part:IsA("BasePart") or part.Anchored then
+		return false
 	end
+	if speaker.Character and part:IsDescendantOf(speaker.Character) then
+		return false
+	end
+	local parent = part.Parent
+	if parent and (parent:FindFirstChildWhichIsA("Humanoid") or parent:FindFirstChild("Head") or part.Name == "Handle") then
+		return false
+	end
+	return true
+end
 
+function attachBodyPos(part, targetPos)
 	clearMovers(part)
-
-	frozenParts[part] = true
+	uaState.parts[part] = true
 
 	local bodypos = Instance.new("BodyPosition")
 	bodypos.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
 	bodypos.Position = targetPos
 	bodypos.Parent = part
-
 	return bodypos
 end
 
-addcmd('freezeunanchored', {'freezeua'}, function(args, speaker)
-	execCmd("thawua\\untpua\\unfollowua")
-
-	local function freezePart(part)
-		if prepareUnanchoredPart(part, speaker, part.Position) then
-			local bodygyro = Instance.new("BodyGyro")
-			bodygyro.CFrame = part.CFrame
-			bodygyro.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
-			bodygyro.Parent = part
-		end
+function stopUnanchored(expectedMode)
+	if expectedMode and uaState.mode ~= expectedMode then
+		return
 	end
 
-	for _, part in pairs(workspace:GetDescendants()) do
-		freezePart(part)
+	if uaState.conn then
+		uaState.conn:Disconnect()
+		uaState.conn = nil
 	end
 
-	freezingua = workspace.DescendantAdded:Connect(freezePart)
-end)
-
-addcmd('thawunanchored', {'thawua', 'unfreezeunanchored', 'unfreezeua'}, function(args, speaker)
-	if freezingua then
-		freezingua:Disconnect()
-		freezingua = nil
+	if uaState.loopThread then
+		task.cancel(uaState.loopThread)
+		uaState.loopThread = nil
 	end
 
-	for part in pairs(frozenParts) do
+	for part in pairs(uaState.parts) do
 		if part and part.Parent then
 			clearMovers(part)
 		end
 	end
 
-	frozenParts = setmetatable({}, { __mode = "k" })
+	uaState.parts = setmetatable({}, { __mode = "k" })
+	uaState.mode = nil
+end
+
+function getHead(plr_arg, speaker)
+	local name = getPlayer(plr_arg, speaker)[1]
+	local plr = name and Players:FindFirstChild(name)
+	local char = plr and plr.Character
+	local head = char and char:FindFirstChild("Head")
+	return plr, head
+end
+
+function uaAdd(keep_watch, handler)
+	for _, desc in ipairs(workspace:GetDescendants()) do
+		handler(desc)
+	end
+	if keep_watch then
+		uaState.conn = workspace.DescendantAdded:Connect(handler)
+	end
+end
+
+addcmd("freezeunanchored", { "freezeua" }, function(args, speaker)
+	stopUnanchored()
+	uaState.mode = "freeze"
+	execCmd("infsimrad nonotify")
+
+	local function freezePart(part)
+		if not isValidUA(part, speaker) then return end
+		attachBodyPos(part, part.Position)
+
+		local bodygyro = Instance.new("BodyGyro")
+		bodygyro.CFrame = part.CFrame
+		bodygyro.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
+		bodygyro.Parent = part
+	end
+
+	uaAdd(true, freezePart)
 end)
 
-addcmd('tpunanchored', {'tpua'}, function(args, speaker)
-	execCmd("thawua\\untpua\\unfollowua")
-	local tpuaplrd = getPlayer(args[1], speaker)[1]
-	local tpuaplr = tpuaplrd and Players:FindFirstChild(tpuaplrd)
-	local hook_laterua = parseBoolean(args[2], false)
+addcmd("thawunanchored", { "thawua", "unfreezeunanchored", "unfreezeua" }, function()
+	stopUnanchored("freeze")
+end)
 
-	if not tpuaplrd or not tpuaplr.Character then return end
-	if not tpuaplr.Character:FindFirstChild('Head') then return end
+addcmd("tpunanchored", { "tpua" }, function(args, speaker)
+	stopUnanchored()
+	local target_ua_plr, head = getHead(args[1], speaker)
+	if not target_ua_plr or not head then return end
 
+	local keep_watch = parseBoolean(args[2], false)
+	uaState.mode = "tp"
 	execCmd("infsimrad nonotify")
 
 	local function tpPart(part)
-		local head = tpuaplr.Character and tpuaplr.Character:FindFirstChild("Head")
-		if not head then return end
-
-		prepareUnanchoredPart(part, speaker, head.Position)
+		if not isValidUA(part, speaker) then return end
+		local plr_cur_head = target_ua_plr.Character and target_ua_plr.Character:FindFirstChild("Head")
+		if not plr_cur_head then return end
+		attachBodyPos(part, plr_cur_head.Position)
 	end
 
-	for _, part in pairs(workspace:GetDescendants()) do
-		tpPart(part)
-	end
-
-	if hook_laterua then
-		moveuame = workspace.DescendantAdded:Connect(tpPart)
-	end
+	uaAdd(keep_watch, tpPart)
 end)
 
-addcmd('untpunanchored', {'untpua'}, function(args, speaker)
-	if moveuame then
-		moveuame:Disconnect()
-		moveuame = nil
-	end
-	execCmd("thawua")
+addcmd("untpunanchored", { "untpua" }, function()
+	stopUnanchored("tp")
 end)
 
-addcmd('followunanchored', {'followua'}, function(args, speaker)
-	execCmd("thawua\\untpua\\unfollowua")
-	local followuaplrd = getPlayer(args[1], speaker)[1]
-	local followuaplr = followuaplrd and Players:FindFirstChild(followuaplrd)
-	local hook_laterua = parseBoolean(args[2], false)
+addcmd("followunanchored", { "followua" }, function(args, speaker)
+	stopUnanchored()
+	local target_ua_plr, head = getHead(args[1], speaker)
+	if not target_ua_plr or not head then return end
 
-	if not followuaplr or not followuaplr.Character then return end
-	if not followuaplr.Character:FindFirstChild("Head") then return end
-
+	local keep_watch = parseBoolean(args[2], false)
+	uaState.mode = "follow"
 	execCmd("infsimrad nonotify")
 
 	local activeMovers = setmetatable({}, { __mode = "k" })
 
 	local function followPart(part)
-		local head = followuaplr.Character and followuaplr.Character:FindFirstChild("Head")
-		if not head then return end
-
-		local bodypos = prepareUnanchoredPart(part, speaker, head.Position)
-		if bodypos then
-			followedParts[part] = true
-			activeMovers[part] = bodypos
-		end
+		if not isValidUA(part, speaker) then return end
+		local plr_cur_head = target_ua_plr.Character and target_ua_plr.Character:FindFirstChild("Head")
+		if not plr_cur_head then return end
+		activeMovers[part] = attachBodyPos(part, plr_cur_head.Position)
 	end
 
-	for _, part in pairs(workspace:GetDescendants()) do
-		followPart(part)
-	end
+	uaAdd(keep_watch, followPart)
 
-	if hook_laterua then
-		followuame = workspace.DescendantAdded:Connect(followPart)
-	end
-
-	followingua = task.spawn(function()
+	uaState.loopThread = task.spawn(function()
 		while task.wait(0.05) do
-			if not followuaplr or not followuaplr.Parent then
-				followingua = nil
+			if not target_ua_plr.Parent then
+				stopUnanchored("follow")
 				break
 			end
-			local char = followuaplr and followuaplr.Character
-			local head = char and char:FindFirstChild("Head")
-			if not head then continue end
+			local char = target_ua_plr.Character
+			local plr_cur_head = char and char:FindFirstChild("Head")
+			if not plr_cur_head then continue end
 
-			local targetPos = head.Position
-			for part, bodypos in pairs(activeMovers) do
-				if part and part.Parent and bodypos and bodypos.Parent and not part.Anchored then
-					bodypos.Position = targetPos
+			local pos = plr_cur_head.Position
+			for part, bp in pairs(activeMovers) do
+				if part.Parent and bp.Parent and not part.Anchored then
+					bp.Position = pos
 				else
 					activeMovers[part] = nil
 				end
@@ -13806,24 +13817,8 @@ addcmd('followunanchored', {'followua'}, function(args, speaker)
 	end)
 end)
 
-addcmd('unfollowunanchored', {'unfollowua'}, function(args, speaker)
-	if followingua then
-		task.cancel(followingua)
-		followingua = nil
-	end
-
-	if followuame then
-		followuame:Disconnect()
-		followuame = nil
-	end
-
-	for part in pairs(followedParts) do
-		if part and part.Parent then
-			clearMovers(part)
-		end
-	end
-
-	followedParts = setmetatable({}, { __mode = "k" })
+addcmd("unfollowunanchored", { "unfollowua" }, function()
+	stopUnanchored("follow")
 end)
 
 keycodeMap = {
