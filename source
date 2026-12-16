@@ -13640,8 +13640,10 @@ addcmd("phonebook", {"call"}, function(args, speaker)
 	end
 end)
 
-local freezingua = nil
-local badnames = {
+freezingua = nil
+moveuame = nil
+
+badnames = {
 		"Head",
 		"UpperTorso",
 		"LowerTorso",
@@ -13664,8 +13666,9 @@ local badnames = {
 		"Left Leg",
 		"HumanoidRootPart"
 }
-
+badmovers = {"BodyMover", "Constraint"}
 frozenParts = {}
+
 addcmd('freezeunanchored',{'freezeua'},function(args, speaker)
 	execCmd("thawunanchored")
 
@@ -13683,9 +13686,11 @@ addcmd('freezeunanchored',{'freezeua'},function(args, speaker)
 			end
 
 			if not BADD then
-				for i,c in pairs(v:GetChildren()) do
-					if c:IsA("BodyPosition") or c:IsA("BodyGyro") then
-						c:Destroy()
+				for i, c in pairs(v:GetChildren()) do
+					for _, mv in badmovers do
+						if c:IsA(mv) then 
+							c:Destroy()
+						end
 					end
 				end
 
@@ -13716,12 +13721,15 @@ end)
 addcmd('thawunanchored',{'thawua','unfreezeunanchored','unfreezeua'},function(args, speaker)
 	if freezingua then
 		freezingua:Disconnect()
+		freezingua = nil
 	end
 
 	for i,v in pairs(frozenParts) do
 		for i,c in pairs(v:GetChildren()) do
-			if c:IsA("BodyPosition") or c:IsA("BodyGyro") then
-				c:Destroy()
+			for _, mv in badmovers do
+				if c:IsA(mv) then 
+					c:Destroy()
+				end
 			end
 		end
 	end
@@ -13730,37 +13738,56 @@ addcmd('thawunanchored',{'thawua','unfreezeunanchored','unfreezeua'},function(ar
 end)
 
 addcmd('tpunanchored',{'tpua'},function(args, speaker)
+	execCmd("untpua")
 	local tpuaplrd = getPlayer(args[1], speaker)[1]
 	local tpuaplr = tpuaplrd and Players:FindFirstChild(tpuaplrd)
+	local hook_laterua = parseBoolean(args[2], false)
 
 	if not tpuaplrd or not tpuaplr.Character then return end
 	if not tpuaplr.Character:FindFirstChild('Head') then return end
-	local Forces = {}
+
+	execCmd("infsimrad nonotify")
 	
-	for _, part in pairs(workspace:GetDescendants()) do
-		execCmd("infsimrad nonotify")
-		if not part:IsA("BasePart") then continue end
-		if part.Anchored or part:IsDescendantOf(speaker.Character) then continue end
-		if table.find(badnames, part.Name) then continue end
+	local function TPUAME(part)
+		local head = tpuaplr.Character and tpuaplr.Character:FindFirstChild("Head")
+		if not head then return end
+
+		if not part:IsA("BasePart") then return end
+		if part.Anchored or part:IsDescendantOf(speaker.Character) then return end
+		if table.find(badnames, part.Name) then return end
+
 		for i,c in pairs(part:GetChildren()) do
-			if c:IsA("BodyPosition") or c:IsA("BodyGyro") then
-				c:Destroy()
+			for _, mv in badmovers do
+				if c:IsA(mv) then 
+					c:Destroy()
+				end
 			end
 		end
-		
+
+		if not table.find(frozenParts, part) then
+    		table.insert(frozenParts, part)
+		end
+
 		local ForceInstance = Instance.new("BodyPosition")
 		ForceInstance.Parent = part
 		ForceInstance.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
 
-		table.insert(Forces, ForceInstance)
-		if not table.find(frozenParts,part) then
-			table.insert(frozenParts,part)
-		end
+		ForceInstance.Position = head.Position
 	end
 
-	for i,c in pairs(Forces) do
-		execCmd("infsimrad nonotify")
-		c.Position = tpuaplr.Character.Head.Position
+	for _, part in pairs(workspace:GetDescendants()) do
+		TPUAME(part)
+	end
+
+	if hook_laterua then
+		moveuame = workspace.DescendantAdded:Connect(TPUAME)
+	end
+end)
+
+addcmd('untpunanchored',{'untpua'},function(args, speaker)
+	if moveuame then 
+		moveuame:Disconnect() 
+		moveuame = nil 
 	end
 end)
 
