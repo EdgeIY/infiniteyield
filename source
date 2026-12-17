@@ -11560,7 +11560,9 @@ function matchesInstancePath(inst, query, useClass)
 	if leaf == query then
 		return true
 	end
-	if not string.find(query, ".", 1, true) and not string.find(query, ":getchildren()", 1, true) then
+
+	local hasGetChildren = string.find(query, ":getchildren()", 1, true) ~= nil
+	if not string.find(query, ".", 1, true) and not hasGetChildren then
 		return false
 	end
 
@@ -11572,18 +11574,27 @@ function matchesInstancePath(inst, query, useClass)
 	while parent and parent ~= game do
 		local parentLabel = (parent == workspace) and "workspace" or parent.Name:lower()
 
-		local idx = table.find(parent:GetChildren(), node)
-		if idx then
-			local indexedPath = parentLabel .. ":getchildren()[" .. idx .. "]" .. (path ~= "" and ("." .. path) or "")
-			if node == inst then
-				indexedPath = parentLabel .. ":getchildren()[" .. idx .. "]"
-			else
-				local subPath = path:match("^[^%.]+%.(.+)$")
-				indexedPath = parentLabel .. ":getchildren()[" .. idx .. "]" .. (subPath and ("." .. subPath) or "")
-			end
+		if hasGetChildren then
+			local idx = table.find(parent:GetChildren(), node)
+			if idx then
+				local childExpr = ":getchildren()[" .. idx .. "]"
+				local indexedPath = (node == inst)
+					and (parentLabel .. childExpr)
+					or (parentLabel .. childExpr .. "." .. path:match("^[^%.]+%.(.+)$"))
 
-			if indexedPath == query or indexedPath:sub(-#suffix) == suffix then
-				return true
+				if indexedPath == query or indexedPath:sub(-#suffix) == suffix then
+					return true
+				end
+				if string.find(query, childExpr, 1, true) then
+					path = (node == inst) and childExpr or (childExpr .. "." .. path:match("^[^%.]+%.(.+)$"))
+					path = parentLabel .. path
+					if #path >= #query and (path == query or path:sub(-#suffix) == suffix) then
+						return true
+					end
+					node = parent
+					parent = parent.Parent
+					continue
+				end
 			end
 		end
 
