@@ -2959,7 +2959,7 @@ defaultsettings = {
 	guiScale = defaultGuiScale;
 	espTransparency = 0.3;
 	partEspColor = "Lime green";
-	espColor = "White";
+	espColor = nil;
 	keepIY = true;
 	logsEnabled = false;
 	jLogsEnabled = false;
@@ -2985,7 +2985,7 @@ useFactorySettings = function()
 	KeepInfYield = true
 	espTransparency = 0.3
 	partEspColor = "Lime green"
-	espColor = "White"
+	espColor = nil
 	logsEnabled = false
 	jLogsEnabled = false
 	logsWebhook = nil
@@ -3094,7 +3094,7 @@ function saves()
 					if vtype(json.keepIY, "boolean") then KeepInfYield = json.keepIY else KeepInfYield = true end
 					if vtype(json.espTransparency, "number") then espTransparency = json.espTransparency else espTransparency = 0.3 end
 					if vtype(json.partEspColor, "string") then partEspColor = json.partEspColor else partEspColor = "Lime green" end
-					if vtype(json.espColor, "string") then espColor = json.espColor else espColor = "White" end
+					if vtype(json.espColor, "string") then espColor = json.espColor else espColor = nil end
 					if vtype(json.logsEnabled, "boolean") then logsEnabled = json.logsEnabled else logsEnabled = false end
 					if vtype(json.jLogsEnabled, "boolean") then jLogsEnabled = json.jLogsEnabled else jLogsEnabled = false end
 					if vtype(json.logsWebhook, "string") then logsWebhook = json.logsWebhook else logsWebhook = nil end
@@ -5819,10 +5819,10 @@ function ESP(plr, logic, esp_type, isLocate)
 					a.Size = n.Size
 					a.Transparency = espTransparency
 					a.Color3 = parseColor(espColor)
-					ìf logic == true then
+					if logic == true then
 						a.Color = BrickColor.new(plr.TeamColor == Players.LocalPlayer.TeamColor and "Bright green" or "Bright red")
 					else
-						a.Color3 = parseColor(espColor)
+						a.Color3 = (espColor and parseColor(espColor)) or plr.TeamColor.Color
 					end
 				end
 			end
@@ -8402,7 +8402,7 @@ addcmd('espcolor', {}, function(args, speaker)
 				if box:IsA("BoxHandleAdornment") then
 					if customColor then
 						box.Color3 = customColor
-					elseif targetPlr then
+					elseif esptgpl then
 						box.Color = esptgpl.TeamColor
 					end
 				end
