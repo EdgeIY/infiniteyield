@@ -9500,7 +9500,7 @@ addcmd("vehiclebring", {"vbring", "vbri", "vehiclebri"}, function(args, speaker)
     if vehicleModel and vehicleModel.Parent then
         seat.AssemblyLinearVelocity = Vector3.zero
         seat.AssemblyAngularVelocity = Vector3.zero
-        vehicleModel:PivotTo(originalPivot)
+        vehicleModel:PivotTo(originalPivot + Vector3.new(0, 3, 0))
     end
 end)
 
