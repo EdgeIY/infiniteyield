@@ -5160,6 +5160,25 @@ function getstring(begin, args)
     return table.concat(args or cargs, " ", begin)
 end
 
+function parseColor(input)
+	local hex = input:match("^#?(%x%x%x%x%x%x)$")
+	if hex then
+		return Color3.fromHex(hex)
+	end
+
+	local r, g, b = input:match("^(%d+)[,%s]+(%d+)[,%s]+(%d+)$")
+	if r and g and b then
+		return Color3.fromRGB(math.clamp(tonumber(r), 0, 255), math.clamp(tonumber(g), 0, 255), math.clamp(tonumber(b), 0, 255))
+	end
+
+	local bc = BrickColor.new(input)
+	if bc.Name:lower() == input:lower() then
+		return bc.Color
+	end
+
+	return nil
+end
+
 findCmd=function(cmd_name)
 	for i,v in pairs(cmds)do
 		if v.NAME:lower()==cmd_name:lower() or FindInTable(v.ALIAS,cmd_name:lower()) then
@@ -8256,25 +8275,6 @@ CNespParts = {}
 activeAdornments = {}
 partEspTrigger = nil
 
-function parseColor(input)
-	local hex = input:match("^#?(%x%x%x%x%x%x)$")
-	if hex then
-		return Color3.fromHex(hex)
-	end
-
-	local r, g, b = input:match("^(%d+)[,%s]+(%d+)[,%s]+(%d+)$")
-	if r and g and b then
-		return Color3.fromRGB(math.clamp(tonumber(r), 0, 255), math.clamp(tonumber(g), 0, 255), math.clamp(tonumber(b), 0, 255))
-	end
-
-	local bc = BrickColor.new(input)
-	if bc.Name:lower() == input:lower() then
-		return bc.Color
-	end
-
-	return nil
-end
-
 function cleanupTrigger()
 	if #espParts == 0 and #CNespParts == 0 and partEspTrigger then
 		partEspTrigger:Disconnect()
@@ -8292,7 +8292,7 @@ function createPartEsp(part, tag)
 	a.ZIndex = 0
 	a.Size = part.Size
 	a.Transparency = espTransparency
-	a.Color3 = parseColor(partEspColor)
+	a.Color3 = parseColor(partEspColor) or Color3.fromRGB(0, 255, 0)
 	a.Parent = part
 
 	local sizeConn = part:GetPropertyChangedSignal("Size"):Connect(function()
@@ -8386,7 +8386,7 @@ addcmd('uncnpartesp', {'nocnpartesp', 'unclassnamepartesp', 'noclassnamepartesp'
 	removePartEsp(CNespParts, "_PCNESP", args)
 end)
 
-addcmd('espcolor', {}, function(args, speaker)
+addcmd('espcolor', {'ecolor'}, function(args, speaker)
 	local customColor
 	local label
 
@@ -8426,7 +8426,7 @@ addcmd('espcolor', {}, function(args, speaker)
 	notify("ESP", "Assigned color as " .. label)
 end)
 
-addcmd('partespcolor', {}, function(args, speaker)
+addcmd('partespcolor', {'pecolor'}, function(args, speaker)
 	local color3Value
 	local displayLabel
 
