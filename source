@@ -9462,19 +9462,32 @@ addcmd("vehiclebring", {"vbring", "vbri", "vehiclebri"}, function(args, speaker)
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
     if not humanoid then return end
 
-    local seat = humanoid.SeatPart
-    if not seat then
-        notify("Vehicle Goto", "Make sure you're sitting in a vehicle.")
+    local driverSeat = humanoid.SeatPart
+    if not driverSeat then
+        notify("Vehicle Bring", "Make sure you're sitting in a vehicle.")
         return
     end
 
-    local vehicleModel = seat:FindFirstAncestorWhichIsA("Model")
+    local vehicleModel = driverSeat:FindFirstAncestorWhichIsA("Model")
     while vehicleModel and vehicleModel.Parent and vehicleModel.Parent ~= workspace and vehicleModel.Parent:IsA("Model") do
         vehicleModel = vehicleModel.Parent
     end
 
     if not vehicleModel then
-        notify("Vehicle Goto", "Could not find a valid vehicle model.")
+        notify("Vehicle Bring", "Could not find a valid vehicle model.")
+        return
+    end
+
+    local targetSeat = nil
+    for _, desc in ipairs(vehicleModel:GetDescendants()) do
+        if (desc:IsA("Seat") or desc:IsA("VehicleSeat")) and desc ~= driverSeat and not desc.Occupant then
+            targetSeat = desc
+            break
+        end
+    end
+
+    if not targetSeat then
+        notify("Vehicle Bring", "No empty passenger seats found in this vehicle.")
         return
     end
 
@@ -9483,24 +9496,39 @@ addcmd("vehiclebring", {"vbring", "vbri", "vehiclebri"}, function(args, speaker)
     if not vgototarget then return end
    
     local vgotochar = vgototarget.Character
+    local targetHumanoid = vgotochar and vgotochar:FindFirstChildOfClass("Humanoid")
     local vgotoroot = vgotochar and getRoot(vgotochar)
-    if not vgotoroot then return end
+    if not vgotoroot or not targetHumanoid then return end
 
     local originalPivot = vehicleModel:GetPivot()
+    local maxWaitTime = tonumber(args[2]) or 3
+    local startTime = tick()
 
-    seat.AssemblyLinearVelocity = Vector3.zero
-    seat.AssemblyAngularVelocity = Vector3.zero
-    
-    local tcf = CFrame.new(vgotoroot:GetPivot().Position + Vector3.new(0, 3, 0))
-    local offsetFromSeat = seat.CFrame:ToObjectSpace(vehicleModel:GetPivot())
-    vehicleModel:PivotTo(tcf * offsetFromSeat)
+    while tick() - startTime < maxWaitTime do
+        if targetSeat.Occupant == targetHumanoid or targetHumanoid.SeatPart ~= nil then
+            break
+        end
 
-    local waitTime = tonumber(args[2]) or 3
-    task.wait(waitTime)
+        if not vgotoroot or not vgotoroot.Parent or not vehicleModel or not vehicleModel.Parent then
+            break
+        end
+
+        driverSeat.AssemblyLinearVelocity = Vector3.zero
+        driverSeat.AssemblyAngularVelocity = Vector3.zero
+
+        local predictedPos = vgotoroot.Position + (vgotoroot.AssemblyLinearVelocity * 0.15)
+        local tcf = CFrame.new(predictedPos + Vector3.new(0, 1.5, 0))
+        local offsetFromPassengerSeat = targetSeat.CFrame:ToObjectSpace(vehicleModel:GetPivot())
+        
+        vehicleModel:PivotTo(tcf * offsetFromPassengerSeat)
+        task.wait()
+    end
+
+    task.wait(0.15)
 
     if vehicleModel and vehicleModel.Parent then
-        seat.AssemblyLinearVelocity = Vector3.zero
-        seat.AssemblyAngularVelocity = Vector3.zero
+        driverSeat.AssemblyLinearVelocity = Vector3.zero
+        driverSeat.AssemblyAngularVelocity = Vector3.zero
         vehicleModel:PivotTo(originalPivot + Vector3.new(0, 3, 0))
     end
 end)
