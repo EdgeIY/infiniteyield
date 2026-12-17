@@ -9457,14 +9457,15 @@ addcmd("vehiclegoto", {"vgoto", "vtp", "vehicletp"}, function(args, speaker)
     -- vehicleModel:PivotTo(vgotoroot:GetPivot() * CFrame.new(0, 3, 0))
 end)
 
-addcmd("vehiclebring", {"vbring", "vbri", "vehiclebri"}, function(args, speaker)
+addcmd("carkill", {"ckill", "vkill", "vehiclekill"}, function(args, speaker)
     local character = speaker.Character
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-    if not humanoid then return end
+    local rootPart = character and getRoot(character)
+    if not humanoid or not rootPart then return end
 
     local driverSeat = humanoid.SeatPart
     if not driverSeat then
-        notify("Vehicle Bring", "Make sure you're sitting in a vehicle.")
+        notify("Car Kill", "Make sure you're sitting in a vehicle.")
         return
     end
 
@@ -9474,7 +9475,7 @@ addcmd("vehiclebring", {"vbring", "vbri", "vehiclebri"}, function(args, speaker)
     end
 
     if not vehicleModel then
-        notify("Vehicle Bring", "Could not find a valid vehicle model.")
+        notify("Car Kill", "Could not find a valid vehicle model.")
         return
     end
 
@@ -9486,7 +9487,7 @@ addcmd("vehiclebring", {"vbring", "vbri", "vehiclebri"}, function(args, speaker)
     end
 
     if #openSeats == 0 then
-        notify("Vehicle Bring", "No empty passenger seats found.")
+        notify("Car Kill", "No empty passenger seats found.")
         return
     end
 
@@ -9508,7 +9509,7 @@ addcmd("vehiclebring", {"vbring", "vbri", "vehiclebri"}, function(args, speaker)
     if not vgotoroot or not targetHumanoid then return end
 
     local originalPrimary = vehicleModel.PrimaryPart
-    local originalPivot = vehicleModel:GetPivot()
+    local safeReturnCFrame = rootPart.CFrame
 
     local maxWaitTime = tonumber(args[2]) or 8
     local timeout = tick() + maxWaitTime
@@ -9561,7 +9562,6 @@ addcmd("vehiclebring", {"vbring", "vbri", "vehiclebri"}, function(args, speaker)
 
         driverSeat.AssemblyLinearVelocity = Vector3.zero
         driverSeat.AssemblyAngularVelocity = Vector3.zero
-
         vehicleModel.PrimaryPart = targetSeat
 
         local step = getPingSeconds() / 8
@@ -9581,12 +9581,27 @@ addcmd("vehiclebring", {"vbring", "vbri", "vehiclebri"}, function(args, speaker)
     vehicleModel.PrimaryPart = originalPrimary
 
     if caughtTarget and vehicleModel and vehicleModel.Parent then
-        task.wait(0.2)
-        driverSeat.AssemblyLinearVelocity = Vector3.zero
-        driverSeat.AssemblyAngularVelocity = Vector3.zero
-        vehicleModel:PivotTo(originalPivot + Vector3.new(0, 3, 0))
+        task.wait(0.15)
+
+        local voidY = workspace.FallenPartsDestroyHeight - 50
+        vehicleModel:PivotTo(CFrame.new(0, voidY, 0))
+        task.wait(0.1)
+
+        humanoid.Sit = false
+        humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+        task.wait(0.05)
+
+        if rootPart and rootPart.Parent then
+            rootPart.AssemblyLinearVelocity = Vector3.zero
+            rootPart.AssemblyAngularVelocity = Vector3.zero
+            rootPart.CFrame = safeReturnCFrame + Vector3.new(0, 3, 0)
+        end
     else
-        notify("Vehicle Bring", "Could not seat " .. vgototarget.Name .. " in time.")
+        if vehicleModel and vehicleModel.Parent then
+            driverSeat.AssemblyLinearVelocity = Vector3.zero
+            vehicleModel:PivotTo(safeReturnCFrame + Vector3.new(0, 3, 0))
+        end
+        notify("Car Kill", "Could not catch " .. vgototarget.Name .. " in time.")
     end
 end)
 
