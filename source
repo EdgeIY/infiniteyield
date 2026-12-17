@@ -2959,6 +2959,7 @@ defaultsettings = {
 	guiScale = defaultGuiScale;
 	espTransparency = 0.3;
 	partEspColor = "Lime green";
+	espColor = "White";
 	keepIY = true;
 	logsEnabled = false;
 	jLogsEnabled = false;
@@ -2984,6 +2985,7 @@ useFactorySettings = function()
 	KeepInfYield = true
 	espTransparency = 0.3
 	partEspColor = "Lime green"
+	espColor = "White"
 	logsEnabled = false
 	jLogsEnabled = false
 	logsWebhook = nil
@@ -3092,6 +3094,7 @@ function saves()
 					if vtype(json.keepIY, "boolean") then KeepInfYield = json.keepIY else KeepInfYield = true end
 					if vtype(json.espTransparency, "number") then espTransparency = json.espTransparency else espTransparency = 0.3 end
 					if vtype(json.partEspColor, "string") then partEspColor = json.partEspColor else partEspColor = "Lime green" end
+					if vtype(json.espColor, "string") then espColor = json.espColor else espColor = "White" end
 					if vtype(json.logsEnabled, "boolean") then logsEnabled = json.logsEnabled else logsEnabled = false end
 					if vtype(json.jLogsEnabled, "boolean") then jLogsEnabled = json.jLogsEnabled else jLogsEnabled = false end
 					if vtype(json.logsWebhook, "string") then logsWebhook = json.logsWebhook else logsWebhook = nil end
@@ -3163,6 +3166,7 @@ function updatesaves()
 			keepIY = KeepInfYield;
 			espTransparency = espTransparency;
 			partEspColor = partEspColor;
+			espColor = espColor;
 			logsEnabled = logsEnabled;
 			jLogsEnabled = jLogsEnabled;
 			logsWebhook = logsWebhook;
@@ -5814,10 +5818,11 @@ function ESP(plr, logic, esp_type, isLocate)
 					a.ZIndex = 10
 					a.Size = n.Size
 					a.Transparency = espTransparency
-					if logic == true then
+					a.Color3 = parseColor(espColor)
+					ìf logic == true then
 						a.Color = BrickColor.new(plr.TeamColor == Players.LocalPlayer.TeamColor and "Bright green" or "Bright red")
 					else
-						a.Color = plr.TeamColor
+						a.Color3 = parseColor(espColor)
 					end
 				end
 			end
@@ -8368,6 +8373,44 @@ end)
 
 addcmd('uncnpartesp', {'nocnpartesp', 'unclassnamepartesp', 'noclassnamepartesp'}, function(args, speaker)
 	removePartEsp(CNespParts, "_PCNESP", args)
+end)
+
+addcmd('espcolor', {}, function(args, speaker)
+	local customColor
+	local label
+
+	if args[1] then
+		local rawInput = getstring(1, args)
+		customColor = parseColor(rawInput)
+		if not customColor then
+			return notify('ESP', 'Invalid color: ' .. rawInput)
+		end
+		label = "#" .. customColor:ToHex():upper()
+		espColor = label
+	else
+		espColor = nil
+		label = "TeamColor (default)"
+	end
+
+	updatesaves()
+
+	for _, holder in COREGUI:GetChildren() do
+		local isEspFolder = holder:IsA("Folder") and (holder.Name:sub(-4) == "_ESP" or holder.Name:sub(-3) == "_LC")
+		if isEspFolder then
+			local esptgpl = Players:FindFirstChild(holder.Name)
+			for _, box in holder:GetChildren() do
+				if box:IsA("BoxHandleAdornment") then
+					if customColor then
+						box.Color3 = customColor
+					elseif targetPlr then
+						box.Color = esptgpl.TeamColor
+					end
+				end
+			end
+		end
+	end
+
+	notify("ESP", "Assigned color as " .. label)
 end)
 
 addcmd('partespcolor', {}, function(args, speaker)
