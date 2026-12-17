@@ -11560,23 +11560,42 @@ function matchesInstancePath(inst, query, useClass)
 	if leaf == query then
 		return true
 	end
-	if not string.find(query, ".", 1, true) then
+	if not string.find(query, ".", 1, true) and not string.find(query, ":getchildren()", 1, true) then
 		return false
 	end
 
 	local suffix = "." .. query
 	local path = leaf
-	local node = inst.Parent
+	local node = inst
+	local parent = inst.Parent
 
-	while node and node ~= game do
-		local label = (node == workspace) and "workspace" or node.Name:lower()
-		path = label .. "." .. path
+	while parent and parent ~= game do
+		local parentLabel = (parent == workspace) and "workspace" or parent.Name:lower()
+
+		local idx = table.find(parent:GetChildren(), node)
+		if idx then
+			local indexedPath = parentLabel .. ":getchildren()[" .. idx .. "]" .. (path ~= "" and ("." .. path) or "")
+			if node == inst then
+				indexedPath = parentLabel .. ":getchildren()[" .. idx .. "]"
+			else
+				local subPath = path:match("^[^%.]+%.(.+)$")
+				indexedPath = parentLabel .. ":getchildren()[" .. idx .. "]" .. (subPath and ("." .. subPath) or "")
+			end
+
+			if indexedPath == query or indexedPath:sub(-#suffix) == suffix then
+				return true
+			end
+		end
+
+		path = parentLabel .. "." .. path
 		if #path >= #query then
 			if path == query or path:sub(-#suffix) == suffix then
 				return true
 			end
 		end
-		node = node.Parent
+
+		node = parent
+		parent = parent.Parent
 	end
 
 	return false
@@ -11608,6 +11627,7 @@ addcmd('gotopart',{'topart'},function(args, speaker)
 			unsit(speaker, 0.1)
 			task.wait(gotopartDelay)
 			getRoot(speaker.Character).CFrame = v.CFrame
+			break
 		end
 	end
 end)
@@ -11619,6 +11639,7 @@ addcmd('tweengotopart',{'tgotopart','ttopart'},function(args, speaker)
 			unsit(speaker, 0.1)
 			task.wait(gotopartDelay)
 			TweenService:Create(getRoot(speaker.Character), TweenInfo.new(tweenSpeed, Enum.EasingStyle.Linear), {CFrame = v.CFrame}):Play()
+			break
 		end
 	end
 end)
@@ -11630,6 +11651,7 @@ addcmd('gotopartclass',{'gpc'},function(args, speaker)
 			unsit(speaker, 0.1)
 			task.wait(gotopartDelay)
 			getRoot(speaker.Character).CFrame = v.CFrame
+			break
 		end
 	end
 end)
@@ -11641,6 +11663,7 @@ addcmd('tweengotopartclass',{'tgpc'},function(args, speaker)
 			unsit(speaker, 0.1)
 			task.wait(gotopartDelay)
 			TweenService:Create(getRoot(speaker.Character), TweenInfo.new(tweenSpeed, Enum.EasingStyle.Linear), {CFrame = v.CFrame}):Play()
+			break
 		end
 	end
 end)
@@ -11652,6 +11675,7 @@ addcmd('gotomodel',{'tomodel'},function(args, speaker)
 			unsit(speaker, 0.1)
 			task.wait(gotopartDelay)
 			getRoot(speaker.Character).CFrame = v:GetPivot()
+			break
 		end
 	end
 end)
@@ -11663,6 +11687,7 @@ addcmd('tweengotomodel',{'tgotomodel','ttomodel'},function(args, speaker)
 			unsit(speaker, 0.1)
 			task.wait(gotopartDelay)
 			TweenService:Create(getRoot(speaker.Character), TweenInfo.new(tweenSpeed, Enum.EasingStyle.Linear), {CFrame = v:GetPivot()}):Play()
+			break
 		end
 	end
 end)
