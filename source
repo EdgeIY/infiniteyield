@@ -5191,23 +5191,22 @@ function parseColor(input)
 	local clean = input:match("^%s*(.-)%s*$"):gsub("%s+", " ")
 	if clean == "" then return nil end
 
-	local lower = clean:lower()
+	local cleanlower = clean:lower()
 
-	if COMMON_COLORS[lower] then
-		return COMMON_COLORS[lower]
+	if COMMON_COLORS[cleanlower] then
+		return COMMON_COLORS[cleanlower]
 	end
 
 	local hex = clean:match("^#?(%x%x%x%x%x%x)$")
 	if hex then
 		return Color3.fromHex(hex)
 	end
-	local shortHex = clean:match("^#?(%x)(%x)(%x)$")
-	if shortHex then
-		local r, g, b = clean:match("^#?(%x)(%x)(%x)$")
-		return Color3.fromHex(r .. r .. g .. g .. b .. b)
+	local r1, g1, b1 = clean:match("^#?(%x)(%x)(%x)$")
+	if r1 then
+    	return Color3.fromHex(r1 .. r1 .. g1 .. g1 .. b1 .. b1)
 	end
 
-	local rgbInner = lower:match("^rgb%s*%((.-)%)$") or clean
+	local rgbInner = cleanlower:match("^rgb%s*%((.-)%)$") or clean
 	local r, g, b = rgbInner:match("^(%d+)[,%s]+(%d+)[,%s]+(%d+)$")
 	if r and g and b then
 		return Color3.fromRGB(
@@ -5218,7 +5217,7 @@ function parseColor(input)
 	end
 
 	local bc = BrickColor.new(clean)
-	if bc.Name:lower() == lower then
+	if bc.Name:lower() == cleanlower then
 		return bc.Color
 	end
 
