@@ -9478,17 +9478,24 @@ addcmd("vehiclebring", {"vbring", "vbri", "vehiclebri"}, function(args, speaker)
         return
     end
 
-    local targetSeat = nil
+    local openSeats = {}
     for _, desc in ipairs(vehicleModel:GetDescendants()) do
         if (desc:IsA("Seat") or desc:IsA("VehicleSeat")) and desc ~= driverSeat and not desc.Occupant then
-            targetSeat = desc
-            break
+            table.insert(openSeats, desc)
         end
     end
 
-    if not targetSeat then
-        notify("Vehicle Bring", "No empty passenger seats found in this vehicle.")
+    if #openSeats == 0 then
+        notify("Vehicle Bring", "No empty passenger seats found.")
         return
+    end
+
+    local targetSeat = openSeats[1]
+    for _, s in ipairs(openSeats) do
+        if s:IsA("Seat") then
+            targetSeat = s
+            break
+        end
     end
 
     local vgototarg = getPlayer(args[1], speaker)[1]
@@ -9500,36 +9507,86 @@ addcmd("vehiclebring", {"vbring", "vbri", "vehiclebri"}, function(args, speaker)
     local vgotoroot = vgotochar and getRoot(vgotochar)
     if not vgotoroot or not targetHumanoid then return end
 
+    local originalPrimary = vehicleModel.PrimaryPart
     local originalPivot = vehicleModel:GetPivot()
-    local maxWaitTime = tonumber(args[2]) or 3
-    local startTime = tick()
 
-    while tick() - startTime < maxWaitTime do
-        if targetSeat.Occupant == targetHumanoid or targetHumanoid.SeatPart ~= nil then
+    local maxWaitTime = tonumber(args[2]) or 8
+    local timeout = tick() + maxWaitTime
+    local spinStart = tick() + 3
+    local spinRad = 0
+    local caughtTarget = false
+
+    local function isTargetInVehicle()
+        if targetHumanoid.SeatPart and targetHumanoid.SeatPart:IsDescendantOf(vehicleModel) then
+            return true
+        end
+        for _, s in ipairs(openSeats) do
+            if s.Occupant == targetHumanoid or s:FindFirstChild("SeatWeld") then
+                return true
+            end
+        end
+        return false
+    end
+
+    local function getPingSeconds()
+        local ok, ping = pcall(function()
+            return game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue() / 1000
+        end)
+        return (ok and ping and ping > 0) and ping or 0.08
+    end
+
+    vehicleModel.PrimaryPart = targetSeat
+    vehicleModel:SetPrimaryPartCFrame(vgotoroot.CFrame * CFrame.new(0, -0.3, 0))
+
+    repeat
+        task.wait()
+
+        if isTargetInVehicle() then
+            caughtTarget = true
             break
         end
 
-        if not vgotoroot or not vgotoroot.Parent or not vehicleModel or not vehicleModel.Parent then
+        if not vgotoroot or not vgotoroot.Parent or not vehicleModel or not vehicleModel.Parent or not humanoid.Sit then
             break
+        end
+
+        if targetSeat.Occupant and not isTargetInVehicle() then
+            for _, s in ipairs(openSeats) do
+                if not s.Occupant then
+                    targetSeat = s
+                    break
+                end
+            end
         end
 
         driverSeat.AssemblyLinearVelocity = Vector3.zero
         driverSeat.AssemblyAngularVelocity = Vector3.zero
 
-        local predictedPos = vgotoroot.Position + (vgotoroot.AssemblyLinearVelocity * 0.15)
-        local tcf = CFrame.new(predictedPos + Vector3.new(0, 1.5, 0))
-        local offsetFromPassengerSeat = targetSeat.CFrame:ToObjectSpace(vehicleModel:GetPivot())
-        
-        vehicleModel:PivotTo(tcf * offsetFromPassengerSeat)
-        task.wait()
-    end
+        vehicleModel.PrimaryPart = targetSeat
 
-    task.wait(0.15)
+        local step = getPingSeconds() / 8
+        local vel = vgotoroot.AssemblyLinearVelocity
+        local horizontalMove = Vector3.new(vel.X, 0, vel.Z)
+        local predictCF = (vgotoroot.CFrame * CFrame.new(0, -0.3, 0.1 * step)) + (horizontalMove * (step * 28))
 
-    if vehicleModel and vehicleModel.Parent then
+        if tick() >= spinStart then
+            spinRad = spinRad + 30
+            vehicleModel:SetPrimaryPartCFrame(predictCF * CFrame.Angles(0, math.rad(spinRad), 0))
+        else
+            vehicleModel:SetPrimaryPartCFrame(predictCF)
+        end
+
+    until tick() >= timeout or targetHumanoid.Health <= 0
+
+    vehicleModel.PrimaryPart = originalPrimary
+
+    if caughtTarget and vehicleModel and vehicleModel.Parent then
+        task.wait(0.2)
         driverSeat.AssemblyLinearVelocity = Vector3.zero
         driverSeat.AssemblyAngularVelocity = Vector3.zero
         vehicleModel:PivotTo(originalPivot + Vector3.new(0, 3, 0))
+    else
+        notify("Vehicle Bring", "Could not seat " .. vgototarget.Name .. " in time.")
     end
 end)
 
