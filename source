@@ -7216,8 +7216,9 @@ iyflyspeed = 1
 iytweenflyspeed = 1
 vehicleflyspeed = 1
 tweenvehicleflyspeed = 1
+iymcflyspeed = 1
 
-function sFLY(vfly, tweening)
+function sFLY(vfly, flymode)
 	local plr = Players.LocalPlayer
 	local char = plr.Character or plr.CharacterAdded:Wait()
 	local humanoid = char:FindFirstChildOfClass("Humanoid")
@@ -7268,10 +7269,10 @@ function sFLY(vfly, tweening)
 					targetVel = ((camera.CFrame.LookVector * (lCONTROL.F + lCONTROL.B)) + ((camera.CFrame * CFrame.new(lCONTROL.L + lCONTROL.R, (lCONTROL.F + lCONTROL.B + lCONTROL.Q + lCONTROL.E) * 0.2, 0).p) - camera.CFrame.p)) * SPEED
 				end
 
-				if tweening then
+				if flymode == "tween" then
 					BV.Velocity = BV.Velocity:Lerp(targetVel, 0.2)
 					BG.CFrame = BG.CFrame:Lerp(camera.CFrame, 0.2)
-				else
+				elseif flymode == "normal" then
 					BV.Velocity = targetVel
 					BG.CFrame = camera.CFrame
 				end
@@ -7348,7 +7349,7 @@ function unmobilefly(speaker)
 	end)
 end
 
-function mobilefly(speaker, vfly, tweening)
+function mobilefly(speaker, vfly, flymode)
 	unmobilefly(speaker)
 	FLYING = true
 
@@ -7395,10 +7396,10 @@ function mobilefly(speaker, vfly, tweening)
 				targetVel = targetVel - camera.CFrame.LookVector * (direction.Z * speedMult)
 			end
 
-			if tweening then
+			if flymode == "tween" then
 				VelocityHandler.Velocity = VelocityHandler.Velocity:Lerp(targetVel, 0.2)
 				GyroHandler.CFrame = GyroHandler.CFrame:Lerp(camera.CFrame, 0.2)
-			else
+			elseif flymode == "normal" then
 				VelocityHandler.Velocity = targetVel
 				GyroHandler.CFrame = camera.CFrame
 			end
@@ -7410,20 +7411,12 @@ addcmd('fly',{},function(args, speaker)
 	if not IsOnMobile then
 		NOFLY()
 		wait()
-		sFLY(false, false)
+		sFLY(false, "normal")
 	else
-		mobilefly(speaker, false, false)
+		mobilefly(speaker, false, "normal")
 	end
 	if args[1] and isNumber(args[1]) then
 		iyflyspeed = tonumber(args[1])
-	end
-end)
-
-addcmd('togglefly',{},function(args, speaker)
-	if FLYING then
-		if not IsOnMobile then NOFLY() else unmobilefly(speaker) end
-	else
-		if not IsOnMobile then sFLY(false, false) else mobilefly(speaker, false, false) end
 	end
 end)
 
@@ -7434,13 +7427,21 @@ addcmd('flyspeed',{'flysp'},function(args, speaker)
 	end
 end)
 
+addcmd('togglefly',{},function(args, speaker)
+	if FLYING then
+		if not IsOnMobile then NOFLY() else unmobilefly(speaker) end
+	else
+		if not IsOnMobile then sFLY(false, "normal") else mobilefly(speaker, false, "normal") end
+	end
+end)
+
 addcmd('tweenfly',{'tfly'},function(args, speaker)
 	if not IsOnMobile then
 		NOFLY()
 		wait()
-		sFLY(false, true)
+		sFLY(false, "tween")
 	else
-		mobilefly(speaker, false, true)
+		mobilefly(speaker, false, "tween")
 	end
 	if args[1] and isNumber(args[1]) then
 		iytweenflyspeed = tonumber(args[1])
@@ -7458,7 +7459,7 @@ addcmd('toggletweenfly',{'toggletfly'},function(args, speaker)
 	if FLYING then
 		if not IsOnMobile then NOFLY() else unmobilefly(speaker) end
 	else
-		if not IsOnMobile then sFLY(false, true) else mobilefly(speaker, false, true) end
+		if not IsOnMobile then sFLY(false, "tween") else mobilefly(speaker, false, "tween") end
 	end
 end)
 
@@ -7466,9 +7467,9 @@ addcmd('vfly',{'vehiclefly'},function(args, speaker)
 	if not IsOnMobile then
 		NOFLY()
 		wait()
-		sFLY(true, false)
+		sFLY(true, "normal")
 	else
-		mobilefly(speaker, true, false)
+		mobilefly(speaker, true, "normal")
 	end
 	if args[1] and isNumber(args[1]) then
 		vehicleflyspeed = tonumber(args[1])
@@ -7486,7 +7487,7 @@ addcmd('togglevfly',{},function(args, speaker)
 	if FLYING then
 		if not IsOnMobile then NOFLY() else unmobilefly(speaker) end
 	else
-		if not IsOnMobile then sFLY(true, false) else mobilefly(speaker, true, false) end
+		if not IsOnMobile then sFLY(true, "normal") else mobilefly(speaker, true, "normal") end
 	end
 end)
 
@@ -7494,20 +7495,12 @@ addcmd('tweenvfly',{'tweenvehiclefly', 'tvfly', 'tvehiclefly'},function(args, sp
 	if not IsOnMobile then
 		NOFLY()
 		wait()
-		sFLY(true, true)
+		sFLY(true, "tween")
 	else
-		mobilefly(speaker, true, true)
+		mobilefly(speaker, true, "tween")
 	end
 	if args[1] and isNumber(args[1]) then
 		tweenvehicleflyspeed = tonumber(args[1])
-	end
-end)
-
-addcmd('toggletweenvfly',{'toggletvfly'},function(args, speaker)
-	if FLYING then
-		if not IsOnMobile then NOFLY() else unmobilefly(speaker) end
-	else
-		if not IsOnMobile then sFLY(true, true) else mobilefly(speaker, true, true) end
 	end
 end)
 
@@ -7518,7 +7511,43 @@ addcmd('tweenvflyspeed',{'tvflyspeed', 'tvflysp', 'tvehicleflyspeed'},function(a
 	end
 end)
 
-addcmd('unfly',{'nofly','novfly','unvehiclefly','novehiclefly','unvfly','untfly','untvfly', 'untweenfly', 'untweenvehiclefly', 'untweenvfly'},function(args, speaker)
+addcmd('toggletweenvfly',{'toggletvfly'},function(args, speaker)
+	if FLYING then
+		if not IsOnMobile then NOFLY() else unmobilefly(speaker) end
+	else
+		if not IsOnMobile then sFLY(true, "tween") else mobilefly(speaker, true, "tween") end
+	end
+end)
+
+addcmd('mfly',{'mcfly'},function(args, speaker)
+	if not IsOnMobile then
+		NOFLY()
+		wait()
+		sFLY(false, "mc")
+	else
+		mobilefly(speaker, false, "mc")
+	end
+	if args[1] and isNumber(args[1]) then
+		iymcflyspeed = tonumber(args[1])
+	end
+end)
+
+addcmd('mflyspeed',{'mcspeed', 'mflysp', 'mcflysp'},function(args, speaker)
+	local speed = args[1] or 1
+	if isNumber(speed) then
+		iymcflyspeed = tonumber(speed)
+	end
+end)
+
+addcmd('togglemfly',{'togglemcfly'},function(args, speaker)
+	if FLYING then
+		if not IsOnMobile then NOFLY() else unmobilefly(speaker) end
+	else
+		if not IsOnMobile then sFLY(false, "mc") else mobilefly(speaker, false, "mc") end
+	end
+end)
+
+addcmd('unfly',{'nofly','novfly','unvehiclefly','novehiclefly','unvfly','untfly','untvfly','untweenfly','untweenvehiclefly','untweenvfly','unmcfly','unmfly'},function(args, speaker)
 	if not IsOnMobile then NOFLY() else unmobilefly(speaker) end
 end)
 
