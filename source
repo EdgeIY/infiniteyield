@@ -5818,7 +5818,6 @@ function ESP(plr, logic, esp_type, isLocate)
 					a.ZIndex = 10
 					a.Size = n.Size
 					a.Transparency = espTransparency
-					a.Color3 = parseColor(espColor)
 					if logic == true then
 						a.Color = BrickColor.new(plr.TeamColor == Players.LocalPlayer.TeamColor and "Bright green" or "Bright red")
 					else
@@ -8238,6 +8237,18 @@ addcmd('esptransparency', {}, function(args, speaker)
 	espTransparency = tonumber(args[1]) or 0.3
 	if ESPMode then applyESPToAll(speaker) end
 	updatesaves()
+	for adornment in pairs(activeAdornments) do
+		adornment.Transparency = espTransparency
+	end
+	for _, holder in COREGUI:GetChildren() do
+		if holder:IsA("Folder") and holder.Name:sub(-3) == "_LC" then
+			for _, box in holder:GetChildren() do
+				if box:IsA("BoxHandleAdornment") then
+					box.Transparency = espTransparency
+				end
+			end
+		end
+	end
 end)
 
 espParts = {}
@@ -8395,15 +8406,17 @@ addcmd('espcolor', {}, function(args, speaker)
 	updatesaves()
 
 	for _, holder in COREGUI:GetChildren() do
-		local isEspFolder = holder:IsA("Folder") and (holder.Name:sub(-4) == "_ESP" or holder.Name:sub(-3) == "_LC")
-		if isEspFolder then
-			local esptgpl = Players:FindFirstChild(holder.Name)
+		local is_norm_esp = holder.Name:sub(-4) == "_ESP" and not ESPTeamLogic
+		local is_lc = holder.Name:sub(-3) == "_LC"
+		if holder:IsA("Folder") and (is_norm_esp or is_lc) then
+			local playerName = holder.Name:gsub("_ESP$", ""):gsub("_LC$", "")
+			local esptgpl = Players:FindFirstChild(playerName)
 			for _, box in holder:GetChildren() do
 				if box:IsA("BoxHandleAdornment") then
 					if customColor then
 						box.Color3 = customColor
 					elseif esptgpl then
-						box.Color = esptgpl.TeamColor
+						box.Color3 = esptgpl.TeamColor.Color
 					end
 				end
 			end
