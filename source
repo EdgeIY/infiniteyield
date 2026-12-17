@@ -9601,8 +9601,22 @@ addcmd("carkill", {"ckill", "vkill", "vehiclekill"}, function(args, speaker)
         end
     else
         if vehicleModel and vehicleModel.Parent then
-            driverSeat.AssemblyLinearVelocity = Vector3.zero
-            vehicleModel:PivotTo(safeReturnCFrame + Vector3.new(0, 3, 0))
+            for _, part in ipairs(vehicleModel:GetDescendants()) do
+                if part:IsA("BasePart") then
+                    part.AssemblyLinearVelocity = Vector3.zero
+                    part.AssemblyAngularVelocity = Vector3.zero
+                end
+            end
+
+            local uprightReturn = CFrame.new(safeReturnCFrame.Position + Vector3.new(0, 4, 0))
+            vehicleModel:PivotTo(uprightReturn)
+
+            local wasAnchored = driverSeat.Anchored
+            driverSeat.Anchored = true
+            task.wait(0.15)
+            if driverSeat and driverSeat.Parent then
+                driverSeat.Anchored = wasAnchored
+            end
         end
         notify("Car Kill", "Could not catch " .. vgototarget.Name .. " in time.")
     end
