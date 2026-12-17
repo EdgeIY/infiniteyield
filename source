@@ -7038,7 +7038,7 @@ addcmd('serverinfo',{'info','sinfo'},function(args, speaker)
 end)
 
 addcmd("jobid", {"copyjobid"}, function(args, speaker)
-	toClipboard("roblox://placeId=" .. PlaceId .. "&gameInstanceId=" .. JobId)
+	toClipboard(JobId)
 end)
 
 addcmd('notifyjobid',{},function(args, speaker)
