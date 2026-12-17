@@ -5867,11 +5867,10 @@ function ESP(plr, logic, esp_type, isLocate)
 			end
 		end
 		task.wait()
-		if plr.Character and plr.Name ~= Players.LocalPlayer.Name and not COREGUI:FindFirstChild(plr.Name .. suffix) then
+		if plr.Character and getRoot(plr.Character) and plr.Character:FindFirstChildOfClass("Humanoid") and plr.Name ~= Players.LocalPlayer.Name and not COREGUI:FindFirstChild(plr.Name .. suffix) then
 			local ESPholder = Instance.new("Folder")
 			ESPholder.Name = plr.Name .. suffix
 			ESPholder.Parent = COREGUI
-			repeat task.wait(0.2) until plr.Character and getRoot(plr.Character) and plr.Character:FindFirstChildOfClass("Humanoid")
 
 			for _, n in plr.Character:GetChildren() do
 				if n:IsA("BasePart") then
@@ -5895,39 +5894,42 @@ function ESP(plr, logic, esp_type, isLocate)
 			local teamChange
 			local addedFunc
 
-			if esp_type == "ESP" and plr.Character and plr.Character:FindFirstChild('Head') then
-				local BillboardGui = Instance.new("BillboardGui")
-				local TextLabel = Instance.new("TextLabel")
-				BillboardGui.Adornee = plr.Character.Head
-				BillboardGui.Name = plr.Name
-				BillboardGui.Parent = ESPholder
-				BillboardGui.Size = UDim2.new(0, 100, 0, 150)
-				BillboardGui.StudsOffset = Vector3.new(0, 1, 0)
-				BillboardGui.AlwaysOnTop = true
-				TextLabel.Parent = BillboardGui
-				TextLabel.BackgroundTransparency = 1
-				TextLabel.Position = UDim2.new(0, 0, 0, -50)
-				TextLabel.Size = UDim2.new(0, 100, 0, 100)
-				TextLabel.Font = Enum.Font.SourceSansSemibold
-				TextLabel.TextSize = 20
-				TextLabel.TextColor3 = Color3.new(1, 1, 1)
-				TextLabel.TextStrokeTransparency = 0
-				TextLabel.TextYAlignment = Enum.TextYAlignment.Bottom
-				TextLabel.Text = 'Name: ' .. plr.Name
-				TextLabel.ZIndex = 10
+			if esp_type == "ESP" and plr.Character then
+				local esphead = plr.Character:WaitForChild('Head', 0.2)
+				if esphead and ESPholder.Parent then
+					local BillboardGui = Instance.new("BillboardGui")
+					local TextLabel = Instance.new("TextLabel")
+					BillboardGui.Adornee = esphead
+					BillboardGui.Name = plr.Name
+					BillboardGui.Parent = ESPholder
+					BillboardGui.Size = UDim2.new(0, 100, 0, 150)
+					BillboardGui.StudsOffset = Vector3.new(0, 1, 0)
+					BillboardGui.AlwaysOnTop = true
+					TextLabel.Parent = BillboardGui
+					TextLabel.BackgroundTransparency = 1
+					TextLabel.Position = UDim2.new(0, 0, 0, -50)
+					TextLabel.Size = UDim2.new(0, 100, 0, 100)
+					TextLabel.Font = Enum.Font.SourceSansSemibold
+					TextLabel.TextSize = 20
+					TextLabel.TextColor3 = Color3.new(1, 1, 1)
+					TextLabel.TextStrokeTransparency = 0
+					TextLabel.TextYAlignment = Enum.TextYAlignment.Bottom
+					TextLabel.Text = 'Name: ' .. plr.Name
+					TextLabel.ZIndex = 10
 
-				espLoopFunc = RunService.RenderStepped:Connect(function()
-					if COREGUI:FindFirstChild(plr.Name .. suffix) then
-						if plr.Character and getRoot(plr.Character) and plr.Character:FindFirstChildOfClass("Humanoid") and Players.LocalPlayer.Character and getRoot(Players.LocalPlayer.Character) and Players.LocalPlayer.Character:FindFirstChildOfClass("Humanoid") then
-							local pos = math.floor((getRoot(Players.LocalPlayer.Character).Position - getRoot(plr.Character).Position).magnitude)
-							TextLabel.Text = 'Name: ' .. plr.Name .. ' | Health: ' .. round(plr.Character:FindFirstChildOfClass('Humanoid').Health, 1) .. ' | Studs: ' .. pos
+					espLoopFunc = RunService.RenderStepped:Connect(function()
+						if COREGUI:FindFirstChild(plr.Name .. suffix) then
+							if plr.Character and getRoot(plr.Character) and plr.Character:FindFirstChildOfClass("Humanoid") and Players.LocalPlayer.Character and getRoot(Players.LocalPlayer.Character) and Players.LocalPlayer.Character:FindFirstChildOfClass("Humanoid") then
+								local pos = math.floor((getRoot(Players.LocalPlayer.Character).Position - getRoot(plr.Character).Position).magnitude)
+								TextLabel.Text = 'Name: ' .. plr.Name .. ' | Health: ' .. round(plr.Character:FindFirstChildOfClass('Humanoid').Health, 1) .. ' | Studs: ' .. pos
+							end
+						else
+							if teamChange then teamChange:Disconnect() end
+							if addedFunc then addedFunc:Disconnect() end
+							espLoopFunc:Disconnect()
 						end
-					else
-						if teamChange then teamChange:Disconnect() end
-						if addedFunc then addedFunc:Disconnect() end
-						espLoopFunc:Disconnect()
-					end
-				end)
+					end)
+				end
 			end
 
 			local function refresh()
@@ -5941,11 +5943,7 @@ function ESP(plr, logic, esp_type, isLocate)
 				if teamChange then teamChange:Disconnect() end
 				if addedFunc then addedFunc:Disconnect() end
 				ESPholder:Destroy()
-				if wasActive then
-					repeat 
-						task.wait(0.2)
-					until (plr.Character and getRoot(plr.Character) and plr.Character:FindFirstChildOfClass("Humanoid")) or not plr.Parent
-    				if not plr.Parent then return end
+				if wasActive and plr.Parent then
 					ESP(plr, logic, esp_type, isLocate)
 				end
 			end
@@ -14000,10 +13998,6 @@ Players.PlayerAdded:Connect(function(plr)
 	JoinLog(plr)
 	if isLegacyChat then ChatLog(plr) end
 	if ESPMode then
-		repeat 
-			task.wait(0.2)
-		until (plr.Character and getRoot(plr.Character) and plr.Character:FindFirstChildOfClass("Humanoid")) or not plr.Parent
-    	if not plr.Parent then return end
 		ESP(plr, ESPTeamLogic, ESPMode)
 	end
 end)
