@@ -5160,19 +5160,65 @@ function getstring(begin, args)
     return table.concat(args or cargs, " ", begin)
 end
 
+COMMON_COLORS = {
+	red = Color3.fromRGB(255, 0, 0),
+	green = Color3.fromRGB(0, 255, 0),
+	blue = Color3.fromRGB(0, 0, 255),
+	yellow = Color3.fromRGB(255, 255, 0),
+	cyan = Color3.fromRGB(0, 255, 255),
+	aqua = Color3.fromRGB(0, 255, 255),
+	magenta = Color3.fromRGB(255, 0, 255),
+	pink = Color3.fromRGB(255, 105, 180),
+	purple = Color3.fromRGB(128, 0, 255),
+	violet = Color3.fromRGB(148, 0, 211),
+	orange = Color3.fromRGB(255, 165, 0),
+	lime = Color3.fromRGB(50, 205, 50),
+	teal = Color3.fromRGB(0, 128, 128),
+	brown = Color3.fromRGB(139, 69, 19),
+	gold = Color3.fromRGB(255, 215, 0),
+	maroon = Color3.fromRGB(128, 0, 0),
+	navy = Color3.fromRGB(0, 0, 128),
+	silver = Color3.fromRGB(192, 192, 192),
+	white = Color3.fromRGB(255, 255, 255),
+	black = Color3.fromRGB(0, 0, 0),
+	gray = Color3.fromRGB(128, 128, 128),
+	grey = Color3.fromRGB(128, 128, 128),
+}
+
 function parseColor(input)
-	local hex = input:match("^#?(%x%x%x%x%x%x)$")
+	if type(input) ~= "string" then return nil end
+
+	local clean = input:match("^%s*(.-)%s*$"):gsub("%s+", " ")
+	if clean == "" then return nil end
+
+	local lower = clean:lower()
+
+	if COMMON_COLORS[lower] then
+		return COMMON_COLORS[lower]
+	end
+
+	local hex = clean:match("^#?(%x%x%x%x%x%x)$")
 	if hex then
 		return Color3.fromHex(hex)
 	end
-
-	local r, g, b = input:match("^(%d+)[,%s]+(%d+)[,%s]+(%d+)$")
-	if r and g and b then
-		return Color3.fromRGB(math.clamp(tonumber(r), 0, 255), math.clamp(tonumber(g), 0, 255), math.clamp(tonumber(b), 0, 255))
+	local shortHex = clean:match("^#?(%x)(%x)(%x)$")
+	if shortHex then
+		local r, g, b = clean:match("^#?(%x)(%x)(%x)$")
+		return Color3.fromHex(r .. r .. g .. g .. b .. b)
 	end
 
-	local bc = BrickColor.new(input)
-	if bc.Name:lower() == input:lower() then
+	local rgbInner = lower:match("^rgb%s*%((.-)%)$") or clean
+	local r, g, b = rgbInner:match("^(%d+)[,%s]+(%d+)[,%s]+(%d+)$")
+	if r and g and b then
+		return Color3.fromRGB(
+			math.clamp(tonumber(r), 0, 255),
+			math.clamp(tonumber(g), 0, 255),
+			math.clamp(tonumber(b), 0, 255)
+		)
+	end
+
+	local bc = BrickColor.new(clean)
+	if bc.Name:lower() == lower then
 		return bc.Color
 	end
 
