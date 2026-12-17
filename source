@@ -9420,25 +9420,37 @@ end)
 
 addcmd("vehiclegoto", {"vgoto", "vtp", "vehicletp"}, function(args, speaker)
     local character = speaker.Character
-    local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
     if not humanoid then return end
 
     local seat = humanoid.SeatPart
-    local vehicleModel = if seat then seat:FindFirstAncestorWhichIsA("Model") else nil
-    if vehicleModel == nil then
+    if not seat then
         notify("Vehicle Goto", "Make sure you're sitting in a vehicle.")
         return
     end
 
-    for _, v in getPlayer(args[1], speaker) do
-        if Players[v].Character == nil then continue end
-
-        local root = getRoot(Players[v].Character)
-        if root == nil then continue end
-
-        vehicleModel:PivotTo(root:GetPivot())
-        break
+    local vehicleModel = seat:FindFirstAncestorWhichIsA("Model")
+    while vehicleModel and vehicleModel.Parent and vehicleModel.Parent ~= workspace and vehicleModel.Parent:IsA("Model") do
+        vehicleModel = vehicleModel.Parent
     end
+
+    if not vehicleModel then
+        notify("Vehicle Goto", "Could not find a valid vehicle model.")
+        return
+    end
+
+	local vgototarg = getPlayer(args[1], speaker)[1]
+	local vgototarget = vgototarg and Players:FindFirstChild(vgototarg)
+	if not vgototarget then return end
+   
+    local vgotochar = vgototarget.Character
+    local vgotoroot = vgotochar and getRoot(vgotochar)
+    if not vgotoroot then return end
+
+    seat.AssemblyLinearVelocity = Vector3.zero
+    seat.AssemblyAngularVelocity = Vector3.zero
+
+    vehicleModel:PivotTo(vgotoroot:GetPivot() * CFrame.new(0, 3, 0))
 end)
 
 loopgotoConn = nil
