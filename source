@@ -9453,9 +9453,6 @@ addcmd("vehiclegoto", {"vgoto", "vtp", "vehicletp"}, function(args, speaker)
 	local tcf = CFrame.new(vgotoroot:GetPivot().Position + Vector3.new(0, 3, 0))
 	local offsetFromSeat = seat.CFrame:ToObjectSpace(vehicleModel:GetPivot())
 	vehicleModel:PivotTo(tcf * offsetFromSeat)
-
-	return "teleported successfully to " .. tostring(vgototarget)
-
     -- vehicleModel:PivotTo(vgotoroot:GetPivot() * CFrame.new(0, 3, 0))
 end)
 
