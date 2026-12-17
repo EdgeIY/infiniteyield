@@ -9508,9 +9508,7 @@ addcmd("carkill", {"ckill", "vkill", "vehiclekill"}, function(args, speaker)
     local vgotoroot = vgotochar and getRoot(vgotochar)
     if not vgotoroot or not targetHumanoid then return end
 
-    local originalPrimary = vehicleModel.PrimaryPart
     local safeReturnCFrame = rootPart.CFrame
-
     local maxWaitTime = tonumber(args[2]) or 8
     local timeout = tick() + maxWaitTime
     local spinStart = tick() + 3
@@ -9536,9 +9534,6 @@ addcmd("carkill", {"ckill", "vkill", "vehiclekill"}, function(args, speaker)
         return (ok and ping and ping > 0) and ping or 0.08
     end
 
-    vehicleModel.PrimaryPart = targetSeat
-    vehicleModel:SetPrimaryPartCFrame(vgotoroot.CFrame * CFrame.new(0, -0.3, 0))
-
     repeat
         task.wait()
 
@@ -9562,31 +9557,31 @@ addcmd("carkill", {"ckill", "vkill", "vehiclekill"}, function(args, speaker)
 
         driverSeat.AssemblyLinearVelocity = Vector3.zero
         driverSeat.AssemblyAngularVelocity = Vector3.zero
-        vehicleModel.PrimaryPart = targetSeat
 
-        local step = getPingSeconds() / 8
+        local step = math.clamp(getPingSeconds() / 8, 0.005, 0.1)
         local vel = vgotoroot.AssemblyLinearVelocity
         local horizontalMove = Vector3.new(vel.X, 0, vel.Z)
-        local predictCF = (vgotoroot.CFrame * CFrame.new(0, -0.3, 0.1 * step)) + (horizontalMove * (step * 28))
+        local targetPos = (vgotoroot.Position + Vector3.new(0, -0.3, 0)) + (horizontalMove * (step * 28))
 
-        if tick() >= spinStart then
-            spinRad = spinRad + 30
-            vehicleModel:SetPrimaryPartCFrame(predictCF * CFrame.Angles(0, math.rad(spinRad), 0))
-        else
-            vehicleModel:SetPrimaryPartCFrame(predictCF)
+        if targetPos == targetPos then
+            local tcf = CFrame.new(targetPos)
+            if tick() >= spinStart then
+                spinRad = (spinRad + 30) % 360
+                tcf = tcf * CFrame.Angles(0, math.rad(spinRad), 0)
+            end
+            local offsetFromSeat = targetSeat.CFrame:ToObjectSpace(vehicleModel:GetPivot())
+            vehicleModel:PivotTo(tcf * offsetFromSeat)
         end
 
     until tick() >= timeout or targetHumanoid.Health <= 0
 
-    vehicleModel.PrimaryPart = originalPrimary
-
     if caughtTarget and vehicleModel and vehicleModel.Parent then
-        task.wait(0.15)
+        task.wait(0.2)
 
-        local voidY = workspace.FallenPartsDestroyHeight - 50
-        vehicleModel:PivotTo(CFrame.new(0, voidY, 0))
-        task.wait(0.1)
-
+        local driverWeld = driverSeat:FindFirstChild("SeatWeld")
+        if driverWeld then
+            driverWeld:Destroy()
+        end
         humanoid.Sit = false
         humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
         task.wait(0.05)
@@ -9595,6 +9590,14 @@ addcmd("carkill", {"ckill", "vkill", "vehiclekill"}, function(args, speaker)
             rootPart.AssemblyLinearVelocity = Vector3.zero
             rootPart.AssemblyAngularVelocity = Vector3.zero
             rootPart.CFrame = safeReturnCFrame + Vector3.new(0, 3, 0)
+        end
+
+        local voidY = workspace.FallenPartsDestroyHeight - 100
+        vehicleModel:PivotTo(CFrame.new(0, voidY, 0))
+        for _, part in ipairs(vehicleModel:GetDescendants()) do
+            if part:IsA("BasePart") then
+                part.AssemblyLinearVelocity = Vector3.new(0, -1000, 0)
+            end
         end
     else
         if vehicleModel and vehicleModel.Parent then
