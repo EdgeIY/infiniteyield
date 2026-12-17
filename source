@@ -4508,7 +4508,7 @@ CMDs[#CMDs + 1] = {NAME = 'notifyjobid / notifyplaceid', DESC = 'Notifies you th
 CMDs[#CMDs + 1] = {NAME = 'copyjobid / jobid', DESC = 'Copies the current JobId to your clipboard'}
 CMDs[#CMDs + 1] = {NAME = 'copyplaceid / placeid', DESC = 'Copies the current PlaceId to your clipboard'}
 CMDs[#CMDs + 1] = {NAME = 'copygameid / gameid', DESC = 'Copies the current GameId to your clipboard'}
-CMDs[#CMDs + 1] = {NAME = 'copyjoinlink / joinlink [protocol]', DESC = 'Copies a join link for the current server (use true for roblox:// URI)'}
+CMDs[#CMDs + 1] = {NAME = 'copyjoinlink / joinlink [protocol]', DESC = 'Copies a join link for the current server (use false for roblox.com, else roblox:// URI)'}
 CMDs[#CMDs + 1] = {NAME = 'joinjobid [jobid]', DESC = 'Joins a server using its JobId'}
 CMDs[#CMDs + 1] = {NAME = 'rejoin / rj [reposition]', DESC = 'Makes you rejoin the game'}
 CMDs[#CMDs + 1] = {NAME = 'inviteprompt [player]', DESC = 'Prompts the user of your choice that they had invited you. Requires a rejoin to function.'}
@@ -7038,8 +7038,8 @@ addcmd('serverinfo',{'info','sinfo'},function(args, speaker)
 	end)
 end)
 
-addcmd('copyjoinlink', {'joinlink'}, function(args, speaker)
-	local useProtocol = parseBoolean(args[1], false)
+addcmd('copyjoinlink', {'joinlink', 'copydeeplink', 'deeplink'}, function(args, speaker)
+	local useProtocol = parseBoolean(args[1], true)
 	if useProtocol then
 		toClipboard("roblox://placeId=" .. PlaceId .. "&gameInstanceId=" .. JobId)
 	else
