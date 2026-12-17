@@ -5944,7 +5944,7 @@ function ESP(plr, logic, esp_type, isLocate)
 				if wasActive then
 					repeat 
 						task.wait(0.2)
-					until (plr.Character and getRoot(plr.Character) and plr.Character:FindFirstChild("Head") and plr.Character:FindFirstChildOfClass("Humanoid")) or not plr.Parent
+					until (plr.Character and getRoot(plr.Character) and plr.Character:FindFirstChildOfClass("Humanoid")) or not plr.Parent
     				if not plr.Parent then return end
 					ESP(plr, logic, esp_type, isLocate)
 				end
@@ -5958,6 +5958,14 @@ function ESP(plr, logic, esp_type, isLocate)
 				if teamChange then teamChange:Disconnect() end
 				if addedFunc then addedFunc:Disconnect() end
 			end)
+		else
+			if plr.Name == Players.LocalPlayer.Name then return end
+			if COREGUI:FindFirstChild(plr.Name .. suffix) then return end
+			repeat 
+				task.wait(0.2)
+			until (plr.Character and getRoot(plr.Character) and plr.Character:FindFirstChildOfClass("Humanoid")) or not plr.Parent or (not isLocate and not ESPMode)
+			if not plr.Parent or (not isLocate and not ESPMode) then return end
+			ESP(plr, logic, esp_type, isLocate)
 		end
 	end)
 end
@@ -13994,7 +14002,7 @@ Players.PlayerAdded:Connect(function(plr)
 	if ESPMode then
 		repeat 
 			task.wait(0.2)
-		until (plr.Character and getRoot(plr.Character) and plr.Character:FindFirstChild("Head") and plr.Character:FindFirstChildOfClass("Humanoid")) or not plr.Parent
+		until (plr.Character and getRoot(plr.Character) and plr.Character:FindFirstChildOfClass("Humanoid")) or not plr.Parent
     	if not plr.Parent then return end
 		ESP(plr, ESPTeamLogic, ESPMode)
 	end
