@@ -7218,6 +7218,24 @@ vehicleflyspeed = 1
 tweenvehicleflyspeed = 1
 iymcflyspeed = 1
 
+mcAscend = false
+mcDescend = false
+mcAnimTrack = nil
+
+function getFlySpeed(vfly, flymode)
+	if vfly then
+		return flymode == "tween" and tweenvehicleflyspeed or vehicleflyspeed
+	else
+		if flymode == "tween" then
+			return iytweenflyspeed
+		elseif flymode == "mc" then
+			return iymcflyspeed
+		else
+			return iyflyspeed
+		end
+	end
+end
+
 function sFLY(vfly, flymode)
 	local plr = Players.LocalPlayer
 	local char = plr.Character or plr.CharacterAdded:Wait()
@@ -7236,60 +7254,151 @@ function sFLY(vfly, flymode)
 	local CONTROL = {F = 0, B = 0, L = 0, R = 0, Q = 0, E = 0}
 	local lCONTROL = {F = 0, B = 0, L = 0, R = 0, Q = 0, E = 0}
 	local SPEED = 0
+	mcAscend = false
+	mcDescend = false
+
+	if flymode == "mc" and humanoid then
+		for _, track in ipairs(humanoid:GetPlayingAnimationTracks()) do
+			track:Stop()
+		end
+		if humanoid.RigType == Enum.HumanoidRigType.R15 then
+			local flyAnim = Instance.new("Animation")
+			flyAnim.AnimationId = "rbxassetid://12518152696"
+			mcAnimTrack = humanoid:LoadAnimation(flyAnim)
+		elseif humanoid.RigType == Enum.HumanoidRigType.R6 and char:FindFirstChild("Animate") then
+			mcAnimTrack = humanoid:LoadAnimation(char.Animate.run.RunAnim)
+		end
+	end
 
 	local function FLY()
 		FLYING = true
 		local BG = Instance.new('BodyGyro')
 		local BV = Instance.new('BodyVelocity')
-		BG.P = 9e4
+		BG.P = flymode == "mc" and 1000 or 9e4
+		if flymode == "mc" then BG.D = 50 end
 		BG.Parent = T
 		BV.Parent = T
 		BG.MaxTorque = Vector3.new(9e9, 9e9, 9e9)
 		BG.CFrame = T.CFrame
 		BV.Velocity = Vector3.new(0, 0, 0)
 		BV.MaxForce = Vector3.new(9e9, 9e9, 9e9)
+
+		local currentMcSpeed = 0
+		local currentMcVert = 0
+		local lastTime = tick()
+
 		task.spawn(function()
 			repeat task.wait()
+				local now = tick()
+				local dt = now - lastTime
+				lastTime = now
+
 				local camera = workspace.CurrentCamera
 				if not vfly and humanoid then
-					humanoid.PlatformStand = true
+					if flymode == "mc" then
+						humanoid:ChangeState(Enum.HumanoidStateType.Physics)
+					else
+						humanoid.PlatformStand = true
+					end
 				end
 
-				if CONTROL.L + CONTROL.R ~= 0 or CONTROL.F + CONTROL.B ~= 0 or CONTROL.Q + CONTROL.E ~= 0 then
-					SPEED = 50
-				elseif not (CONTROL.L + CONTROL.R ~= 0 or CONTROL.F + CONTROL.B ~= 0 or CONTROL.Q + CONTROL.E ~= 0) and SPEED ~= 0 then
-					SPEED = 0
-				end
+				if flymode == "mc" then
+					local maxSpeed = iymcflyspeed * 20
+					local maxVert = iymcflyspeed * 15
+					local accel, decel = 25 * iymcflyspeed, 20 * iymcflyspeed
+					local vAccel, vDecel = 10 * iymcflyspeed, 10 * iymcflyspeed
 
-				local targetVel = Vector3.zero
-				if (CONTROL.L + CONTROL.R) ~= 0 or (CONTROL.F + CONTROL.B) ~= 0 or (CONTROL.Q + CONTROL.E) ~= 0 then
-					targetVel = ((camera.CFrame.LookVector * (CONTROL.F + CONTROL.B)) + ((camera.CFrame * CFrame.new(CONTROL.L + CONTROL.R, (CONTROL.F + CONTROL.B + CONTROL.Q + CONTROL.E) * 0.2, 0).p) - camera.CFrame.p)) * SPEED
-					lCONTROL = {F = CONTROL.F, B = CONTROL.B, L = CONTROL.L, R = CONTROL.R, Q = CONTROL.Q, E = CONTROL.E}
-				elseif (CONTROL.L + CONTROL.R) == 0 and (CONTROL.F + CONTROL.B) == 0 and (CONTROL.Q + CONTROL.E) == 0 and SPEED ~= 0 then
-					targetVel = ((camera.CFrame.LookVector * (lCONTROL.F + lCONTROL.B)) + ((camera.CFrame * CFrame.new(lCONTROL.L + lCONTROL.R, (lCONTROL.F + lCONTROL.B + lCONTROL.Q + lCONTROL.E) * 0.2, 0).p) - camera.CFrame.p)) * SPEED
-				end
+					local moveZ = (CONTROL.F ~= 0 and 1 or 0) - (CONTROL.B ~= 0 and 1 or 0)
+					local moveX = (CONTROL.R ~= 0 and 1 or 0) - (CONTROL.L ~= 0 and 1 or 0)
 
-				if flymode == "tween" then
-					BV.Velocity = BV.Velocity:Lerp(targetVel, 0.2)
-					BG.CFrame = BG.CFrame:Lerp(camera.CFrame, 0.2)
-				elseif flymode == "normal" then
-					BV.Velocity = targetVel
-					BG.CFrame = camera.CFrame
+					if moveX ~= 0 or moveZ ~= 0 then
+						currentMcSpeed = math.min(currentMcSpeed + accel * dt, maxSpeed)
+						if mcAnimTrack and not mcAnimTrack.IsPlaying then
+							mcAnimTrack:Play()
+						end
+					else
+						currentMcSpeed = math.max(currentMcSpeed - decel * dt, 0)
+						if currentMcSpeed == 0 and mcAnimTrack and mcAnimTrack.IsPlaying then
+							mcAnimTrack:Stop()
+						end
+					end
+
+					if mcAnimTrack and maxSpeed > 0 then
+						mcAnimTrack:AdjustSpeed(currentMcSpeed / maxSpeed)
+					end
+
+					if mcAscend then
+						currentMcVert = math.min(currentMcVert + vAccel * dt, maxVert)
+					elseif mcDescend then
+						currentMcVert = math.max(currentMcVert - vAccel * dt, -maxVert)
+					else
+						if currentMcVert > 0 then
+							currentMcVert = math.max(currentMcVert - vDecel * dt, 0)
+						elseif currentMcVert < 0 then
+							currentMcVert = math.min(currentMcVert + vDecel * dt, 0)
+						end
+					end
+
+					local flatLook = Vector3.new(camera.CFrame.LookVector.X, 0, camera.CFrame.LookVector.Z)
+					flatLook = flatLook.Magnitude > 0 and flatLook.Unit or Vector3.zero
+					local flatRight = Vector3.new(camera.CFrame.RightVector.X, 0, camera.CFrame.RightVector.Z)
+					flatRight = flatRight.Magnitude > 0 and flatRight.Unit or Vector3.zero
+
+					local moveDir = (flatLook * moveZ) + (flatRight * moveX)
+					if moveDir.Magnitude > 1 then moveDir = moveDir.Unit end
+
+					BV.Velocity = (moveDir * currentMcSpeed) + Vector3.new(0, currentMcVert, 0)
+					local _, yaw, _ = camera.CFrame:ToEulerAnglesYXZ()
+					BG.CFrame = CFrame.new(T.Position) * CFrame.Angles(0, yaw, 0)
+				else
+					if CONTROL.L + CONTROL.R ~= 0 or CONTROL.F + CONTROL.B ~= 0 or CONTROL.Q + CONTROL.E ~= 0 then
+						SPEED = 50
+					elseif SPEED ~= 0 then
+						SPEED = 0
+					end
+
+					local targetVel = Vector3.zero
+					if (CONTROL.L + CONTROL.R) ~= 0 or (CONTROL.F + CONTROL.B) ~= 0 or (CONTROL.Q + CONTROL.E) ~= 0 then
+						targetVel = ((camera.CFrame.LookVector * (CONTROL.F + CONTROL.B)) + ((camera.CFrame * CFrame.new(CONTROL.L + CONTROL.R, (CONTROL.F + CONTROL.B + CONTROL.Q + CONTROL.E) * 0.2, 0).p) - camera.CFrame.p)) * SPEED
+						lCONTROL = {F = CONTROL.F, B = CONTROL.B, L = CONTROL.L, R = CONTROL.R, Q = CONTROL.Q, E = CONTROL.E}
+					elseif SPEED ~= 0 then
+						targetVel = ((camera.CFrame.LookVector * (lCONTROL.F + lCONTROL.B)) + ((camera.CFrame * CFrame.new(lCONTROL.L + lCONTROL.R, (lCONTROL.F + lCONTROL.B + lCONTROL.Q + lCONTROL.E) * 0.2, 0).p) - camera.CFrame.p)) * SPEED
+					end
+
+					if flymode == "tween" then
+						BV.Velocity = BV.Velocity:Lerp(targetVel, 0.2)
+						BG.CFrame = BG.CFrame:Lerp(camera.CFrame, 0.2)
+					elseif flymode == "normal" then
+						BV.Velocity = targetVel
+						BG.CFrame = camera.CFrame
+					end
 				end
 			until not FLYING
+
 			CONTROL = {F = 0, B = 0, L = 0, R = 0, Q = 0, E = 0}
 			lCONTROL = {F = 0, B = 0, L = 0, R = 0, Q = 0, E = 0}
 			SPEED = 0
+			mcAscend = false
+			mcDescend = false
+			if mcAnimTrack then
+				mcAnimTrack:Stop()
+				mcAnimTrack = nil
+			end
 			BG:Destroy()
 			BV:Destroy()
 
-			if humanoid then humanoid.PlatformStand = false end
+			if humanoid then
+				humanoid.PlatformStand = false
+				if flymode == "mc" then
+					humanoid:ChangeState(Enum.HumanoidStateType.Landed)
+				end
+			end
 		end)
 	end
 
 	flyKeyDown = UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then return end
-		local spd = vfly and (tweening and tweenvehicleflyspeed or vehicleflyspeed) or (tweening and iytweenflyspeed or iyflyspeed)
+		local spd = getFlySpeed(vfly, flymode)
 		if input.KeyCode == Enum.KeyCode.W then
 			CONTROL.F = spd
 		elseif input.KeyCode == Enum.KeyCode.S then
@@ -7298,12 +7407,18 @@ function sFLY(vfly, flymode)
 			CONTROL.L = -spd
 		elseif input.KeyCode == Enum.KeyCode.D then
 			CONTROL.R = spd
-		elseif input.KeyCode == Enum.KeyCode.E and QEfly then
+		elseif flymode == "mc" and input.KeyCode == Enum.KeyCode.Space then
+			mcAscend = true
+		elseif flymode == "mc" and input.KeyCode == Enum.KeyCode.LeftShift then
+			mcDescend = true
+		elseif flymode ~= "mc" and input.KeyCode == Enum.KeyCode.E and QEfly then
 			CONTROL.Q = spd * 2
-		elseif input.KeyCode == Enum.KeyCode.Q and QEfly then
+		elseif flymode ~= "mc" and input.KeyCode == Enum.KeyCode.Q and QEfly then
 			CONTROL.E = -spd * 2
 		end
-		pcall(function() workspace.CurrentCamera.CameraType = Enum.CameraType.Track end)
+		if flymode ~= "mc" then
+			pcall(function() workspace.CurrentCamera.CameraType = Enum.CameraType.Track end)
+		end
 	end)
 
 	flyKeyUp = UserInputService.InputEnded:Connect(function(input, processed)
@@ -7316,6 +7431,10 @@ function sFLY(vfly, flymode)
 			CONTROL.L = 0
 		elseif input.KeyCode == Enum.KeyCode.D then
 			CONTROL.R = 0
+		elseif input.KeyCode == Enum.KeyCode.Space then
+			mcAscend = false
+		elseif input.KeyCode == Enum.KeyCode.LeftShift then
+			mcDescend = false
 		elseif input.KeyCode == Enum.KeyCode.E then
 			CONTROL.Q = 0
 		elseif input.KeyCode == Enum.KeyCode.Q then
@@ -7327,9 +7446,20 @@ end
 
 function NOFLY()
 	FLYING = false
-	if flyKeyDown or flyKeyUp then flyKeyDown:Disconnect() flyKeyUp:Disconnect() end
-	if Players.LocalPlayer.Character:FindFirstChildOfClass('Humanoid') then
-		Players.LocalPlayer.Character:FindFirstChildOfClass('Humanoid').PlatformStand = false
+	mcAscend = false
+	mcDescend = false
+	if flyKeyDown or flyKeyUp then
+		flyKeyDown:Disconnect()
+		flyKeyUp:Disconnect()
+	end
+	if mcAnimTrack then
+		mcAnimTrack:Stop()
+		mcAnimTrack = nil
+	end
+	local hum = Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChildOfClass('Humanoid')
+	if hum then
+		hum.PlatformStand = false
+		hum:ChangeState(Enum.HumanoidStateType.Landed)
 	end
 	pcall(function() workspace.CurrentCamera.CameraType = Enum.CameraType.Custom end)
 end
@@ -7341,10 +7471,20 @@ local mobileflyhand = nil
 function unmobilefly(speaker)
 	pcall(function()
 		FLYING = false
+		mcAscend = false
+		mcDescend = false
+		ContextActionService:UnbindAction("IY_MCAscend")
+		ContextActionService:UnbindAction("IY_MCDescend")
+		if mcAnimTrack then
+			mcAnimTrack:Stop()
+			mcAnimTrack = nil
+		end
 		local root = getRoot(speaker.Character)
 		root:FindFirstChild(velocityHandlerName):Destroy()
 		root:FindFirstChild(gyroHandlerName):Destroy()
-		speaker.Character:FindFirstChildWhichIsA("Humanoid").PlatformStand = false
+		local hum = speaker.Character:FindFirstChildWhichIsA("Humanoid")
+		hum.PlatformStand = false
+		hum:ChangeState(Enum.HumanoidStateType.Landed)
 		mobileflyhand:Disconnect()
 	end)
 end
@@ -7373,7 +7513,24 @@ function mobilefly(speaker, vfly, flymode)
 	bg.P = 1000
 	bg.D = 50
 
-	mobileflyhand = RunService.RenderStepped:Connect(function()
+	if flymode == "mc" then
+		ContextActionService:BindAction("IY_MCAscend", function(_, state)
+			mcAscend = (state == Enum.UserInputState.Begin)
+		end, true)
+		ContextActionService:SetPosition("IY_MCAscend", UDim2.new(0.2, 0, 0.3, 0))
+		ContextActionService:SetTitle("IY_MCAscend", "^")
+
+		ContextActionService:BindAction("IY_MCDescend", function(_, state)
+			mcDescend = (state == Enum.UserInputState.Begin)
+		end, true)
+		ContextActionService:SetPosition("IY_MCDescend", UDim2.new(0.2, 0, 0.5, 0))
+		ContextActionService:SetTitle("IY_MCDescend", "v")
+	end
+
+	local currentMcSpeed = 0
+	local currentMcVert = 0
+
+	mobileflyhand = RunService.RenderStepped:Connect(function(dt)
 		root = getRoot(speaker.Character)
 		camera = workspace.CurrentCamera
 		if speaker.Character:FindFirstChildWhichIsA("Humanoid") and root and root:FindFirstChild(velocityHandlerName) and root:FindFirstChild(gyroHandlerName) then
@@ -7383,25 +7540,64 @@ function mobilefly(speaker, vfly, flymode)
 
 			VelocityHandler.MaxForce = v3inf
 			GyroHandler.MaxTorque = v3inf
-			if not vfly then humanoid.PlatformStand = true end
 
 			local direction = controlModule:GetMoveVector()
-			local targetVel = v3none
-			local speedMult = (vfly and (tweening and tweenvehicleflyspeed or vehicleflyspeed) or (tweening and iytweenflyspeed or iyflyspeed)) * 50
 
-			if direction.X ~= 0 then
-				targetVel = targetVel + camera.CFrame.RightVector * (direction.X * speedMult)
-			end
-			if direction.Z ~= 0 then
-				targetVel = targetVel - camera.CFrame.LookVector * (direction.Z * speedMult)
-			end
+			if flymode == "mc" then
+				if not vfly then humanoid:ChangeState(Enum.HumanoidStateType.Physics) end
 
-			if flymode == "tween" then
-				VelocityHandler.Velocity = VelocityHandler.Velocity:Lerp(targetVel, 0.2)
-				GyroHandler.CFrame = GyroHandler.CFrame:Lerp(camera.CFrame, 0.2)
-			elseif flymode == "normal" then
-				VelocityHandler.Velocity = targetVel
-				GyroHandler.CFrame = camera.CFrame
+				local maxSpeed = iymcflyspeed * 20
+				local maxVert = iymcflyspeed * 15
+				local accel, decel = 25 * iymcflyspeed, 20 * iymcflyspeed
+				local vAccel, vDecel = 10 * iymcflyspeed, 10 * iymcflyspeed
+
+				if direction.X ~= 0 or direction.Z ~= 0 then
+					currentMcSpeed = math.min(currentMcSpeed + accel * dt, maxSpeed)
+				else
+					currentMcSpeed = math.max(currentMcSpeed - decel * dt, 0)
+				end
+
+				if mcAscend then
+					currentMcVert = math.min(currentMcVert + vAccel * dt, maxVert)
+				elseif mcDescend then
+					currentMcVert = math.max(currentMcVert - vAccel * dt, -maxVert)
+				else
+					if currentMcVert > 0 then
+						currentMcVert = math.max(currentMcVert - vDecel * dt, 0)
+					elseif currentMcVert < 0 then
+						currentMcVert = math.min(currentMcVert + vDecel * dt, 0)
+					end
+				end
+
+				local flatRight = Vector3.new(camera.CFrame.RightVector.X, 0, camera.CFrame.RightVector.Z)
+				flatRight = flatRight.Magnitude > 0 and flatRight.Unit or Vector3.zero
+				local flatLook = Vector3.new(camera.CFrame.LookVector.X, 0, camera.CFrame.LookVector.Z)
+				flatLook = flatLook.Magnitude > 0 and flatLook.Unit or Vector3.zero
+
+				local targetVel = (flatRight * (direction.X * currentMcSpeed)) - (flatLook * (direction.Z * currentMcSpeed))
+				VelocityHandler.Velocity = targetVel + Vector3.new(0, currentMcVert, 0)
+
+				local _, yaw, _ = camera.CFrame:ToEulerAnglesYXZ()
+				GyroHandler.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, yaw, 0)
+			else
+				if not vfly then humanoid.PlatformStand = true end
+				local targetVel = v3none
+				local speedMult = getFlySpeed(vfly, flymode) * 50
+
+				if direction.X ~= 0 then
+					targetVel = targetVel + camera.CFrame.RightVector * (direction.X * speedMult)
+				end
+				if direction.Z ~= 0 then
+					targetVel = targetVel - camera.CFrame.LookVector * (direction.Z * speedMult)
+				end
+
+				if flymode == "tween" then
+					VelocityHandler.Velocity = VelocityHandler.Velocity:Lerp(targetVel, 0.2)
+					GyroHandler.CFrame = GyroHandler.CFrame:Lerp(camera.CFrame, 0.2)
+				elseif flymode == "normal" then
+					VelocityHandler.Velocity = targetVel
+					GyroHandler.CFrame = camera.CFrame
+				end
 			end
 		end
 	end)
