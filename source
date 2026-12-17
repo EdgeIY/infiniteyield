@@ -8240,6 +8240,25 @@ CNespParts = {}
 activeAdornments = {}
 partEspTrigger = nil
 
+function parseColor(input)
+	local hex = input:match("^#?(%x%x%x%x%x%x)$")
+	if hex then
+		return Color3.fromHex(hex)
+	end
+
+	local r, g, b = input:match("^(%d+)[,%s]+(%d+)[,%s]+(%d+)$")
+	if r and g and b then
+		return Color3.fromRGB(math.clamp(tonumber(r), 0, 255), math.clamp(tonumber(g), 0, 255), math.clamp(tonumber(b), 0, 255))
+	end
+
+	local bc = BrickColor.new(input)
+	if bc.Name:lower() == input:lower() then
+		return bc.Color
+	end
+
+	return nil
+end
+
 function cleanupTrigger()
 	if #espParts == 0 and #CNespParts == 0 and partEspTrigger then
 		partEspTrigger:Disconnect()
@@ -8257,7 +8276,7 @@ function createPartEsp(part, tag)
 	a.ZIndex = 0
 	a.Size = part.Size
 	a.Transparency = espTransparency
-	a.Color = BrickColor.new(partEspColor)
+	a.Color3 = parseColor(partEspColor)
 	a.Parent = part
 
 	local sizeConn = part:GetPropertyChangedSignal("Size"):Connect(function()
@@ -8352,26 +8371,30 @@ addcmd('uncnpartesp', {'nocnpartesp', 'unclassnamepartesp', 'noclassnamepartesp'
 end)
 
 addcmd('partespcolor', {}, function(args, speaker)
+	local color3Value
+	local displayLabel
+
 	if args[1] then
 		local tarco = getstring(1, args)
-		local is_real_color = BrickColor.new(tarco)
-		if is_real_color.Name:lower() == tarco:lower() then
-			partEspColor = is_real_color.Name
-		else
-			return notify('Part ESP', 'Invalid BrickColor: ' .. tarco)
+		color3Value = parseColor(tarco)
+		if not color3Value then
+			return notify('Part ESP', 'Invalid color: ' .. tarco)
 		end
+		displayLabel = "#" .. color3Value:ToHex():upper()
+		partEspColor = displayLabel
 	else
-		partEspColor = "Lime green"
+		color3Value = BrickColor.new("Lime green").Color
+		displayLabel = "Lime green"
+		partEspColor = "#" .. color3Value:ToHex():upper()
 	end
 
 	updatesaves()
 
-	local newColor = BrickColor.new(partEspColor)
 	for adornment in pairs(activeAdornments) do
-		adornment.Color = newColor
+		adornment.Color3 = color3Value
 	end
 
-	notify("Part ESP", "Assigned color as " .. partEspColor)
+	notify("Part ESP", "Assigned color as " .. displayLabel)
 end)
 
 addcmd('chams', {}, function(args, speaker)
