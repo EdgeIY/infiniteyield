@@ -11568,43 +11568,39 @@ function matchesInstancePath(inst, query, useClass)
 
 	local suffix = "." .. query
 	local path = leaf
+	local tail = ""
 	local node = inst
 	local parent = inst.Parent
 
 	while parent and parent ~= game do
 		local parentLabel = (parent == workspace) and "workspace" or parent.Name:lower()
+		local matchedIndex = false
 
 		if hasGetChildren then
 			local idx = table.find(parent:GetChildren(), node)
 			if idx then
 				local childExpr = ":getchildren()[" .. idx .. "]"
-				local indexedPath = (node == inst)
-					and (parentLabel .. childExpr)
-					or (parentLabel .. childExpr .. "." .. path:match("^[^%.]+%.(.+)$"))
+				local indexedPath = parentLabel .. childExpr .. tail
 
 				if indexedPath == query or indexedPath:sub(-#suffix) == suffix then
 					return true
 				end
+
 				if string.find(query, childExpr, 1, true) then
-					path = (node == inst) and childExpr or (childExpr .. "." .. path:match("^[^%.]+%.(.+)$"))
-					path = parentLabel .. path
-					if #path >= #query and (path == query or path:sub(-#suffix) == suffix) then
-						return true
-					end
-					node = parent
-					parent = parent.Parent
-					continue
+					path = indexedPath
+					matchedIndex = true
 				end
 			end
 		end
 
-		path = parentLabel .. "." .. path
-		if #path >= #query then
-			if path == query or path:sub(-#suffix) == suffix then
+		if not matchedIndex then
+			path = parentLabel .. "." .. path
+			if #path >= #query and (path == query or path:sub(-#suffix) == suffix) then
 				return true
 			end
 		end
 
+		tail = "." .. path:sub(#parentLabel + 1):gsub("^%.", "")
 		node = parent
 		parent = parent.Parent
 	end
