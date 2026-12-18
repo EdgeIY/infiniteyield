@@ -4746,7 +4746,9 @@ CMDs[#CMDs + 1] = {NAME = 'pathfindwalkto / pathfindfollow [player]', DESC = 'Fo
 CMDs[#CMDs + 1] = {NAME = 'pathfindwalktowaypoint / pathfindwalktowp [waypoint]', DESC = 'Walk to a waypoint using pathfinding'}
 CMDs[#CMDs + 1] = {NAME = 'unwalkto / unfollow', DESC = 'Stops following a player'}
 CMDs[#CMDs + 1] = {NAME = 'orbit [player] [speed] [distance]', DESC = 'Makes your character orbit around a player with an optional speed and an optional distance'}
+CMDs[#CMDs + 1] = {NAME = 'uporbit [player] [speed] [distance]', DESC = 'Orbit but vertical instead of horizontal'}
 CMDs[#CMDs + 1] = {NAME = 'orbitpos [x y z] [speed] [distance]', DESC = 'Makes your character orbit around a position with an optional speed and an optional distance'}
+CMDs[#CMDs + 1] = {NAME = 'uporbitpos [x y z] [speed] [distance]', DESC = 'Orbitpos but vertical instead of horizontal'}
 CMDs[#CMDs + 1] = {NAME = 'unorbit', DESC = 'Disables orbit'}
 CMDs[#CMDs + 1] = {NAME = 'stareat / stare [player]', DESC = 'Stare / look at a player'}
 CMDs[#CMDs + 1] = {NAME = 'unstareat / unstare [player]', DESC = 'Disables stareat'}
@@ -9457,49 +9459,44 @@ function orbit(speaker, targ, speed, distance, uporbit)
 	return true
 end
 
+function startOrbit(speaker, target, speedArg, distArg, uporbit, successMsg)
+	local speed = tonumber(speedArg) or 0.2
+	local distance = tonumber(distArg) or 6
+	if distance <= 0 then 
+		return notify("Orbit", "Distance must be a positive number.") 
+	end
+
+	if orbit(speaker, target, speed, distance, uporbit) then
+		notify("Orbit", successMsg)
+	else
+		notify("Orbit", "Failed to orbit (character missing)")
+	end
+end
+
 function orbitcontroller(speaker, args, upo)
 	execCmd("unorbit nonotify")
 	local isr = getPlayer(args[1], speaker)[1]
 	local target = isr and Players:FindFirstChild(isr)
 	if not target then return end
 
-	if target ~= speaker then
-		local speed = tonumber(args[2]) or 0.2
-		local distance = tonumber(args[3]) or 6
-		if distance <= 0 then return notify("Orbit", "Distance must be a positive number.") end
-		local orbch = orbit(speaker, target, speed, distance, upo)
-		if orbch then 
-			notify("Orbit", "Started orbiting " .. formatUsername(target)) 
-		else
-			notify("Orbit", "Failed to orbit (character missing)")
-		end
-	else
-		notify("Orbit", "You cannot orbit around yourself.")
+	if target == speaker then
+		return notify("Orbit", "You cannot orbit around yourself.")
 	end
+
+	startOrbit(speaker, target, args[2], args[3], upo, "Started orbiting " .. formatUsername(target))
 end
 
 function orbitcontroller_pos(speaker, args, upo)
 	execCmd("unorbit nonotify")
-	local x = args[1] and tonumber((args[1]:gsub(",", ""))) or nil
-	local y = args[2] and tonumber((args[2]:gsub(",", ""))) or nil
-	local z = args[3] and tonumber((args[3]:gsub(",", ""))) or nil
+	local x = args[1] and tonumber((args[1]:gsub(",", "")))
+	local y = args[2] and tonumber((args[2]:gsub(",", "")))
+	local z = args[3] and tonumber((args[3]:gsub(",", "")))
 
 	if not (x and y and z) then
-		notify("Orbit", "X, Y and/or Z coordinates not submitted.")
-		return
+		return notify("Orbit", "X, Y and/or Z coordinates not submitted.")
 	end
 
-	local targetPos = Vector3.new(x, y, z)
-	local speed = tonumber(args[4]) or 0.2
-	local distance = tonumber(args[5]) or 6
-	if distance <= 0 then return notify("Orbit", "Distance must be a positive number.") end
-
-	local orbch = orbit(speaker, targetPos, speed, distance, upo)
-	if orbch then 
-		notify("Orbit", "Started orbiting position") 	
-	else
-		notify("Orbit", "Failed to orbit (character missing)")
-	end
+	startOrbit(speaker, Vector3.new(x, y, z), args[4], args[5], upo, "Started orbiting position")
 end
 
 addcmd("orbit", {}, function(args, speaker)
