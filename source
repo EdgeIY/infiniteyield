@@ -4785,6 +4785,9 @@ CMDs[#CMDs + 1] = {NAME = 'pathfindwalkto / pathfindfollow [player]', DESC = 'Fo
 CMDs[#CMDs + 1] = {NAME = 'pathfindwalktowaypoint / pathfindwalktowp [waypoint]', DESC = 'Walk to a waypoint using pathfinding'}
 CMDs[#CMDs + 1] = {NAME = 'unwalkto / unfollow', DESC = 'Stops following a player'}
 CMDs[#CMDs + 1] = {NAME = 'orbit [player] [speed] [distance]', DESC = 'Makes your character orbit around a player with an optional speed and an optional distance'}
+CMDs[#CMDs + 1] = {NAME = 'uporbit [player] [speed] [distance]', DESC = 'Orbit but vertical instead of horizontal'}
+CMDs[#CMDs + 1] = {NAME = 'orbitpos [x y z] [speed] [distance]', DESC = 'Makes your character orbit around a position with an optional speed and an optional distance'}
+CMDs[#CMDs + 1] = {NAME = 'uporbitpos [x y z] [speed] [distance]', DESC = 'Orbitpos but vertical instead of horizontal'}
 CMDs[#CMDs + 1] = {NAME = 'unorbit', DESC = 'Disables orbit'}
 CMDs[#CMDs + 1] = {NAME = 'stareat / stare [player]', DESC = 'Stare / look at a player'}
 CMDs[#CMDs + 1] = {NAME = 'unstareat / unstare [player]', DESC = 'Disables stareat'}
@@ -9656,44 +9659,122 @@ addcmd('unwalkto',{'nowalkto','unfollow','nofollow'},function(args, speaker)
 	waypointwalkto = false
 end)
 
-addcmd("orbit", {}, function(args, speaker)
-	execCmd("unorbit nonotify")
-
-	local target = Players:FindFirstChild(getPlayer(args[1], speaker)[1])
+function orbit(speaker, targ, speed, distance, uporbit)
 	local root = getRoot(speaker.Character)
-	local humanoid = speaker.Character:FindFirstChildWhichIsA("Humanoid")
+	local humanoid = speaker.Character and speaker.Character:FindFirstChildWhichIsA("Humanoid")
+	if not (root and humanoid) then return false end
 
-	if target and target.Character and getRoot(target.Character) and root and humanoid then
-		local rotation = 0
-		local speed = tonumber(args[2]) or 0.2
-		local distance = tonumber(args[3]) or 6
-
-		orbit1 = RunService.Stepped:Connect(function()
-			breakVelocity()
-			rotation = rotation + speed
-
-			local targetRoot = getRoot(target.Character).Position
-			local orbitPosition = (CFrame.new(targetRoot) * CFrame.Angles(0, math.rad(rotation), 0) * CFrame.new(distance, 0, 0)).Position
-			root.CFrame = CFrame.lookAt(orbitPosition, Vector3.new(targetRoot.X, orbitPosition.Y, targetRoot.Z))
-		end)
-
-		orbit2 = humanoid.Died:Connect(function() execCmd("unorbit") end)
-
-		orbit3 = humanoid.Seated:Connect(function(value)
-			if value then execCmd("unorbit") end
-		end)
-
-		notify("Orbit", "Started orbiting " .. formatUsername(target))
+	if humanoid.Sit then
+		humanoid.Sit = false
+		task.wait()
 	end
+
+	local rotation = 0
+	local isPlayer = vtype(targ, "Instance")
+	local targetRoot
+	if isPlayer then
+		targetRoot = targ.Character and getRoot(targ.Character)
+		if not targetRoot then return false end
+	end
+	orbit1 = RunService.Stepped:Connect(function(_, dt)
+		local targetPos
+
+		if not root or not root.Parent then
+			execCmd("unorbit")
+			return
+		end
+
+		if isPlayer then
+			if not targetRoot or not targetRoot.Parent then
+				execCmd("unorbit")
+				return
+			end
+			targetPos = targetRoot.Position
+		else
+			targetPos = targ
+		end
+
+		breakVelocity()
+		rotation = rotation + (speed * dt * 60)
+
+		local orbitang = uporbit and CFrame.Angles(0, 0, math.rad(rotation)) or CFrame.Angles(0, math.rad(rotation), 0)
+		local orbitPosition = (CFrame.new(targetPos) * orbitang * CFrame.new(distance, 0, 0)).Position
+		local lookTarget = uporbit and targetPos or Vector3.new(targetPos.X, orbitPosition.Y, targetPos.Z)
+		local upVector = uporbit and Vector3.new(0, 0, 1) or Vector3.yAxis
+		root.CFrame = CFrame.lookAt(orbitPosition, lookTarget, upVector)
+	end)
+
+	orbit2 = humanoid.Died:Connect(function() execCmd("unorbit") end)
+
+	orbit3 = humanoid.Seated:Connect(function(value)
+		if value then execCmd("unorbit") end
+	end)
+
+	return true
+end
+
+function startOrbit(speaker, target, speedArg, distArg, uporbit, successMsg)
+	local speed = tonumber(speedArg) or 0.2
+	local distance = tonumber(distArg) or 6
+	if distance <= 0 then 
+		return notify("Orbit", "Distance must be a positive number.") 
+	end
+
+	if orbit(speaker, target, speed, distance, uporbit) then
+		notify("Orbit", successMsg)
+	else
+		notify("Orbit", "Failed to orbit (character missing)")
+	end
+end
+
+function orbitcontroller(speaker, args, upo)
+	execCmd("unorbit nonotify")
+	local isr = getPlayer(args[1], speaker)[1]
+	local target = isr and Players:FindFirstChild(isr)
+	if not target then return end
+
+	if target == speaker then
+		return notify("Orbit", "You cannot orbit around yourself.")
+	end
+
+	startOrbit(speaker, target, args[2], args[3], upo, "Started orbiting " .. formatUsername(target))
+end
+
+function orbitcontroller_pos(speaker, args, upo)
+	execCmd("unorbit nonotify")
+	local x = args[1] and tonumber((args[1]:gsub(",", "")))
+	local y = args[2] and tonumber((args[2]:gsub(",", "")))
+	local z = args[3] and tonumber((args[3]:gsub(",", "")))
+
+	if not (x and y and z) then
+		return notify("Orbit", "X, Y and/or Z coordinates not submitted.")
+	end
+
+	startOrbit(speaker, Vector3.new(x, y, z), args[4], args[5], upo, "Started orbiting position")
+end
+
+addcmd("orbit", {}, function(args, speaker)
+	orbitcontroller(speaker, args, false)
 end)
 
-addcmd("unorbit", {}, function(args, speaker)
-	if orbit1 then orbit1:Disconnect() end
-	if orbit2 then orbit2:Disconnect() end
-	if orbit3 then orbit3:Disconnect() end
-	if args[1] ~= "nonotify" then notify("Orbit", "Stopped orbiting player") end
+addcmd("uporbit", {}, function(args, speaker)
+	orbitcontroller(speaker, args, true)
 end)
 
+addcmd("orbitpos", {}, function(args, speaker)
+	orbitcontroller_pos(speaker, args, false)
+end)
+
+addcmd("uporbitpos", {}, function(args, speaker)
+	orbitcontroller_pos(speaker, args, true)
+end)
+
+addcmd("unorbit", {"unuporbit"}, function(args, speaker)
+	if orbit1 then orbit1:Disconnect() orbit1 = nil end
+	if orbit2 then orbit2:Disconnect() orbit2 = nil end
+	if orbit3 then orbit3:Disconnect() orbit3 = nil end
+	if args[1] ~= "nonotify" then notify("Orbit", "Stopped orbiting") end
+end)
 
 addcmd('freeze',{'fr'},function(args, speaker)
 	local players = getPlayer(args[1], speaker)
@@ -9709,7 +9790,6 @@ addcmd('freeze',{'fr'},function(args, speaker)
 		end
 	end
 end)
-
 
 addcmd('thaw',{'unfreeze','unfr'},function(args, speaker)
 	local players = getPlayer(args[1], speaker)
