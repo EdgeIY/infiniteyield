@@ -9415,81 +9415,7 @@ addcmd("tweengoto", {"tgoto", "tto", "tweento"}, function(args, speaker)
         	humanoid:SetStateEnabled(Enum.HumanoidStateType.Seated, oldState)
     	end
 	end)
-
 end)
-
-local function getVehicleModelFromSeat(seat)
-    local model = seat and seat:FindFirstAncestorWhichIsA("Model")
-
-    while model and model.Parent and model.Parent ~= workspace and model.Parent:IsA("Model") do
-        model = model.Parent
-    end
-
-    return model
-end
-
-local function isVehicleSeat(inst)
-    return inst:IsA("Seat") or inst:IsA("VehicleSeat")
-end
-
-local function zeroVehicleVelocity(vehicleModel)
-    for _, part in ipairs(vehicleModel:GetDescendants()) do
-        if part:IsA("BasePart") then
-            part.AssemblyLinearVelocity = Vector3.zero
-            part.AssemblyAngularVelocity = Vector3.zero
-        end
-    end
-end
-
-local function findOpenVehicleSeat(vehicleModel, driverSeat, targetHumanoid)
-    local regularSeat, vehicleSeat
-
-    for _, desc in ipairs(vehicleModel:GetDescendants()) do
-        if isVehicleSeat(desc) and desc ~= driverSeat then
-            local occupant = desc.Occupant
-
-            if not occupant or occupant == targetHumanoid then
-                if desc:IsA("Seat") then
-                    regularSeat = regularSeat or desc
-                else
-                    vehicleSeat = vehicleSeat or desc
-                end
-            end
-        end
-    end
-
-    return regularSeat or vehicleSeat
-end
-
-local function targetIsSeatedInVehicle(targetHumanoid, vehicleModel)
-    if not targetHumanoid or not vehicleModel or not vehicleModel.Parent then
-        return false
-    end
-
-    local seatPart = targetHumanoid.SeatPart
-
-    if seatPart and seatPart:IsDescendantOf(vehicleModel) then
-        return true
-    end
-
-    for _, desc in ipairs(vehicleModel:GetDescendants()) do
-        if isVehicleSeat(desc) and desc.Occupant == targetHumanoid then
-            return true
-        end
-    end
-
-    return false
-end
-
-local function restoreVehicle(state)
-    local vehicleModel = state.vehicleModel
-
-    if vehicleModel and vehicleModel.Parent then
-        zeroVehicleVelocity(vehicleModel)
-        vehicleModel:PivotTo(state.originalPivot)
-        zeroVehicleVelocity(vehicleModel)
-    end
-end
 
 addcmd("vehiclegoto", {"vgoto", "vtp", "vehicletp"}, function(args, speaker)
     local character = speaker.Character
@@ -9502,263 +9428,31 @@ addcmd("vehiclegoto", {"vgoto", "vtp", "vehicletp"}, function(args, speaker)
         return
     end
 
-    local vehicleModel = getVehicleModelFromSeat(seat)
+    local vehicleModel = seat:FindFirstAncestorWhichIsA("Model")
+    while vehicleModel and vehicleModel.Parent and vehicleModel.Parent ~= workspace and vehicleModel.Parent:IsA("Model") do
+        vehicleModel = vehicleModel.Parent
+    end
+
     if not vehicleModel then
         notify("Vehicle Goto", "Could not find a valid vehicle model.")
         return
     end
 
-    local targetName = getPlayer(args[1], speaker)[1]
-    local targetPlayer = targetName and Players:FindFirstChild(targetName)
-    if not targetPlayer then return end
+	local vgototarg = getPlayer(args[1], speaker)[1]
+	local vgototarget = vgototarg and Players:FindFirstChild(vgototarg)
+	if not vgototarget then return end
+   
+    local vgotochar = vgototarget.Character
+    local vgotoroot = vgotochar and getRoot(vgotochar)
+    if not vgotoroot then return end
 
-    local targetRoot = targetPlayer.Character and getRoot(targetPlayer.Character)
-    if not targetRoot then return end
-
-    local offsetFromSeat = seat.CFrame:ToObjectSpace(vehicleModel:GetPivot())
-    local targetCF = targetRoot.CFrame + Vector3.new(0, 3, 0)
-
-    zeroVehicleVelocity(vehicleModel)
-    vehicleModel:PivotTo(targetCF * offsetFromSeat)
-    zeroVehicleVelocity(vehicleModel)
-end)
-
-local function seatTargetInVehicle(args, speaker, cmdName)
-    local character = speaker.Character
-    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-    local rootPart = character and getRoot(character)
-
-    if not humanoid or not rootPart then return false end
-
-    local driverSeat = humanoid.SeatPart
-    if not driverSeat then
-        notify(cmdName, "Make sure you're sitting in a vehicle.")
-        return false
-    end
-
-    local vehicleModel = getVehicleModelFromSeat(driverSeat)
-    if not vehicleModel then
-        notify(cmdName, "Could not find a valid vehicle model.")
-        return false
-    end
-
-    local targetName = getPlayer(args[1], speaker)[1]
-    local targetPlayer = targetName and Players:FindFirstChild(targetName)
-    if not targetPlayer then return false end
-
-    local targetChar = targetPlayer.Character
-    local targetHumanoid = targetChar and targetChar:FindFirstChildOfClass("Humanoid")
-    local targetRoot = targetChar and getRoot(targetChar)
-
-    if not targetHumanoid or not targetRoot or targetHumanoid.Health <= 0 then
-        return false
-    end
-
-    local state = {
-        vehicleModel = vehicleModel,
-        driverSeat = driverSeat,
-        originalPivot = vehicleModel:GetPivot(),
-        originalPlayerCFrame = rootPart.CFrame + Vector3.new(0, 3, 0),
-        targetPlayer = targetPlayer,
-        targetHumanoid = targetHumanoid
-    }
-
-    if targetIsSeatedInVehicle(targetHumanoid, vehicleModel) then
-        return true, state
-    end
-
-    local targetSeat = findOpenVehicleSeat(vehicleModel, driverSeat, targetHumanoid)
-
-    if not targetSeat then
-        notify(cmdName, "No empty passenger seats found.")
-        return false
-    end
-
-    local timeout = os.clock() + math.max(tonumber(args[2]) or 6, 1)
-
-    while os.clock() < timeout do
-        task.wait()
-
-        if not vehicleModel.Parent or not driverSeat.Parent then
-            return false
-        end
-
-        if humanoid.SeatPart ~= driverSeat then
-            restoreVehicle(state)
-            return false
-        end
-
-        if not targetChar.Parent or not targetRoot.Parent or targetHumanoid.Health <= 0 then
-            restoreVehicle(state)
-            return false
-        end
-
-        if targetIsSeatedInVehicle(targetHumanoid, vehicleModel) then
-            task.wait(0.12)
-
-            if targetIsSeatedInVehicle(targetHumanoid, vehicleModel) then
-                zeroVehicleVelocity(vehicleModel)
-                return true, state
-            end
-        end
-
-        if not targetSeat.Parent or (targetSeat.Occupant and targetSeat.Occupant ~= targetHumanoid) then
-            targetSeat = findOpenVehicleSeat(vehicleModel, driverSeat, targetHumanoid)
-
-            if not targetSeat then
-                restoreVehicle(state)
-                notify(cmdName, "No empty passenger seats found.")
-                return false
-            end
-        end
-
-        -- Position the seat just beneath the target's character bounds.
-        local characterCF, characterSize = targetChar:GetBoundingBox()
-        local velocity = targetRoot.AssemblyLinearVelocity
-        local predictedPosition = targetRoot.Position + velocity * 0.08
-
-        local bottomY = characterCF.Position.Y - characterSize.Y / 2
-        local seatY = bottomY - targetSeat.Size.Y / 2 + 0.05
-
-        local seatPosition = Vector3.new(
-            predictedPosition.X,
-            seatY,
-            predictedPosition.Z
-        )
-
-        local lookVector = targetRoot.CFrame.LookVector
-        local flatLook = Vector3.new(lookVector.X, 0, lookVector.Z)
-
-        if flatLook.Magnitude < 0.001 then
-            flatLook = Vector3.new(0, 0, -1)
-        end
-
-        local targetSeatCF = CFrame.lookAt(
-            seatPosition,
-            seatPosition + flatLook.Unit
-        )
-
-        zeroVehicleVelocity(vehicleModel)
-
-        local offsetFromTargetSeat =
-            targetSeat.CFrame:ToObjectSpace(vehicleModel:GetPivot())
-
-        vehicleModel:PivotTo(targetSeatCF * offsetFromTargetSeat)
-    end
-
-    restoreVehicle(state)
-    notify(cmdName, "Could not seat " .. targetPlayer.Name .. " in time.")
-    return false
-end
-
-addcmd("vehiclesit", {"vsit", "carseat", "vseat"}, function(args, speaker)
-    local success, state = seatTargetInVehicle(args, speaker, "Vehicle Sit")
-
-    if success then
-        notify("Vehicle Sit", state.targetPlayer.Name .. " is seated!")
-    end
-end)
-
-addcmd("vehiclebring", {"vbring", "vbri", "vehiclebri"}, function(args, speaker)
-    local success, state = seatTargetInVehicle(args, speaker, "Vehicle Bring")
-
-    if not success then return end
-
-    task.wait(0.15)
-
-    if not targetIsSeatedInVehicle(state.targetHumanoid, state.vehicleModel) then
-        restoreVehicle(state)
-        notify("Vehicle Bring", "The target did not remain seated.")
-        return
-    end
-
-    restoreVehicle(state)
-
-    task.wait(0.15)
-
-    if targetIsSeatedInVehicle(state.targetHumanoid, state.vehicleModel) then
-        notify("Vehicle Bring", state.targetPlayer.Name .. " was brought!")
-    else
-        notify("Vehicle Bring", "The vehicle returned, but the target did not remain seated.")
-    end
-end)
-
-addcmd("vehiclekill", {"vkill", "carkill", "ckill"}, function(args, speaker)
-    local success, state = seatTargetInVehicle(args, speaker, "Vehicle Kill")
-
-    if not success then return end
-
-    local vehicleModel = state.vehicleModel
-    local driverSeat = state.driverSeat
-    local character = speaker.Character
-    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-    local rootPart = character and getRoot(character)
-
-    if not humanoid or not rootPart then
-        restoreVehicle(state)
-        return
-    end
-
-    task.wait(0.15)
-
-    if not targetIsSeatedInVehicle(state.targetHumanoid, vehicleModel) then
-        restoreVehicle(state)
-        notify("Vehicle Kill", "The target is no longer seated.")
-        return
-    end
-
-    -- Detach your character from the driver's seat first.
-    local driverWeld = driverSeat:FindFirstChild("SeatWeld")
-
-    if driverWeld and (driverWeld.Part0 == rootPart or driverWeld.Part1 == rootPart) then
-        driverWeld:Destroy()
-    end
-
-    humanoid.Sit = false
-    humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
-
-    local dismountTimeout = os.clock() + 1
-
-    while humanoid.SeatPart == driverSeat and os.clock() < dismountTimeout do
-        task.wait()
-    end
-
-    if humanoid.SeatPart == driverSeat then
-        restoreVehicle(state)
-        notify("Vehicle Kill", "Could not detach from the driver's seat.")
-        return
-    end
-
-    -- Move your character away before moving the vehicle.
-    rootPart.AssemblyLinearVelocity = Vector3.zero
-    rootPart.AssemblyAngularVelocity = Vector3.zero
-    rootPart.CFrame = state.originalPlayerCFrame
-
-    task.wait(0.15)
-
-    if not rootPart.Parent or humanoid.SeatPart then
-        restoreVehicle(state)
-        notify("Vehicle Kill", "Could not detach your character safely.")
-        return
-    end
-
-    if not targetIsSeatedInVehicle(state.targetHumanoid, vehicleModel) then
-        restoreVehicle(state)
-        notify("Vehicle Kill", "The target is no longer seated.")
-        return
-    end
-
-    local voidY = workspace.FallenPartsDestroyHeight - 100
-    local voidCF = CFrame.new(0, voidY, 0) * state.originalPivot.Rotation
-
-    vehicleModel:PivotTo(voidCF)
-
-    for _, part in ipairs(vehicleModel:GetDescendants()) do
-        if part:IsA("BasePart") then
-            part.AssemblyLinearVelocity = Vector3.new(0, -1000, 0)
-            part.AssemblyAngularVelocity = Vector3.zero
-        end
-    end
+    seat.AssemblyLinearVelocity = Vector3.zero
+    seat.AssemblyAngularVelocity = Vector3.zero
+    
+	local tcf = CFrame.new(vgotoroot:GetPivot().Position + Vector3.new(0, 3, 0))
+	local offsetFromSeat = seat.CFrame:ToObjectSpace(vehicleModel:GetPivot())
+	vehicleModel:PivotTo(tcf * offsetFromSeat)
+    -- vehicleModel:PivotTo(vgotoroot:GetPivot() * CFrame.new(0, 3, 0))
 end)
 
 loopgotoConn = nil
