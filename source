@@ -4728,7 +4728,10 @@ CMDs[#CMDs + 1] = {NAME = 'instantproximityprompts / instantpp', DESC = 'Disable
 CMDs[#CMDs + 1] = {NAME = 'uninstantproximityprompts / uninstantpp', DESC = 'Undo the cooldown removal'}
 CMDs[#CMDs + 1] = {NAME = 'disableproximityprompts / disablepp', DESC = 'Disables all proximity prompts'}
 CMDs[#CMDs + 1] = {NAME = 'enableproximityprompts / enablepp', DESC = 'Undoes disableproximityprompts'}
-CMDs[#CMDs + 1] = {NAME = 'tpunanchored / tpua [player]', DESC = 'Teleports unanchored parts to a player'}
+CMDs[#CMDs + 1] = {NAME = 'tpunanchored / tpua [player] [add?]', DESC = 'Teleports unanchored parts to a player. If add = true, new parts will also tp'}
+CMDs[#CMDs + 1] = {NAME = 'followunanchored / followua [player] [add?]', DESC = 'Tpua but the parts follow the player. If add = true, new parts will also follow'}
+CMDs[#CMDs + 1] = {NAME = 'untpunanchored / untpua', DESC = 'Undoes tpunanchored'}
+CMDs[#CMDs + 1] = {NAME = 'unfollowunanchored / unfollowua', DESC = 'Undoes followunanchored'}
 CMDs[#CMDs + 1] = {NAME = 'freezeunanchored / freezeua', DESC = 'Freezes unanchored parts'}
 CMDs[#CMDs + 1] = {NAME = 'thawunanchored / thawua / unfreezeua', DESC = 'Unfreezes unanchored parts'}
 CMDs[#CMDs + 1] = {NAME = 'removeterrain / rterrain / noterrain', DESC = 'Removes all terrain'}
@@ -4837,6 +4840,10 @@ CMDs[#CMDs + 1] = {NAME = 'loopjumppower / loopjp [num]', DESC = 'Loops your jum
 CMDs[#CMDs + 1] = {NAME = 'unloopjumppower / unloopjp', DESC = 'Turns off loopjumppower'}
 CMDs[#CMDs + 1] = {NAME = 'maxslopeangle / msa [num]', DESC = 'Adjusts MaxSlopeAngle'}
 CMDs[#CMDs + 1] = {NAME = 'gravity / grav [num] (CLIENT)', DESC = 'Change your gravity'}
+CMDs[#CMDs + 1] = {NAME = 'infsimrad', DESC = 'Tries to make simulation radius infinite'}
+CMDs[#CMDs + 1] = {NAME = 'setfflag [flag] [value]', DESC = 'Changes the value of a FastFlag'}
+CMDs[#CMDs + 1] = {NAME = 'raknetdesync / rnd', DESC = 'Enables RakNet Desync'}
+CMDs[#CMDs + 1] = {NAME = 'unraknetdesync / unrnd', DESC = 'Disables RakNet Desync'}
 CMDs[#CMDs + 1] = {NAME = 'sit', DESC = 'Makes your character sit'}
 CMDs[#CMDs + 1] = {NAME = 'lay / laydown', DESC = 'Makes your character lay down'}
 CMDs[#CMDs + 1] = {NAME = 'climb', DESC = 'Climb on nothing'}
@@ -10150,6 +10157,54 @@ addcmd("gravity", {"grav"}, function(args, speaker)
 	end
 end)
 
+addcmd("infsimrad", {"infsimradius", "infsimulationradius", "maxsimrad", "maxsimradius", "maxsimulationradius"}, function(args, speaker)
+    if setsimulationradius then
+		setsimulationradius(1e9, 1e9)
+	end
+
+	if sethidden then
+        sethidden(speaker, "MaximumSimulationRadius", 1e9)
+      	sethidden(speaker, "SimulationRadius", 1e9)
+    end
+
+	if args[1] == "nonotify" then return end
+
+	if not (setsimulationradius or sethidden) then 
+		notify("Incompatible Exploit", "Your exploit does not support this command (missing setsimulationradius/sethiddenproperty)")
+	else
+		notify("Simulation Radius", "Set simulation radius to maximum.")
+	end
+end)
+
+addcmd("setfflag", {"fflag", "setflag"}, function(args, speaker)
+	local fflagset = setfflag or set_fflag
+	if not fflagset then return notify("Incompatible Exploit", "Your exploit does not support this command (missing setfflag)") end
+	if not (args[1] and args[2]) then
+		return notify("FastFlag Error", "You must give the flag and value")
+	end
+
+	local val = args[2]
+
+	local ok, err = pcall(fflagset, args[1], val)
+	if ok then
+		return notify("FastFlag Updated", args[1] .. " = " .. tostring(val))
+	end
+
+	notify("FastFlag Error", tostring(err))
+end)
+
+addcmd("raknetdesync", {"rnd"}, function(args, speaker)
+	if not (raknet and raknet.desync) then return notify("Incompatible Exploit", "Your exploit does not support this command (missing raknet.desync())") end
+	raknet.desync(true)
+	notify("RakNet Desync", "Enabled")
+end)
+
+addcmd("unraknetdesync", {"unrnd"}, function(args, speaker)
+	if not (raknet and raknet.desync) then return notify("Incompatible Exploit", "Your exploit does not support this command (missing raknet.desync())") end
+	raknet.desync(false)
+	notify("RakNet Desync", "Disabled")
+end)
+
 addcmd("hipheight", {"hheight"}, function(args, speaker)
 	local hipHeight = args[1] or (r15(speaker) and 2.1 or 0)
 	if isNumber(hipHeight) then
@@ -13588,126 +13643,186 @@ addcmd("phonebook", {"call"}, function(args, speaker)
 	end
 end)
 
-local freezingua = nil
-local badnames = {
-		"Head",
-		"UpperTorso",
-		"LowerTorso",
-		"RightUpperArm",
-		"LeftUpperArm",
-		"RightLowerArm",
-		"LeftLowerArm",
-		"RightHand",
-		"LeftHand",
-		"RightUpperLeg",
-		"LeftUpperLeg",
-		"RightLowerLeg",
-		"LeftLowerLeg",
-		"RightFoot",
-		"LeftFoot",
-		"Torso",
-		"Right Arm",
-		"Left Arm",
-		"Right Leg",
-		"Left Leg",
-		"HumanoidRootPart"
+uaState = {
+	mode = nil,
+	conn = nil,
+	loopThread = nil,
+	parts = setmetatable({}, { __mode = "k" }),
 }
 
-frozenParts = {}
-addcmd('freezeunanchored',{'freezeua'},function(args, speaker)
-	execCmd("thawunanchored")
+badmovers = { "BodyMover", "Constraint" }
 
-	local function FREEZENOOB(v)
-		if v:IsA("BasePart") and not v.Anchored then
-			local BADD = false
-			for i = 1,#badnames do
-				if v.Name == badnames[i] then
-					BADD = true
-				end
-			end
-
-			if speaker.Character and v:IsDescendantOf(speaker.Character) then
-				BADD = true
-			end
-
-			if not BADD then
-				for i,c in pairs(v:GetChildren()) do
-					if c:IsA("BodyPosition") or c:IsA("BodyGyro") then
-						c:Destroy()
-					end
-				end
-
-				local bodypos = Instance.new("BodyPosition")
-				bodypos.Parent = v
-				bodypos.Position = v.Position
-				bodypos.MaxForce = Vector3.new(math.huge,math.huge,math.huge)
-
-				local bodygyro = Instance.new("BodyGyro")
-				bodygyro.Parent = v
-				bodygyro.CFrame = v.CFrame
-				bodygyro.MaxTorque = Vector3.new(math.huge,math.huge,math.huge)
-
-				if not table.find(frozenParts,v) then
-					table.insert(frozenParts,v)
-				end
+function clearMovers(part)
+	for _, c in ipairs(part:GetChildren()) do
+		for _, mv in ipairs(badmovers) do
+			if c:IsA(mv) then
+				c:Destroy()
+				break
 			end
 		end
 	end
+end
 
-	for i,v in pairs(workspace:GetDescendants()) do
-		FREEZENOOB(v)
+function isValidUA(part, speaker)
+	if not part:IsA("BasePart") or part.Anchored then
+		return false
+	end
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p.Character and part:IsDescendantOf(p.Character) then
+			return false
+		end
+	end
+	local parent = part.Parent
+	if parent and (parent:FindFirstChildWhichIsA("Humanoid") or parent:FindFirstChild("Head") or part.Name == "Handle") then
+		return false
+	end
+	return true
+end
+
+function attachBodyPos(part, targetPos)
+	clearMovers(part)
+	uaState.parts[part] = true
+
+	local bodypos = Instance.new("BodyPosition")
+	bodypos.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+	bodypos.Position = targetPos
+	bodypos.Parent = part
+	return bodypos
+end
+
+function stopUnanchored(expectedMode)
+	if expectedMode and uaState.mode ~= expectedMode then
+		return
 	end
 
-	freezingua = workspace.DescendantAdded:Connect(FREEZENOOB)
+	if uaState.conn then
+		uaState.conn:Disconnect()
+		uaState.conn = nil
+	end
+
+	if uaState.loopThread then
+		task.cancel(uaState.loopThread)
+		uaState.loopThread = nil
+	end
+
+	for part in pairs(uaState.parts) do
+		if part and part.Parent then
+			clearMovers(part)
+		end
+	end
+
+	uaState.parts = setmetatable({}, { __mode = "k" })
+	uaState.mode = nil
+end
+
+function getHead(plr_arg, speaker)
+	local name = getPlayer(plr_arg, speaker)[1]
+	local plr = name and Players:FindFirstChild(name)
+	local char = plr and plr.Character
+	local head = char and char:FindFirstChild("Head")
+	return plr, head
+end
+
+function uaAdd(keep_watch, handler)
+	for _, desc in ipairs(workspace:GetDescendants()) do
+		handler(desc)
+	end
+	if keep_watch then
+		uaState.conn = workspace.DescendantAdded:Connect(handler)
+	end
+end
+
+addcmd("freezeunanchored", {"freezeua"}, function(args, speaker)
+	stopUnanchored()
+	uaState.mode = "freeze"
+	execCmd("infsimrad nonotify")
+
+	local function freezePart(part)
+		if not isValidUA(part, speaker) then return end
+		attachBodyPos(part, part.Position)
+
+		local bodygyro = Instance.new("BodyGyro")
+		bodygyro.CFrame = part.CFrame
+		bodygyro.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
+		bodygyro.Parent = part
+	end
+
+	uaAdd(true, freezePart)
 end)
 
-addcmd('thawunanchored',{'thawua','unfreezeunanchored','unfreezeua'},function(args, speaker)
-	if freezingua then
-		freezingua:Disconnect()
-	end
-
-	for i,v in pairs(frozenParts) do
-		for i,c in pairs(v:GetChildren()) do
-			if c:IsA("BodyPosition") or c:IsA("BodyGyro") then
-				c:Destroy()
-			end
-		end
-	end
-
-	frozenParts = {}
+addcmd("thawunanchored", {"thawua", "unfreezeunanchored", "unfreezeua"}, function()
+	stopUnanchored("freeze")
 end)
 
-addcmd('tpunanchored',{'tpua'},function(args, speaker)
-	local tpuaplrd = getPlayer(args[1], speaker)[1]
-	local tpuaplr = tpuaplrd and Players:FindFirstChild(tpuaplrd)
+addcmd("tpunanchored", {"tpua", "bringunanchored", "bringua"}, function(args, speaker)
+	stopUnanchored()
+	local target_ua_plr, head = getHead(args[1], speaker)
+	if not target_ua_plr or not head then return end
 
-	if not tpuaplrd or not tpuaplr.Character then return end
-	if not tpuaplr.Character:FindFirstChild('Head') then return end
-	local Forces = {}
-	
-	for _, part in pairs(workspace:GetDescendants()) do
-		if not part:IsA("BasePart") then continue end
-		if part.Anchored or part:IsDescendantOf(speaker.Character) then continue end
-		if table.find(badnames, part.Name) then continue end
-		for i,c in pairs(part:GetChildren()) do
-			if c:IsA("BodyPosition") or c:IsA("BodyGyro") then
-				c:Destroy()
+	local keep_watch = parseBoolean(args[2], false)
+	uaState.mode = "tp"
+	execCmd("infsimrad nonotify")
+
+	local function tpPart(part)
+		if not isValidUA(part, speaker) then return end
+		local plr_cur_head = target_ua_plr.Character and target_ua_plr.Character:FindFirstChild("Head")
+		if not plr_cur_head then return end
+		attachBodyPos(part, plr_cur_head.Position)
+	end
+
+	uaAdd(keep_watch, tpPart)
+end)
+
+addcmd("untpunanchored", {"untpua", "unbringunanchored", "unbringua"}, function()
+	stopUnanchored("tp")
+end)
+
+addcmd("followunanchored", {"followua"}, function(args, speaker)
+	stopUnanchored()
+	local target_ua_plr, head = getHead(args[1], speaker)
+	if not target_ua_plr or not head then return end
+
+	local keep_watch = parseBoolean(args[2], false)
+	uaState.mode = "follow"
+	execCmd("infsimrad nonotify")
+
+	local activeMovers = setmetatable({}, { __mode = "k" })
+
+	local function followPart(part)
+		if not isValidUA(part, speaker) then return end
+		local plr_cur_head = target_ua_plr.Character and target_ua_plr.Character:FindFirstChild("Head")
+		if not plr_cur_head then return end
+		activeMovers[part] = attachBodyPos(part, plr_cur_head.Position)
+	end
+
+	uaAdd(keep_watch, followPart)
+
+	uaState.loopThread = task.spawn(function()
+		while task.wait(0.05) do
+			if not target_ua_plr.Parent then
+				stopUnanchored("follow")
+				break
+			end
+			local char = target_ua_plr.Character
+			local plr_cur_head = char and char:FindFirstChild("Head")
+			if not plr_cur_head then continue end
+
+			local pos = plr_cur_head.Position
+			for part, bp in pairs(activeMovers) do
+				if part.Parent and bp.Parent and not part.Anchored then
+					bp.Position = pos
+				else
+					if bp and bp.Parent then bp:Destroy() end
+					activeMovers[part] = nil
+					uaState.parts[part] = nil				
+				end
 			end
 		end
-		
-		local ForceInstance = Instance.new("BodyPosition")
-		ForceInstance.Parent = part
-		ForceInstance.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+	end)
+end)
 
-		table.insert(Forces, ForceInstance)
-		if not table.find(frozenParts,part) then
-			table.insert(frozenParts,part)
-		end
-	end
-
-	for i,c in pairs(Forces) do
-		c.Position = tpuaplr.Character.Head.Position
-	end
+addcmd("unfollowunanchored", {"unfollowua"}, function()
+	stopUnanchored("follow")
 end)
 
 keycodeMap = {
