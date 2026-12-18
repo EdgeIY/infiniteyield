@@ -13732,7 +13732,7 @@ function uaAdd(keep_watch, handler)
 	end
 end
 
-addcmd("freezeunanchored", { "freezeua" }, function(args, speaker)
+addcmd("freezeunanchored", {"freezeua"}, function(args, speaker)
 	stopUnanchored()
 	uaState.mode = "freeze"
 	execCmd("infsimrad nonotify")
@@ -13750,11 +13750,11 @@ addcmd("freezeunanchored", { "freezeua" }, function(args, speaker)
 	uaAdd(true, freezePart)
 end)
 
-addcmd("thawunanchored", { "thawua", "unfreezeunanchored", "unfreezeua" }, function()
+addcmd("thawunanchored", {"thawua", "unfreezeunanchored", "unfreezeua"}, function()
 	stopUnanchored("freeze")
 end)
 
-addcmd("tpunanchored", { "tpua" }, function(args, speaker)
+addcmd("tpunanchored", {"tpua", "bringunanchored", "bringua"}, function(args, speaker)
 	stopUnanchored()
 	local target_ua_plr, head = getHead(args[1], speaker)
 	if not target_ua_plr or not head then return end
@@ -13773,11 +13773,11 @@ addcmd("tpunanchored", { "tpua" }, function(args, speaker)
 	uaAdd(keep_watch, tpPart)
 end)
 
-addcmd("untpunanchored", { "untpua" }, function()
+addcmd("untpunanchored", {"untpua", "unbringunanchored", "unbringua"}, function()
 	stopUnanchored("tp")
 end)
 
-addcmd("followunanchored", { "followua" }, function(args, speaker)
+addcmd("followunanchored", {"followua"}, function(args, speaker)
 	stopUnanchored()
 	local target_ua_plr, head = getHead(args[1], speaker)
 	if not target_ua_plr or not head then return end
@@ -13821,7 +13821,7 @@ addcmd("followunanchored", { "followua" }, function(args, speaker)
 	end)
 end)
 
-addcmd("unfollowunanchored", { "unfollowua" }, function()
+addcmd("unfollowunanchored", {"unfollowua"}, function()
 	stopUnanchored("follow")
 end)
 
