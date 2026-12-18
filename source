@@ -45,7 +45,7 @@ hookfunction = missing("function", hookfunction)
 hookmetamethod = missing("function", hookmetamethod)
 getnamecallmethod = missing("function", getnamecallmethod or get_namecall_method)
 checkcaller = missing("function", checkcaller, function() return false end)
-newcclosure = missing("function", newcclosure, function(f, ...) return f(...) end)
+newcclosure = missing("function", newcclosure, function(f) return function(...) return f(...) end end)
 getgc = missing("function", getgc or get_gc_objects)
 setthreadidentity = missing("function", setthreadidentity or (syn and syn.set_thread_identity) or syn_context_set or setthreadcontext)
 replicatesignal = missing("function", replicatesignal)
@@ -327,6 +327,12 @@ else
     Main.DisplayOrder = MAX_DISPLAY_ORDER
     Main.Parent = COREGUI
     PARENT = Main
+end
+
+if sethidden then
+	sethidden(PARENT, "IgnoreGuiInset", true)
+	sethidden(PARENT, "OnTopOfCoreBlur", true)
+	sethidden(PARENT, "IgnoresTitleBarReservation", true)
 end
 
 shade1 = {}
@@ -5066,6 +5072,7 @@ function respawn(plr)
 	if hum then
 		hum:SetStateEnabled(Enum.HumanoidStateType.Dead, true)
 	end
+	workspace.CurrentCamera.CameraType = camType
 end
 
 local refreshCmd = false
@@ -7648,7 +7655,7 @@ function find_duplicate_wps(wpname_lc)
 	end
 	if AllWaypoints ~= nil then
 		for i = #AllWaypoints, 1, -1 do
-			if tostring(AllWaypoints[i].NAME):lower() == wpname_lc and AllWaypoints[i].GAME == PlaceId then
+			if tostring(AllWaypoints[i].NAME):lower() == wpname_lc and (AllWaypoints[i].GAME == PlaceId or not AllWaypoints[i].GAME) then
 				table.remove(AllWaypoints, i)
 			end
 		end
@@ -7674,13 +7681,13 @@ addcmd('setwaypoint',{'swp','setwp','spos','saveposition','savepos'},function(ar
 end)
 
 addcmd('waypointpos',{'wpp','setwaypointposition','setpos','setwaypointpos'},function(args, speaker)
-	local WPName = tostring(getstring(1, args)) or ""
-	local wpname_lc = WPName:lower()
+	local WPName = args[1]
+	if not (WPName and isNumber(args[2]) and isNumber(args[3]) and isNumber(args[4])) then
+		return notify("Unable to Create Waypoint", "Enter 4 arguments, formatted as [name] [x] [y] [z]")
+	end
 
 	local x, y, z = tonumber(args[2]), tonumber(args[3]), tonumber(args[4])
-	if not x or not y or not z then
-		return notify("Unable to Create Waypoint", "You must give a position in the format X Y Z.")
-	end
+	local wpname_lc = WPName:lower()
 
 	find_duplicate_wps(wpname_lc)
 
@@ -8181,19 +8188,21 @@ addcmd("unantigameplaypaused", {}, function(args, speaker)
 end)
 
 addcmd('clientantikick',{'antikick'},function(args, speaker)
-	if not hookmetamethod then 
-		return notify('Incompatible Exploit','Your exploit does not support this command (missing hookmetamethod)')
+	if not hookmetamethod or not hookfunction then
+		return notify('Incompatible Exploit','Your exploit does not support this command (missing hookmetamethod/hookfunction)')
 	end
-	local LocalPlayer = Players.LocalPlayer
-	local oldNamecall; oldNamecall = hookmetamethod(game, "__namecall", newcclosure(function(...)
+
+	local oldNamecall
+	oldNamecall = hookmetamethod(game, "__namecall", newcclosure(function(...)
     	local method = getnamecallmethod and getnamecallmethod() or ""
-    	if select(1, ...) == LocalPlayer and method == "Kick" or method == "kick" then
+    	if select(1, ...) == speaker and (method == "Kick" or method == "kick") then
         	return nil
     	end
     	return oldNamecall(...)
 	end))
-	hookfunction(LocalPlayer.Kick, newcclosure(function(self, _)
-    	if self ~= lp then
+
+	hookfunction(speaker.Kick, newcclosure(function(self, _)
+    	if self ~= speaker then
         	error("Expected ':' not '.' calling member function Kick", 2)
     	end
     	return nil
@@ -8204,11 +8213,12 @@ end)
 
 allow_rj = true
 addcmd('clientantiteleport',{'antiteleport'},function(args, speaker)
-	if not hookmetamethod then 
-		return notify('Incompatible Exploit','Your exploit does not support this command (missing hookmetamethod)')
+	if not hookmetamethod or not hookfunction or not checkcaller then 
+		return notify('Incompatible Exploit','Your exploit does not support this command (missing hookmetamethod/hookfunction/checkcaller)')
 	end
 
-	local oldTp; oldTp = hookfunction(TeleportService.Teleport, newcclosure(function(self, placeId, player, _teleportData, customLoadingScreen)
+	local oldTp
+	oldTp = hookfunction(TeleportService.Teleport, newcclosure(function(self, placeId, player, _teleportData, customLoadingScreen)
 		if checkcaller() or (allow_rj and placeId == game.PlaceId) then
 			return oldTp(self, placeId, player, _teleportData, customLoadingScreen)
 		end
@@ -8219,7 +8229,7 @@ addcmd('clientantiteleport',{'antiteleport'},function(args, speaker)
 			error("Argument 1 missing or nil", 2)
 		end
 		if typeof(placeId) ~= "number" and placeId ~= true then
-			error(`Unable to cast {typeof(placeId)} to int64`, 2)
+			error("Unable to cast " .. typeof(placeId) .. " to int64", 2)
 		elseif placeId == true then
 			-- somehow raise raiseTeleportInitFailedEvent
 			return
@@ -8229,6 +8239,7 @@ addcmd('clientantiteleport',{'antiteleport'},function(args, speaker)
 		end
 		return nil
 	end))
+
 	hookfunction(TeleportService.TeleportAsync, newcclosure(function(self, placeId, players, teleportOptions)
 		if self ~= TeleportService then
 			error("Expected ':' not '.' calling member function TeleportAsync", 2)
@@ -8241,9 +8252,11 @@ addcmd('clientantiteleport',{'antiteleport'},function(args, speaker)
 		end
 		error("TeleportUnknown must be called from a Server", 2)
 	end))
-	local oldNamecall; oldNamecall = hookmetamethod(game, "__namecall", newcclosure(function(...)
-		local nmc = getnamecallmethod()
-		if select(1, ...) == TeleportService and nmc == "teleport" or nmc == "Teleport" or nmc == "TeleportToPlaceInstance" or nmc == "TeleportAsync" then
+
+	local oldNamecall
+	oldNamecall = hookmetamethod(game, "__namecall", newcclosure(function(...)
+		local nmc = getnamecallmethod and getnamecallmethod() or ""
+		if select(1, ...) == TeleportService and (nmc == "teleport" or nmc == "Teleport" or nmc == "TeleportToPlaceInstance" or nmc == "TeleportAsync") then
 			if checkcaller() or (allow_rj and select(2, ...) == game.PlaceId) then
 				return oldNamecall(...)
 			end
@@ -9888,25 +9901,29 @@ addcmd("god", {}, function(args, speaker)
 	local Cam = workspace.CurrentCamera
 	local Char, Pos = speaker.Character, Cam.CFrame
 	local Human = Char and Char:FindFirstChildWhichIsA("Humanoid")
+	if not Human then return end
+	
 	local nHuman = Human:Clone()
-	nHuman.Parent = char
 	speaker.Character = nil
 	nHuman:SetStateEnabled(15, false)
 	nHuman:SetStateEnabled(1, false)
 	nHuman:SetStateEnabled(0, false)
 	nHuman.BreakJointsOnDeath = true
 	Human:Destroy()
-	speaker.Character = char
+	
+	nHuman.Parent = Char
+	speaker.Character = Char
 	Cam.CameraSubject = nHuman
-	Cam.CFrame = task.wait() and pos
+	Cam.CFrame = task.wait() and Pos
 	nHuman.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-	local Script = Char:FindFirstChild("Animate")
-	if Script then
-		Script.Disabled = true
-		task.wait()
-		Script.Disabled = false
-	end
 	nHuman.Health = nHuman.MaxHealth
+
+	local anscript = Char:FindFirstChild("Animate")
+	if anscript then
+		anscript.Disabled = true
+		task.wait()
+		anscript.Disabled = false
+	end
 end)
 
 invisRunning = false
@@ -10669,8 +10686,17 @@ addcmd("animation", {"anim"}, function(args, speaker)
 end)
 
 addcmd("emote", {"em"}, function(args, speaker)
-	local anim = humanoid:PlayEmoteAndGetAnimTrackById(args[1])
-	if args[2] then anim:AdjustSpeed(tostring(args[2])) end
+    local id = args[1] and tonumber(args[1])
+    if not id then return end
+    local speed = args[2] and tonumber(args[2])
+
+    local humanoid = speaker.Character and speaker.Character:FindFirstChildWhichIsA("Humanoid")
+    if not humanoid then return end
+
+    local anim = humanoid:PlayEmoteAndGetAnimTrackById(id)
+    if anim and speed then
+        anim:AdjustSpeed(speed)
+    end
 end)
 
 addcmd('noanim',{},function(args, speaker)
