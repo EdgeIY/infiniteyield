@@ -329,6 +329,12 @@ else
     PARENT = Main
 end
 
+if sethidden then
+	sethidden(PARENT, "IgnoreGuiInset", true)
+	sethidden(PARENT, "OnTopOfCoreBlur", true)
+	sethidden(PARENT, "IgnoresTitleBarReservation", true)
+end
+
 shade1 = {}
 shade2 = {}
 shade3 = {}
