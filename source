@@ -9403,10 +9403,15 @@ addcmd('unwalkto',{'nowalkto','unfollow','nofollow'},function(args, speaker)
 	waypointwalkto = false
 end)
 
-function orbit(speaker, targ, speed, distance)
+function orbit(speaker, targ, speed, distance, uporbit)
 	local root = getRoot(speaker.Character)
 	local humanoid = speaker.Character and speaker.Character:FindFirstChildWhichIsA("Humanoid")
 	if not (root and humanoid) then return false end
+
+	if humanoid.Sit then
+		humanoid.Sit = false
+		task.wait()
+	end
 
 	local rotation = 0
 	local isPlayer = vtype(targ, "Instance")
@@ -9415,7 +9420,7 @@ function orbit(speaker, targ, speed, distance)
 		targetRoot = targ.Character and getRoot(targ.Character)
 		if not targetRoot then return false end
 	end
-	orbit1 = RunService.Stepped:Connect(function()
+	orbit1 = RunService.Stepped:Connect(function(_, dt)
 		local targetPos
 
 		if not root or not root.Parent then
@@ -9434,10 +9439,13 @@ function orbit(speaker, targ, speed, distance)
 		end
 
 		breakVelocity()
-		rotation = rotation + speed
+		rotation = rotation + (speed * dt * 60)
 
-		local orbitPosition = (CFrame.new(targetPos) * CFrame.Angles(0, math.rad(rotation), 0) * CFrame.new(distance, 0, 0)).Position
-		root.CFrame = CFrame.lookAt(orbitPosition, Vector3.new(targetPos.X, orbitPosition.Y, targetPos.Z))
+		local orbitang = uporbit and CFrame.Angles(0, 0, math.rad(rotation)) or CFrame.Angles(0, math.rad(rotation), 0)
+		local orbitPosition = (CFrame.new(targetPos) * orbitang * CFrame.new(distance, 0, 0)).Position
+		local lookTarget = uporbit and targetPos or Vector3.new(targetPos.X, orbitPosition.Y, targetPos.Z)
+		local upVector = uporbit and Vector3.new(0, 0, 1) or Vector3.yAxis
+		root.CFrame = CFrame.lookAt(orbitPosition, lookTarget, upVector)
 	end)
 
 	orbit2 = humanoid.Died:Connect(function() execCmd("unorbit") end)
@@ -9449,9 +9457,8 @@ function orbit(speaker, targ, speed, distance)
 	return true
 end
 
-addcmd("orbit", {}, function(args, speaker)
+function orbitcontroller(speaker, args, upo)
 	execCmd("unorbit nonotify")
-
 	local isr = getPlayer(args[1], speaker)[1]
 	local target = isr and Players:FindFirstChild(isr)
 	if not target then return end
@@ -9459,7 +9466,8 @@ addcmd("orbit", {}, function(args, speaker)
 	if target ~= speaker then
 		local speed = tonumber(args[2]) or 0.2
 		local distance = tonumber(args[3]) or 6
-		local orbch = orbit(speaker, target, speed, distance)
+		if distance <= 0 then return notify("Orbit", "Distance must be a positive number.") end
+		local orbch = orbit(speaker, target, speed, distance, upo)
 		if orbch then 
 			notify("Orbit", "Started orbiting " .. formatUsername(target)) 
 		else
@@ -9468,9 +9476,9 @@ addcmd("orbit", {}, function(args, speaker)
 	else
 		notify("Orbit", "You cannot orbit around yourself.")
 	end
-end)
+end
 
-addcmd("orbitpos", {}, function(args, speaker)
+function orbitcontroller_pos(speaker, args, upo)
 	execCmd("unorbit nonotify")
 	local x = args[1] and tonumber((args[1]:gsub(",", ""))) or nil
 	local y = args[2] and tonumber((args[2]:gsub(",", ""))) or nil
@@ -9484,16 +9492,33 @@ addcmd("orbitpos", {}, function(args, speaker)
 	local targetPos = Vector3.new(x, y, z)
 	local speed = tonumber(args[4]) or 0.2
 	local distance = tonumber(args[5]) or 6
+	if distance <= 0 then return notify("Orbit", "Distance must be a positive number.") end
 
-	local orbch = orbit(speaker, targetPos, speed, distance)
+	local orbch = orbit(speaker, targetPos, speed, distance, upo)
 	if orbch then 
 		notify("Orbit", "Started orbiting position") 	
 	else
 		notify("Orbit", "Failed to orbit (character missing)")
 	end
+end
+
+addcmd("orbit", {}, function(args, speaker)
+	orbitcontroller(speaker, args, false)
 end)
 
-addcmd("unorbit", {}, function(args, speaker)
+addcmd("uporbit", {}, function(args, speaker)
+	orbitcontroller(speaker, args, true)
+end)
+
+addcmd("orbitpos", {}, function(args, speaker)
+	orbitcontroller_pos(speaker, args, false)
+end)
+
+addcmd("uporbitpos", {}, function(args, speaker)
+	orbitcontroller_pos(speaker, args, true)
+end)
+
+addcmd("unorbit", {"unuporbit"}, function(args, speaker)
 	if orbit1 then orbit1:Disconnect() orbit1 = nil end
 	if orbit2 then orbit2:Disconnect() orbit2 = nil end
 	if orbit3 then orbit3:Disconnect() orbit3 = nil end
