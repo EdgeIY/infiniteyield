@@ -13972,74 +13972,54 @@ function loadImage(newImage)
 		return
 	end
 
-	if string.match(newImage, "^file://") then
-		local path = string.gsub(newImage, "^file://", "")
+	image = newImage
+
+	if string.match(image, "^file://") then
+		local path = string.gsub(image, "^file://", "")
 		if isfile(path) then
 			Wallpaper.Image = getcustomasset(path)
 		else
 			notify("Wallpaper", "File not found: " .. path)
-			return
 		end
-
-	elseif string.match(newImage, "^sprite://") then
-		local jsonPath = string.gsub(newImage, "^sprite://", "")
+		
+	elseif string.match(image, "^sprite://") then
+		local jsonPath = string.gsub(image, "^sprite://", "")
 		if isfile(jsonPath) then
 			local success, spriteInfo = pcall(function()
 				return HttpService:JSONDecode(readfile(jsonPath))
 			end)
-
+			
 			if success and type(spriteInfo) == "table" then
 				if string.match(spriteInfo.image, "^file://") then
 					local imgPath = string.gsub(spriteInfo.image, "^file://", "")
-					if isfile(imgPath) then
-						Wallpaper.Image = getcustomasset(imgPath)
-					else
-						notify("Wallpaper", "Sprite image not found: " .. imgPath)
-						return
-					end
+					Wallpaper.Image = getcustomasset(imgPath)
 				else
 					Wallpaper.Image = spriteInfo.image
 				end
-
+				
 				spriteThread = task.spawn(
-					playSprite,
-					spriteInfo.imgw,
-					spriteInfo.imgh,
-					spriteInfo.w,
-					spriteInfo.h,
-					spriteInfo.frames,
+					playSprite, 
+					spriteInfo.imgw, 
+					spriteInfo.imgh, 
+					spriteInfo.w, 
+					spriteInfo.h, 
+					spriteInfo.frames, 
 					spriteInfo.fps
 				)
 			else
 				notify("Wallpaper", "Invalid sprite JSON format.")
-				return
 			end
 		else
 			notify("Wallpaper", "Sprite JSON not found: " .. jsonPath)
-			return
 		end
-
 	else
-		local assetId = tonumber(newImage) and ("rbxassetid://" .. newImage) or newImage
-		if not string.match(assetId, "^rbxassetid://%d+$") then
-			notify("Wallpaper", "Invalid ID or path. Use a numeric ID, file://, or sprite://")
-			return
-		end
-
-		local status
-		ContentProvider:PreloadAsync({ assetId }, function(_, assetStatus)
-			status = assetStatus
-		end)
-
-		if status == Enum.AssetFetchStatus.Success then
-			Wallpaper.Image = assetId
+		if tonumber(image) then
+			Wallpaper.Image = "rbxassetid://" .. image
 		else
-			notify("Wallpaper", "Failed to load asset: " .. assetId)
-			return
+			Wallpaper.Image = image
 		end
 	end
 
-	image = newImage
 	updatesaves()
 end
 
