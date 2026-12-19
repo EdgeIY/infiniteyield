@@ -8308,12 +8308,12 @@ function clearESP()
 	end
 end
 
-function applyESPToAll(speaker)
+function applyESPToAll(speaker, args)
 	clearESP()
 	if not ESPMode then return end
 	for _, v in Players:GetPlayers() do
 		if v.Name ~= speaker.Name then
-			ESP(v, ESPTeamLogic, ESPMode)
+			ESP(v, ESPTeamLogic, ESPMode, parseBoolean(args[1], false))
 		end
 	end
 end
@@ -8321,13 +8321,13 @@ end
 addcmd('esp', {}, function(args, speaker)
 	ESPMode = "ESP"
 	ESPTeamLogic = false
-	applyESPToAll(speaker)
+	applyESPToAll(speaker, args)
 end)
 
 addcmd('espteam', {}, function(args, speaker)
 	ESPMode = "ESP"
 	ESPTeamLogic = true
-	applyESPToAll(speaker)
+	applyESPToAll(speaker, args)
 end)
 
 addcmd('noesp', {'unesp', 'unespteam', 'nochams', 'unchams'}, function(args, speaker)
@@ -8540,13 +8540,13 @@ end)
 addcmd('chams', {}, function(args, speaker)
 	ESPMode = "CHMS"
 	ESPTeamLogic = false
-	applyESPToAll(speaker)
+	applyESPToAll(speaker, args)
 end)
 
 addcmd('chamsteam', {}, function(args, speaker)
 	ESPMode = "CHMS"
 	ESPTeamLogic = true
-	applyESPToAll(speaker)
+	applyESPToAll(speaker, args)
 end)
 
 addcmd('locate', {}, function(args, speaker)
@@ -8559,7 +8559,7 @@ end)
 addcmd('locchams', {'locatechams'}, function(args, speaker)
 	local players = getPlayer(args[1], speaker)
 	for _, v in players do
-		ESP(Players[v], false, "CHMS", true)
+		ESP(Players[v], false, "CHMS", true, parseBoolean(args[2], false))
 	end
 end)
 
