@@ -2961,6 +2961,8 @@ defaultsettings = {
 	keepIY = true;
 	logsEnabled = false;
 	jLogsEnabled = false;
+	image = "";
+	imagetransparency = 0.4;
 	aliases = {};
 	binds = {};
 	WayPoints = {};
@@ -2985,6 +2987,8 @@ useFactorySettings = function()
 	logsEnabled = false
 	jLogsEnabled = false
 	logsWebhook = nil
+	image = ""
+	imagetransparency = 0.4
 	aliases = {}
 	binds = {}
 	WayPoints = {}
@@ -3092,6 +3096,8 @@ function saves()
 					if vtype(json.logsEnabled, "boolean") then logsEnabled = json.logsEnabled else logsEnabled = false end
 					if vtype(json.jLogsEnabled, "boolean") then jLogsEnabled = json.jLogsEnabled else jLogsEnabled = false end
 					if vtype(json.logsWebhook, "string") then logsWebhook = json.logsWebhook else logsWebhook = nil end
+					if vtype(json.image, "string") then image = json.image else image = "" end
+					if vtype(json.imagetransparency, "number") then imagetransparency = json.imagetransparency else imagetransparency = 0.4 end
 					if vtype(json.aliases, "table") then aliases = json.aliases else aliases = {} end
 					if vtype(json.binds, "table") then binds = json.binds else binds = {} end
 					if vtype(json.spawnCmds, "table") then spawnCmds = json.spawnCmds end
@@ -3162,6 +3168,8 @@ function updatesaves()
 			logsEnabled = logsEnabled;
 			jLogsEnabled = jLogsEnabled;
 			logsWebhook = logsWebhook;
+			image = image;
+			imagetransparency = imagetransparency;
 			aliases = aliases;
 			binds = binds or {};
 			WayPoints = AllWaypoints;
@@ -4495,6 +4503,9 @@ end
 CMDs = {}
 CMDs[#CMDs + 1] = {NAME = 'discord / support / help', DESC = 'Invite to the Infinite Yield Discord server.'}
 CMDs[#CMDs + 1] = {NAME = 'guiscale [number]', DESC = 'Changes the size of the GUI. [number] accepts decimals and whole numbers. Min is 0.4 and Max is 2'}
+CMDs[#CMDs + 1] = {NAME = 'wallpaper / wallp / wpaper [image/url/file://]', DESC = 'Changes the background image of IY'}
+CMDs[#CMDs + 1] = {NAME = 'wptransparency / wptrans [0-1]', DESC = 'Changes the transparency of the wallpaper'}
+CMDs[#CMDs + 1] = {NAME = 'wpreset', DESC = 'Resets the wallpaper and transparency to default'}
 CMDs[#CMDs + 1] = {NAME = 'console', DESC = 'Opens the Roblox console'}
 CMDs[#CMDs + 1] = {NAME = 'oldconsole', DESC = 'Loads an old-themed Roblox console'}
 CMDs[#CMDs + 1] = {NAME = 'explorer / dex', DESC = 'Opens Dex++ by Chillz'}
@@ -13555,6 +13566,30 @@ addcmd("guiscale", {}, function(args, speaker)
 	updatesaves()
 end)
 
+addcmd('wallpaper', {'wallp', 'wpaper'}, function(args, speaker)
+	if #args < 1 then return end
+	local input = table.concat(args, " ")
+	loadImage(input)
+end)
+
+addcmd('wptransparency', {'wptrans'}, function(args, speaker)
+	local num = tonumber(args[1])
+	if num then
+		num = math.clamp(num, 0, 1)
+		imagetransparency = num
+		Wallpaper.ImageTransparency = num
+		updatesaves()
+	else
+		notify("Wallpaper", "Please enter a valid number between 0 and 1.")
+	end
+end)
+
+addcmd('wpreset', {}, function(args, speaker)
+	imagetransparency = 0.4
+	Wallpaper.ImageTransparency = 0.4
+	loadImage("")
+end)
+
 addcmd("muteallvoices", {"muteallvcs"}, function(args, speaker)
 	Services.VoiceChatInternal:SubscribePauseAll(true)
 end)
@@ -13885,6 +13920,112 @@ if IsOnMobile then
 	end)
 	table.insert(shade1, QuickCapture)
 	table.insert(text1, QuickCapture)
+end
+
+Wallpaper = Instance.new("ImageLabel")
+Wallpaper.Name = randomString()
+Wallpaper.Parent = Dark
+Wallpaper.Size = UDim2.new(1, 0, 1, 0)
+Wallpaper.BackgroundTransparency = 1
+Wallpaper.ImageTransparency = 0.4
+Wallpaper.ZIndex = 10
+
+spriteThread = nil
+function stopSprite()
+	if spriteThread then
+		task.cancel(spriteThread)
+		spriteThread = nil
+	end
+	Wallpaper.ImageRectOffset = Vector2.new(0, 0)
+	Wallpaper.ImageRectSize = Vector2.new(0, 0)
+end
+
+function playSprite(imgw, imgh, w, h, frames, fps)
+	local delayTime = 1 / (fps or 24)
+	Wallpaper.ImageRectSize = Vector2.new(w, h)
+	
+	while true do
+		local col = 0
+		local row = 0
+		for _ = 1, frames do
+			local x = col * w
+			local y = row * h
+			Wallpaper.ImageRectOffset = Vector2.new(x, y)
+			
+			col += 1
+			if (col * w) >= imgw then
+				col = 0
+				row += 1
+			end
+			task.wait(delayTime)
+		end
+	end
+end
+
+function loadImage(newImage)
+	stopSprite()
+
+	if not newImage or newImage == "" then
+		image = ""
+		Wallpaper.Image = ""
+		updatesaves()
+		return
+	end
+
+	image = newImage
+
+	if string.match(image, "^file://") then
+		local path = string.gsub(image, "^file://", "")
+		if isfile(path) then
+			Wallpaper.Image = getcustomasset(path)
+		else
+			notify("Wallpaper", "File not found: " .. path)
+		end
+		
+	elseif string.match(image, "^sprite://") then
+		local jsonPath = string.gsub(image, "^sprite://", "")
+		if isfile(jsonPath) then
+			local success, spriteInfo = pcall(function()
+				return HttpService:JSONDecode(readfile(jsonPath))
+			end)
+			
+			if success and type(spriteInfo) == "table" then
+				if string.match(spriteInfo.image, "^file://") then
+					local imgPath = string.gsub(spriteInfo.image, "^file://", "")
+					Wallpaper.Image = getcustomasset(imgPath)
+				else
+					Wallpaper.Image = spriteInfo.image
+				end
+				
+				spriteThread = task.spawn(
+					playSprite, 
+					spriteInfo.imgw, 
+					spriteInfo.imgh, 
+					spriteInfo.w, 
+					spriteInfo.h, 
+					spriteInfo.frames, 
+					spriteInfo.fps
+				)
+			else
+				notify("Wallpaper", "Invalid sprite JSON format.")
+			end
+		else
+			notify("Wallpaper", "Sprite JSON not found: " .. jsonPath)
+		end
+	else
+		if tonumber(image) then
+			Wallpaper.Image = "rbxassetid://" .. image
+		else
+			Wallpaper.Image = image
+		end
+	end
+
+	updatesaves()
+end
+
+Wallpaper.ImageTransparency = imagetransparency
+if image ~= "" then
+	pcall(function() loadImage(image) end)
 end
 
 pcall(function() Scale.Scale = math.max(Holder.AbsoluteSize.X / 1920, guiScale) end)
