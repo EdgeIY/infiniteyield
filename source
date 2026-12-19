@@ -4570,15 +4570,24 @@ CMDs[#CMDs + 1] = {NAME = 'unnoclip / clip', DESC = 'Disables noclip'}
 CMDs[#CMDs + 1] = {NAME = 'togglenoclip', DESC = 'Toggles noclip'}
 CMDs[#CMDs + 1] = {NAME = 'fly [speed]', DESC = 'Makes you fly'}
 CMDs[#CMDs + 1] = {NAME = 'unfly', DESC = 'Disables fly'}
+CMDs[#CMDs + 1] = {NAME = 'flyspeed [num]', DESC = 'Set fly speed (default is 1)'}
 CMDs[#CMDs + 1] = {NAME = 'togglefly', DESC = 'Toggles fly'}
-CMDs[#CMDs + 1] = {NAME = 'flyspeed [num]', DESC = 'Set fly speed (default is 20)'}
 CMDs[#CMDs + 1] = {NAME = 'vehiclefly / vfly [speed]', DESC = 'Makes you fly in a vehicle'}
 CMDs[#CMDs + 1] = {NAME = 'unvehiclefly / unvfly', DESC = 'Disables vehicle fly'}
 CMDs[#CMDs + 1] = {NAME = 'vehicleflyspeed / vflyspeed [num]', DESC = 'Set vehicle fly speed'}
-CMDs[#CMDs + 1] = {NAME = 'cframefly / cfly [speed]', DESC = 'Makes you fly, bypassing some anti cheats (works on mobile)'}
-CMDs[#CMDs + 1] = {NAME = 'uncframefly / uncfly', DESC = 'Disables cfly'}
-CMDs[#CMDs + 1] = {NAME = 'cframeflyspeed / cflyspeed [num]', DESC = 'Sets cfly speed'}
+CMDs[#CMDs + 1] = {NAME = 'togglevfly', DESC = 'Toggles vehicle fly'}
+CMDs[#CMDs + 1] = {NAME = 'tweenfly / tfly [speed]', DESC = 'Makes you smoothly fly'}
+CMDs[#CMDs + 1] = {NAME = 'untweenfly / untfly', DESC = 'Disables tween fly'}
+CMDs[#CMDs + 1] = {NAME = 'tweenflyspeed / tflyspeed [num]', DESC = 'Set tween fly speed'}
+CMDs[#CMDs + 1] = {NAME = 'toggletweenfly / toggletfly', DESC = 'Toggles tween fly'}
+CMDs[#CMDs + 1] = {NAME = 'tweenvehiclefly / tweenvfly [speed]', DESC = 'Makes you smoothly fly in a vehicle'}
+CMDs[#CMDs + 1] = {NAME = 'untweenvehiclefly / untweenvfly', DESC = 'Disables vehicle tween fly'}
+CMDs[#CMDs + 1] = {NAME = 'tweenvehicleflyspeed / tvflyspeed [num]', DESC = 'Set vehicle tween fly speed'}
+CMDs[#CMDs + 1] = {NAME = 'toggletweenvfly / toggletvfly', DESC = 'Toggles vehicle tween fly'}
 CMDs[#CMDs + 1] = {NAME = 'qefly [true / false]', DESC = 'Enables or disables the Q and E hotkeys for fly'}
+CMDs[#CMDs + 1] = {NAME = 'cframefly / cfly [speed]', DESC = 'Makes you fly using CFrame, bypassing some anti-cheats (works on mobile)'}
+CMDs[#CMDs + 1] = {NAME = 'uncframefly / uncfly', DESC = 'Disables cfly'}
+CMDs[#CMDs + 1] = {NAME = 'cframeflyspeed / cflyspeed [num]', DESC = 'Set cfly speed'}
 CMDs[#CMDs + 1] = {NAME = 'vehiclenoclip / vnoclip', DESC = 'Turns off vehicle collision'}
 CMDs[#CMDs + 1] = {NAME = 'vehicleclip / vclip / unvnoclip', DESC = 'Enables vehicle collision'}
 CMDs[#CMDs + 1] = {NAME = 'float / platform', DESC = 'Spawns a platform beneath you causing you to float'}
@@ -7204,8 +7213,23 @@ end)
 FLYING = false
 QEfly = true
 iyflyspeed = 1
+iytweenflyspeed = 1
 vehicleflyspeed = 1
-function sFLY(vfly)
+tweenvehicleflyspeed = 1
+
+function getFlySpeed(vfly, flymode)
+	if vfly then
+		return flymode == "tween" and tweenvehicleflyspeed or vehicleflyspeed
+	else
+		if flymode == "tween" then
+			return iytweenflyspeed
+		else
+			return iyflyspeed
+		end
+	end
+end
+
+function sFLY(vfly, flymode)
 	local plr = Players.LocalPlayer
 	local char = plr.Character or plr.CharacterAdded:Wait()
 	local humanoid = char:FindFirstChildOfClass("Humanoid")
@@ -7235,54 +7259,73 @@ function sFLY(vfly)
 		BG.CFrame = T.CFrame
 		BV.Velocity = Vector3.new(0, 0, 0)
 		BV.MaxForce = Vector3.new(9e9, 9e9, 9e9)
+
+		local lastTime = tick()
+
 		task.spawn(function()
 			repeat task.wait()
+				local now = tick()
+				local dt = now - lastTime
+				lastTime = now
+
 				local camera = workspace.CurrentCamera
 				if not vfly and humanoid then
 					humanoid.PlatformStand = true
 				end
 
+
 				if CONTROL.L + CONTROL.R ~= 0 or CONTROL.F + CONTROL.B ~= 0 or CONTROL.Q + CONTROL.E ~= 0 then
 					SPEED = 50
-				elseif not (CONTROL.L + CONTROL.R ~= 0 or CONTROL.F + CONTROL.B ~= 0 or CONTROL.Q + CONTROL.E ~= 0) and SPEED ~= 0 then
+				elseif SPEED ~= 0 then
 					SPEED = 0
 				end
+
+				local targetVel = Vector3.zero
 				if (CONTROL.L + CONTROL.R) ~= 0 or (CONTROL.F + CONTROL.B) ~= 0 or (CONTROL.Q + CONTROL.E) ~= 0 then
-					BV.Velocity = ((camera.CFrame.LookVector * (CONTROL.F + CONTROL.B)) + ((camera.CFrame * CFrame.new(CONTROL.L + CONTROL.R, (CONTROL.F + CONTROL.B + CONTROL.Q + CONTROL.E) * 0.2, 0).p) - camera.CFrame.p)) * SPEED
-					lCONTROL = {F = CONTROL.F, B = CONTROL.B, L = CONTROL.L, R = CONTROL.R}
-				elseif (CONTROL.L + CONTROL.R) == 0 and (CONTROL.F + CONTROL.B) == 0 and (CONTROL.Q + CONTROL.E) == 0 and SPEED ~= 0 then
-					BV.Velocity = ((camera.CFrame.LookVector * (lCONTROL.F + lCONTROL.B)) + ((camera.CFrame * CFrame.new(lCONTROL.L + lCONTROL.R, (lCONTROL.F + lCONTROL.B + CONTROL.Q + CONTROL.E) * 0.2, 0).p) - camera.CFrame.p)) * SPEED
-				else
-					BV.Velocity = Vector3.new(0, 0, 0)
+					targetVel = ((camera.CFrame.LookVector * (CONTROL.F + CONTROL.B)) + ((camera.CFrame * CFrame.new(CONTROL.L + CONTROL.R, (CONTROL.F + CONTROL.B + CONTROL.Q + CONTROL.E) * 0.2, 0).p) - camera.CFrame.p)) * SPEED
+					lCONTROL = {F = CONTROL.F, B = CONTROL.B, L = CONTROL.L, R = CONTROL.R, Q = CONTROL.Q, E = CONTROL.E}
+				elseif SPEED ~= 0 then
+					targetVel = ((camera.CFrame.LookVector * (lCONTROL.F + lCONTROL.B)) + ((camera.CFrame * CFrame.new(lCONTROL.L + lCONTROL.R, (lCONTROL.F + lCONTROL.B + lCONTROL.Q + lCONTROL.E) * 0.2, 0).p) - camera.CFrame.p)) * SPEED
 				end
-				BG.CFrame = camera.CFrame
+
+				if flymode == "tween" then
+					BV.Velocity = BV.Velocity:Lerp(targetVel, 0.2)
+					BG.CFrame = BG.CFrame:Lerp(camera.CFrame, 0.2)
+				elseif flymode == "normal" then
+					BV.Velocity = targetVel
+					BG.CFrame = camera.CFrame
+				end
 			until not FLYING
+
 			CONTROL = {F = 0, B = 0, L = 0, R = 0, Q = 0, E = 0}
 			lCONTROL = {F = 0, B = 0, L = 0, R = 0, Q = 0, E = 0}
 			SPEED = 0
 			BG:Destroy()
 			BV:Destroy()
 
-			if humanoid then humanoid.PlatformStand = false end
+			if humanoid then
+				humanoid.PlatformStand = false
+			end
 		end)
 	end
 
 	flyKeyDown = UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then return end
+		local spd = getFlySpeed(vfly, flymode)
 		if input.KeyCode == Enum.KeyCode.W then
-			CONTROL.F = (vfly and vehicleflyspeed or iyflyspeed)
+			CONTROL.F = spd
 		elseif input.KeyCode == Enum.KeyCode.S then
-			CONTROL.B = - (vfly and vehicleflyspeed or iyflyspeed)
+			CONTROL.B = -spd
 		elseif input.KeyCode == Enum.KeyCode.A then
-			CONTROL.L = - (vfly and vehicleflyspeed or iyflyspeed)
+			CONTROL.L = -spd
 		elseif input.KeyCode == Enum.KeyCode.D then
-			CONTROL.R = (vfly and vehicleflyspeed or iyflyspeed)
+			CONTROL.R = spd
 		elseif input.KeyCode == Enum.KeyCode.E and QEfly then
-			CONTROL.Q = (vfly and vehicleflyspeed or iyflyspeed)*2
+			CONTROL.Q = spd * 2
 		elseif input.KeyCode == Enum.KeyCode.Q and QEfly then
-			CONTROL.E = -(vfly and vehicleflyspeed or iyflyspeed)*2
+			CONTROL.E = -spd * 2
 		end
-		pcall(function() camera.CameraType = Enum.CameraType.Track end)
+		pcall(function() workspace.CurrentCamera.CameraType = Enum.CameraType.Track end)
 	end)
 
 	flyKeyUp = UserInputService.InputEnded:Connect(function(input, processed)
@@ -7306,9 +7349,14 @@ end
 
 function NOFLY()
 	FLYING = false
-	if flyKeyDown or flyKeyUp then flyKeyDown:Disconnect() flyKeyUp:Disconnect() end
-	if Players.LocalPlayer.Character:FindFirstChildOfClass('Humanoid') then
-		Players.LocalPlayer.Character:FindFirstChildOfClass('Humanoid').PlatformStand = false
+	if flyKeyDown or flyKeyUp then
+		flyKeyDown:Disconnect()
+		flyKeyUp:Disconnect()
+	end
+	local hum = Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChildOfClass('Humanoid')
+	if hum then
+		hum.PlatformStand = false
+		hum:ChangeState(Enum.HumanoidStateType.Landed)
 	end
 	pcall(function() workspace.CurrentCamera.CameraType = Enum.CameraType.Custom end)
 end
@@ -7323,12 +7371,14 @@ function unmobilefly(speaker)
 		local root = getRoot(speaker.Character)
 		root:FindFirstChild(velocityHandlerName):Destroy()
 		root:FindFirstChild(gyroHandlerName):Destroy()
-		speaker.Character:FindFirstChildWhichIsA("Humanoid").PlatformStand = false
+		local hum = speaker.Character:FindFirstChildWhichIsA("Humanoid")
+		hum.PlatformStand = false
+		hum:ChangeState(Enum.HumanoidStateType.Landed)
 		mobileflyhand:Disconnect()
 	end)
 end
 
-function mobilefly(speaker, vfly)
+function mobilefly(speaker, vfly, flymode)
 	unmobilefly(speaker)
 	FLYING = true
 
@@ -7352,7 +7402,7 @@ function mobilefly(speaker, vfly)
 	bg.P = 1000
 	bg.D = 50
 
-	mobileflyhand = RunService.RenderStepped:Connect(function()
+	mobileflyhand = RunService.RenderStepped:Connect(function(dt)
 		root = getRoot(speaker.Character)
 		camera = workspace.CurrentCamera
 		if speaker.Character:FindFirstChildWhichIsA("Humanoid") and root and root:FindFirstChild(velocityHandlerName) and root:FindFirstChild(gyroHandlerName) then
@@ -7362,84 +7412,48 @@ function mobilefly(speaker, vfly)
 
 			VelocityHandler.MaxForce = v3inf
 			GyroHandler.MaxTorque = v3inf
-			if not vfly then humanoid.PlatformStand = true end
-			GyroHandler.CFrame = camera.CoordinateFrame
-			VelocityHandler.Velocity = v3none
 
 			local direction = controlModule:GetMoveVector()
-			if direction.X > 0 then
-				VelocityHandler.Velocity = VelocityHandler.Velocity + camera.CFrame.RightVector * (direction.X * ((vfly and vehicleflyspeed or iyflyspeed) * 50))
+
+			if not vfly then humanoid.PlatformStand = true end
+			local targetVel = v3none
+			local speedMult = getFlySpeed(vfly, flymode) * 50
+
+			if direction.X ~= 0 then
+				targetVel = targetVel + camera.CFrame.RightVector * (direction.X * speedMult)
 			end
-			if direction.X < 0 then
-				VelocityHandler.Velocity = VelocityHandler.Velocity + camera.CFrame.RightVector * (direction.X * ((vfly and vehicleflyspeed or iyflyspeed) * 50))
+			if direction.Z ~= 0 then
+				targetVel = targetVel - camera.CFrame.LookVector * (direction.Z * speedMult)
 			end
-			if direction.Z > 0 then
-				VelocityHandler.Velocity = VelocityHandler.Velocity - camera.CFrame.LookVector * (direction.Z * ((vfly and vehicleflyspeed or iyflyspeed) * 50))
-			end
-			if direction.Z < 0 then
-				VelocityHandler.Velocity = VelocityHandler.Velocity - camera.CFrame.LookVector * (direction.Z * ((vfly and vehicleflyspeed or iyflyspeed) * 50))
+
+			if flymode == "tween" then
+				VelocityHandler.Velocity = VelocityHandler.Velocity:Lerp(targetVel, 0.2)
+				GyroHandler.CFrame = GyroHandler.CFrame:Lerp(camera.CFrame, 0.2)
+			elseif flymode == "normal" then
+				VelocityHandler.Velocity = targetVel
+				GyroHandler.CFrame = camera.CFrame
 			end
 		end
 	end)
 end
 
 addcmd('fly',{},function(args, speaker)
+	if args[1] and isNumber(args[1]) then
+		iyflyspeed = tonumber(args[1])
+	end
 	if not IsOnMobile then
 		NOFLY()
-		wait()
-		sFLY()
+		task.wait()
+		sFLY(false, "normal")
 	else
-		mobilefly(speaker)
-	end
-	if args[1] and isNumber(args[1]) then
-		iyflyspeed = args[1]
+		mobilefly(speaker, false, "normal")
 	end
 end)
 
 addcmd('flyspeed',{'flysp'},function(args, speaker)
 	local speed = args[1] or 1
 	if isNumber(speed) then
-		iyflyspeed = speed
-	end
-end)
-
-addcmd('unfly',{'nofly','novfly','unvehiclefly','novehiclefly','unvfly'},function(args, speaker)
-	if not IsOnMobile then NOFLY() else unmobilefly(speaker) end
-end)
-
-addcmd('vfly',{'vehiclefly'},function(args, speaker)
-	if not IsOnMobile then
-		NOFLY()
-		wait()
-		sFLY(true)
-	else
-		mobilefly(speaker, true)
-	end
-	if args[1] and isNumber(args[1]) then
-		vehicleflyspeed = args[1]
-	end
-end)
-
-addcmd('togglevfly',{},function(args, speaker)
-	if FLYING then
-		if not IsOnMobile then NOFLY() else unmobilefly(speaker) end
-	else
-		if not IsOnMobile then sFLY(true) else mobilefly(speaker, true) end
-	end
-end)
-
-addcmd('vflyspeed',{'vflysp','vehicleflyspeed','vehicleflysp'},function(args, speaker)
-	local speed = args[1] or 1
-	if isNumber(speed) then
-		vehicleflyspeed = speed
-	end
-end)
-
-addcmd('qefly',{'flyqe'},function(args, speaker)
-	if args[1] == 'false' then
-		QEfly = false
-	else
-		QEfly = true
+		iyflyspeed = tonumber(speed)
 	end
 end)
 
@@ -7447,14 +7461,106 @@ addcmd('togglefly',{},function(args, speaker)
 	if FLYING then
 		if not IsOnMobile then NOFLY() else unmobilefly(speaker) end
 	else
-		if not IsOnMobile then sFLY() else mobilefly(speaker) end
+		if not IsOnMobile then sFLY(false, "normal") else mobilefly(speaker, false, "normal") end
 	end
+end)
+
+addcmd('tweenfly',{'tfly'},function(args, speaker)
+	if args[1] and isNumber(args[1]) then
+		iytweenflyspeed = tonumber(args[1])
+	end
+	if not IsOnMobile then
+		NOFLY()
+		task.wait()
+		sFLY(false, "tween")
+	else
+		mobilefly(speaker, false, "tween")
+	end
+end)
+
+addcmd('tweenflyspeed',{'tflyspeed', 'tweenflysp', 'tflysp'},function(args, speaker)
+	local speed = args[1] or 1
+	if isNumber(speed) then
+		iytweenflyspeed = tonumber(speed)
+	end
+end)
+
+addcmd('toggletweenfly',{'toggletfly'},function(args, speaker)
+	if FLYING then
+		if not IsOnMobile then NOFLY() else unmobilefly(speaker) end
+	else
+		if not IsOnMobile then sFLY(false, "tween") else mobilefly(speaker, false, "tween") end
+	end
+end)
+
+addcmd('vfly',{'vehiclefly'},function(args, speaker)
+	if args[1] and isNumber(args[1]) then
+		vehicleflyspeed = tonumber(args[1])
+	end
+	if not IsOnMobile then
+		NOFLY()
+		task.wait()
+		sFLY(true, "normal")
+	else
+		mobilefly(speaker, true, "normal")
+	end
+end)
+
+addcmd('vflyspeed',{'vflysp','vehicleflyspeed','vehicleflysp'},function(args, speaker)
+	local speed = args[1] or 1
+	if isNumber(speed) then
+		vehicleflyspeed = tonumber(speed)
+	end
+end)
+
+addcmd('togglevfly',{},function(args, speaker)
+	if FLYING then
+		if not IsOnMobile then NOFLY() else unmobilefly(speaker) end
+	else
+		if not IsOnMobile then sFLY(true, "normal") else mobilefly(speaker, true, "normal") end
+	end
+end)
+
+addcmd('tweenvfly',{'tweenvehiclefly', 'tvfly', 'tvehiclefly'},function(args, speaker)
+	if args[1] and isNumber(args[1]) then
+		tweenvehicleflyspeed = tonumber(args[1])
+	end
+	if not IsOnMobile then
+		NOFLY()
+		task.wait()
+		sFLY(true, "tween")
+	else
+		mobilefly(speaker, true, "tween")
+	end
+end)
+
+addcmd('tweenvflyspeed',{'tvflyspeed', 'tvflysp', 'tvehicleflyspeed'},function(args, speaker)
+	local speed = args[1] or 1
+	if isNumber(speed) then
+		tweenvehicleflyspeed = tonumber(speed)
+	end
+end)
+
+addcmd('toggletweenvfly',{'toggletvfly'},function(args, speaker)
+	if FLYING then
+		if not IsOnMobile then NOFLY() else unmobilefly(speaker) end
+	else
+		if not IsOnMobile then sFLY(true, "tween") else mobilefly(speaker, true, "tween") end
+	end
+end)
+
+addcmd('unfly',{'nofly','novfly','unvehiclefly','novehiclefly','unvfly','untfly','untvfly','untweenfly','untweenvehiclefly','untweenvfly'},function(args, speaker)
+	if not IsOnMobile then NOFLY() else unmobilefly(speaker) end
+end)
+
+addcmd('qefly',{'flyqe'},function(args, speaker)
+	QEfly = parseBoolean(args[1], true)
 end)
 
 CFspeed = 50
 addcmd('cframefly', {'cfly'}, function(args, speaker)
 	if args[1] and isNumber(args[1]) then
-		CFspeed = args[1]
+		CFspeed = tonumber(args[1])
 	end
 
 	-- Full credit to peyton#9148 (apeyton)
@@ -7488,7 +7594,7 @@ end)
 
 addcmd('cframeflyspeed',{'cflyspeed'},function(args, speaker)
 	if isNumber(args[1]) then
-		CFspeed = args[1]
+		CFspeed = tonumber(args[1])
 	end
 end)
 
