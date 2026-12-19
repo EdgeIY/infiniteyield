@@ -5858,7 +5858,11 @@ function round(num, numDecimalPlaces)
 	return math.floor(num * mult + 0.5) / mult
 end
 
-function ESP(plr, logic, esp_type, isLocate)
+function getPlayerCount()
+    return #Players:GetPlayers()
+end
+
+function ESP(plr, logic, esp_type, isLocate, useHighLights)
 	task.spawn(function()
 		local suffix = isLocate and '_LC' or '_ESP'
 		for _, v in COREGUI:GetChildren() do
@@ -5872,20 +5876,38 @@ function ESP(plr, logic, esp_type, isLocate)
 			ESPholder.Name = plr.Name .. suffix
 			ESPholder.Parent = COREGUI
 
-			for _, n in plr.Character:GetChildren() do
-				if n:IsA("BasePart") then
-					local a = Instance.new("BoxHandleAdornment")
-					a.Name = plr.Name
-					a.Parent = ESPholder
-					a.Adornee = n
-					a.AlwaysOnTop = true
-					a.ZIndex = 10
-					a.Size = n.Size
-					a.Transparency = espTransparency
-					if logic == true then
-						a.Color = BrickColor.new(plr.TeamColor == Players.LocalPlayer.TeamColor and "Bright green" or "Bright red")
-					else
-						a.Color3 = (espColor and parseColor(espColor)) or plr.TeamColor.Color
+			if useHighLights then
+				local highlight = Instance.new("Highlight")
+				highlight.Name = plr.Name
+				highlight.Adornee = plr.Character
+				highlight.Parent = ESPholder
+				highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+
+				if logic == true then
+    				highlight.FillColor = plr.TeamColor == Players.LocalPlayer.TeamColor and Color3.fromRGB(0, 255, 0) or Color3.fromRGB(255, 0, 0)
+				else
+    				highlight.FillColor = (espColor and parseColor(espColor)) or plr.TeamColor.Color
+				end
+
+				highlight.OutlineColor = highlight.FillColor
+				highlight.FillTransparency = espTransparency
+				highlight.OutlineTransparency = 0
+			else
+				for _, n in plr.Character:GetChildren() do
+					if n:IsA("BasePart") then
+						local a = Instance.new("BoxHandleAdornment")
+						a.Name = plr.Name
+						a.Parent = ESPholder
+						a.Adornee = n
+						a.AlwaysOnTop = true
+						a.ZIndex = 10
+						a.Size = n.Size
+						a.Transparency = espTransparency
+						if logic == true then
+							a.Color = BrickColor.new(plr.TeamColor == Players.LocalPlayer.TeamColor and "Bright green" or "Bright red")
+						else
+							a.Color3 = (espColor and parseColor(espColor)) or plr.TeamColor.Color
+						end
 					end
 				end
 			end
@@ -5944,7 +5966,11 @@ function ESP(plr, logic, esp_type, isLocate)
 				if addedFunc then addedFunc:Disconnect() end
 				ESPholder:Destroy()
 				if wasActive and plr.Parent then
-					ESP(plr, logic, esp_type, isLocate)
+					if getPlayerCount() > 20 or not useHighLights then
+						ESP(plr, logic, esp_type, isLocate, false)
+					else
+						ESP(plr, logic, esp_type, isLocate, true)
+					end
 				end
 			end
 
@@ -5963,7 +5989,11 @@ function ESP(plr, logic, esp_type, isLocate)
 				task.wait(0.2)
 			until (plr.Character and getRoot(plr.Character) and plr.Character:FindFirstChildOfClass("Humanoid")) or not plr.Parent or (not isLocate and not ESPMode)
 			if not plr.Parent or (not isLocate and not ESPMode) then return end
-			ESP(plr, logic, esp_type, isLocate)
+			if getPlayerCount() > 20 or not useHighLights then
+				ESP(plr, logic, esp_type, isLocate, false)
+			else
+				ESP(plr, logic, esp_type, isLocate, true)
+			end
 		end
 	end)
 end
