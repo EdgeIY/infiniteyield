@@ -4088,6 +4088,7 @@ Players.PlayerRemoving:Connect(function(player)
 			end
 		end
 	end
+	checkThresholdShift(#Players:GetPlayers())
 	if viewing ~= nil and player == viewing then
 		workspace.CurrentCamera.CameraSubject = Players.LocalPlayer.Character
 		viewing = nil
@@ -5862,7 +5863,30 @@ function getPlayerCount()
     return #Players:GetPlayers()
 end
 
+usingHighlights = false
+function rebuildVisuals(caller, enableHighlights)
+    usingHighlights = enableHighlights
+    wipeAllVisuals()
+    if not activeVisualMode then return end
+    for _, member in Players:GetPlayers() do
+        if member ~= caller then
+            drawPlayerVisual(member, teamCheck, activeVisualMode, false, enableHighlights)
+        end
+    end
+end
+
+lastCount = #Players:GetPlayers()
+function checkThresholdShift(newCount)
+    if activeVisualMode and usingHighlights then
+        if (lastCount <= 20 and newCount > 20) or (lastCount > 20 and newCount <= 20) then
+            rebuildVisuals(Players.LocalPlayer, true)
+        end
+    end
+    lastCount = newCount
+end
+
 function ESP(plr, logic, esp_type, isLocate, useHighLights)
+	local allowHighlight = useHighLights and (#Players:GetPlayers() <= 20)
 	task.spawn(function()
 		local suffix = isLocate and '_LC' or '_ESP'
 		for _, v in COREGUI:GetChildren() do
@@ -5876,7 +5900,7 @@ function ESP(plr, logic, esp_type, isLocate, useHighLights)
 			ESPholder.Name = plr.Name .. suffix
 			ESPholder.Parent = COREGUI
 
-			if useHighLights then
+			if allowHighlight then
 				local highlight = Instance.new("Highlight")
 				highlight.Name = plr.Name
 				highlight.Adornee = plr.Character
@@ -8313,7 +8337,7 @@ function applyESPToAll(speaker, args)
 	if not ESPMode then return end
 	for _, v in Players:GetPlayers() do
 		if v.Name ~= speaker.Name then
-			ESP(v, ESPTeamLogic, ESPMode, parseBoolean(args[1], false))
+			ESP(v, ESPTeamLogic, ESPMode, false, parseBoolean(args[1], false))
 		end
 	end
 end
@@ -14028,7 +14052,8 @@ Players.PlayerAdded:Connect(function(plr)
 	JoinLog(plr)
 	if isLegacyChat then ChatLog(plr) end
 	if ESPMode then
-		ESP(plr, ESPTeamLogic, ESPMode)
+	checkThresholdShift(#Players:GetPlayers())
+		ESP(plr, ESPTeamLogic, ESPMode, false, )
 	end
 end)
 
