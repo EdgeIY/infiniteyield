@@ -5864,22 +5864,13 @@ function getPlayerCount()
 end
 
 usingHighlights = false
-function rebuildVisuals(caller, enableHighlights)
-    usingHighlights = enableHighlights
-    wipeAllVisuals()
-    if not activeVisualMode then return end
-    for _, member in Players:GetPlayers() do
-        if member ~= caller then
-            drawPlayerVisual(member, teamCheck, activeVisualMode, false, enableHighlights)
-        end
-    end
-end
+
 
 lastCount = #Players:GetPlayers()
 function checkThresholdShift(newCount)
-    if activeVisualMode and usingHighlights then
+    if ESPMode and usingHighlights then
         if (lastCount <= 20 and newCount > 20) or (lastCount > 20 and newCount <= 20) then
-            rebuildVisuals(Players.LocalPlayer, true)
+            applyESPToAll(Players.LocalPlayer, {"true"})
         end
     end
     lastCount = newCount
@@ -8335,9 +8326,10 @@ end
 function applyESPToAll(speaker, args)
 	clearESP()
 	if not ESPMode then return end
+	usingHighlights = parseBoolean(args[1], false)
 	for _, v in Players:GetPlayers() do
 		if v.Name ~= speaker.Name then
-			ESP(v, ESPTeamLogic, ESPMode, false, parseBoolean(args[1], false))
+			ESP(v, ESPTeamLogic, ESPMode, false, usingHighLights)
 		end
 	end
 end
@@ -8357,6 +8349,7 @@ end)
 addcmd('noesp', {'unesp', 'unespteam', 'nochams', 'unchams'}, function(args, speaker)
 	ESPMode = nil
 	ESPTeamLogic = false
+	usingHighlights = false
 	clearESP()
 end)
 
