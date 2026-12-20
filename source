@@ -4079,6 +4079,7 @@ end
 
 ESPMode = nil
 ESPTeamLogic = false
+usingHighlights = false
 
 Players.PlayerRemoving:Connect(function(player)
 	if ESPMode or COREGUI:FindFirstChild(player.Name .. '_LC') then
@@ -5863,17 +5864,17 @@ function getPlayerCount()
     return #Players:GetPlayers()
 end
 
-usingHighlights = false
-
-
 lastCount = #Players:GetPlayers()
 function checkThresholdShift(newCount)
+    local didRebuild = false
     if ESPMode and usingHighlights then
         if (lastCount <= 20 and newCount > 20) or (lastCount > 20 and newCount <= 20) then
             applyESPToAll(Players.LocalPlayer, {"true"})
+            didRebuild = true
         end
     end
     lastCount = newCount
+    return didRebuild
 end
 
 function ESP(plr, logic, esp_type, isLocate, useHighLights)
@@ -8326,10 +8327,12 @@ end
 function applyESPToAll(speaker, args)
 	clearESP()
 	if not ESPMode then return end
-	usingHighlights = parseBoolean(args[1], false)
+	if args ~= nil then
+		usingHighlights = parseBoolean(args[1], false)
+	end
 	for _, v in Players:GetPlayers() do
 		if v.Name ~= speaker.Name then
-			ESP(v, ESPTeamLogic, ESPMode, false, usingHighLights)
+			ESP(v, ESPTeamLogic, ESPMode, false, usingHighlights)
 		end
 	end
 end
@@ -8518,6 +8521,12 @@ addcmd('espcolor', {'ecolor'}, function(args, speaker)
 						box.Color3 = customColor
 					elseif esptgpl then
 						box.Color3 = esptgpl.TeamColor.Color
+					end
+				elseif box:IsA("Highlight") then
+					local targetColor = customColor or (esptgpl and esptgpl.TeamColor.Color)
+					if targetColor then
+						box.FillColor = targetColor
+						box.OutlineColor = targetColor
 					end
 				end
 			end
@@ -14045,8 +14054,9 @@ Players.PlayerAdded:Connect(function(plr)
 	JoinLog(plr)
 	if isLegacyChat then ChatLog(plr) end
 	if ESPMode then
-	checkThresholdShift(#Players:GetPlayers())
-		ESP(plr, ESPTeamLogic, ESPMode, false, usingHighlights)
+		if not checkThresholdShift(#Players:GetPlayers()) then
+			ESP(plr, ESPTeamLogic, ESPMode, false, usingHighlights)
+		end
 	end
 end)
 
