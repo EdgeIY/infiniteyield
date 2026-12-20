@@ -4090,7 +4090,7 @@ Players.PlayerRemoving:Connect(function(player)
 			end
 		end
 	end
-	checkThresholdShift(getPlayerCount() - 1)
+	checkThresholdShift(getPlayerCount() - 1, player)
 	if viewing ~= nil and player == viewing then
 		workspace.CurrentCamera.CameraSubject = Players.LocalPlayer.Character
 		viewing = nil
@@ -5867,11 +5867,11 @@ function getPlayerCount()
 end
 
 lastPlayerCount = getPlayerCount()
-function checkThresholdShift(newCount)
+function checkThresholdShift(newCount, leaving)
     local didRebuild = false
     if ESPMode and usingHighlights then
         if (lastPlayerCount <= highLightLimit and newCount > highLightLimit) or (lastPlayerCount > highLightLimit and newCount <= highLightLimit) then
-            applyESPToAll(Players.LocalPlayer, {"true"})
+            applyESPToAll(Players.LocalPlayer, {"true"}, leaving)
             didRebuild = true
         end
     end
@@ -8326,7 +8326,7 @@ function clearESP()
 	end
 end
 
-function applyESPToAll(speaker, args)
+function applyESPToAll(speaker, args, skip)
 	lastPlayerCount = getPlayerCount()
 	clearESP()
 	if not ESPMode then return end
@@ -8334,7 +8334,7 @@ function applyESPToAll(speaker, args)
 		usingHighlights = parseBoolean(args[1], false)
 	end
 	for _, v in Players:GetPlayers() do
-		if v.Name ~= speaker.Name then
+		if v.Name ~= speaker.Name and v ~= skip then
 			ESP(v, ESPTeamLogic, ESPMode, false, usingHighlights)
 		end
 	end
@@ -8370,14 +8370,18 @@ addcmd('highlightlimit', {'hllimit'}, function(args, speaker)
 end)
 
 addcmd('esptransparency', {}, function(args, speaker)
-	espTransparency = tonumber(args[1]) or 0.3
+	elt = tonumber(args[1]) or 0.3
+	if elt > 1 or elt < 0 then
+    	return notify('ESP Transparency', 'Value must be between 0 and 1.')
+	end
+	espTransparency = elt
 	if ESPMode then applyESPToAll(speaker) end
 	updatesaves()
 	for adornment in pairs(activeAdornments) do
 		adornment.Transparency = espTransparency
 	end
 	for _, holder in COREGUI:GetChildren() do
-		if holder:IsA("Folder") and holder.Name:sub(-3) == "_LC" then
+		for _, box in holder:GetChildren() do
 			for _, box in holder:GetChildren() do
 				if box:IsA("BoxHandleAdornment") then
 					box.Transparency = espTransparency
