@@ -8381,13 +8381,15 @@ addcmd('esptransparency', {}, function(args, speaker)
 		adornment.Transparency = espTransparency
 	end
 	for _, holder in COREGUI:GetChildren() do
-		for _, box in holder:GetChildren() do
-			for _, box in holder:GetChildren() do
-				if box:IsA("BoxHandleAdornment") then
-					box.Transparency = espTransparency
-				end
-			end
-		end
+    	if holder:IsA("Folder") and holder.Name:sub(-3) == "_LC" then
+        	for _, box in holder:GetChildren() do
+            	if box:IsA("BoxHandleAdornment") then
+                	box.Transparency = espTransparency
+            	elseif box:IsA("Highlight") then
+                	box.FillTransparency = espTransparency
+            	end
+        	end
+    	end
 	end
 end)
 
