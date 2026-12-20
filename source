@@ -5908,7 +5908,7 @@ function ESP(plr, logic, esp_type, isLocate, useHighLights)
 				end
 
 				highlight.OutlineColor = highlight.FillColor
-				highlight.FillTransparency = espTransparency
+				highlight.FillTransparency = 1
 				highlight.OutlineTransparency = espTransparency
 			else
 				for _, n in plr.Character:GetChildren() do
@@ -8386,7 +8386,7 @@ addcmd('esptransparency', {}, function(args, speaker)
             	if box:IsA("BoxHandleAdornment") then
                 	box.Transparency = espTransparency
             	elseif box:IsA("Highlight") then
-                	box.FillTransparency = espTransparency
+                	box.FillTransparency = 1
 					box.OutlineTransparency = espTransparency
             	end
         	end
