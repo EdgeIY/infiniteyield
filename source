@@ -8360,13 +8360,13 @@ addcmd('noesp', {'unesp', 'unespteam', 'nochams', 'unchams'}, function(args, spe
 end)
 
 addcmd('highlightlimit', {'hllimit'}, function(args, speaker)
-	local hig = tonumber(args[1]) or 20
-	if hig > 31 then
-		return "The maximum the highlight limit can be is 31."
-	else
-		highLightLimit = hig
-		return "Highlight Limit set as ".. tostring(hig)
+	local hlt = math.floor(tonumber(args[1]) or 25)
+	if hlt > 31 or hlt < 1 then
+    	return notify('Highlight Limit', 'Value must be between 1 and 31.')
 	end
+	highLightLimit = hlt
+	notify('Highlight Limit', 'Set to ' .. tostring(hlt))
+	if ESPMode and usingHighlights then applyESPToAll(speaker) end
 end)
 
 addcmd('esptransparency', {}, function(args, speaker)
