@@ -4088,7 +4088,7 @@ Players.PlayerRemoving:Connect(function(player)
 			end
 		end
 	end
-	checkThresholdShift(#Players:GetPlayers())
+	checkThresholdShift(#Players:GetPlayers() - 1)
 	if viewing ~= nil and player == viewing then
 		workspace.CurrentCamera.CameraSubject = Players.LocalPlayer.Character
 		viewing = nil
@@ -14053,7 +14053,7 @@ Players.PlayerAdded:Connect(function(plr)
 	if isLegacyChat then ChatLog(plr) end
 	if ESPMode then
 	checkThresholdShift(#Players:GetPlayers())
-		ESP(plr, ESPTeamLogic, ESPMode, false, )
+		ESP(plr, ESPTeamLogic, ESPMode, false, usingHighlights)
 	end
 end)
 
