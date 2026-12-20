@@ -5864,16 +5864,16 @@ function getPlayerCount()
     return #Players:GetPlayers()
 end
 
-lastCount = #Players:GetPlayers()
+lastPlayerCount = getPlayerCount()
 function checkThresholdShift(newCount)
     local didRebuild = false
     if ESPMode and usingHighlights then
-        if (lastCount <= 20 and newCount > 20) or (lastCount > 20 and newCount <= 20) then
+        if (lastPlayerCount <= 20 and newCount > 20) or (lastPlayerCount > 20 and newCount <= 20) then
             applyESPToAll(Players.LocalPlayer, {"true"})
             didRebuild = true
         end
     end
-    lastCount = newCount
+    lastPlayerCount = newCount
     return didRebuild
 end
 
@@ -8325,6 +8325,7 @@ function clearESP()
 end
 
 function applyESPToAll(speaker, args)
+	lastPlayerCount = getPlayerCount()
 	clearESP()
 	if not ESPMode then return end
 	if args ~= nil then
