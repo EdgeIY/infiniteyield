@@ -4080,6 +4080,7 @@ end
 ESPMode = nil
 ESPTeamLogic = false
 usingHighlights = false
+highLightLimit = 25
 
 Players.PlayerRemoving:Connect(function(player)
 	if ESPMode or COREGUI:FindFirstChild(player.Name .. '_LC') then
@@ -4677,7 +4678,8 @@ CMDs[#CMDs + 1] = {NAME = 'esp [highlight]', DESC = 'View all players and their 
 CMDs[#CMDs + 1] = {NAME = 'espteam [highlight]', DESC = 'ESP but teammates are green and enemies are red'}
 CMDs[#CMDs + 1] = {NAME = 'noesp / unesp / unespteam', DESC = 'Removes ESP'}
 CMDs[#CMDs + 1] = {NAME = 'espcolor / ecolor [color]', DESC = 'Sets the color to be used for ESP'}
-CMDs[#CMDs + 1] = {NAME = 'esptransparency [number]', DESC = 'Changes the transparency of ESP related commands'}
+CMDs[#CMDs + 1] = {NAME = 'highlightlimit / hllimit [number]', DESC = 'Sets maximum number of players that highlight is applied before auto-switching to BoxHandleAdornments'}
+CMDs[#CMDs + 1] = {NAME = 'esptransparency [number]', DESC = 'Sets the transparency of ESP related commands'}
 CMDs[#CMDs + 1] = {NAME = 'locate [player] [highlight]', DESC = 'View a single player and their status'}
 CMDs[#CMDs + 1] = {NAME = 'unlocate / nolocate [player]', DESC = 'Removes locate'}
 CMDs[#CMDs + 1] = {NAME = 'partesp [part name]', DESC = 'Highlights a part'}
@@ -5868,7 +5870,7 @@ lastPlayerCount = getPlayerCount()
 function checkThresholdShift(newCount)
     local didRebuild = false
     if ESPMode and usingHighlights then
-        if (lastPlayerCount <= 20 and newCount > 20) or (lastPlayerCount > 20 and newCount <= 20) then
+        if (lastPlayerCount <= highLightLimit and newCount > highLightLimit) or (lastPlayerCount > highLightLimit and newCount <= highLightLimit) then
             applyESPToAll(Players.LocalPlayer, {"true"})
             didRebuild = true
         end
@@ -5878,7 +5880,7 @@ function checkThresholdShift(newCount)
 end
 
 function ESP(plr, logic, esp_type, isLocate, useHighLights)
-	local allowHighlight = useHighLights and (getPlayerCount() <= 20)
+	local allowHighlight = useHighLights and (getPlayerCount() <= highLightLimit)
 	task.spawn(function()
 		local suffix = isLocate and '_LC' or '_ESP'
 		for _, v in COREGUI:GetChildren() do
@@ -5982,7 +5984,7 @@ function ESP(plr, logic, esp_type, isLocate, useHighLights)
 				if addedFunc then addedFunc:Disconnect() end
 				ESPholder:Destroy()
 				if wasActive and plr.Parent then
-					if getPlayerCount() > 20 or not useHighLights then
+					if getPlayerCount() > highLightLimit or not useHighLights then
 						ESP(plr, logic, esp_type, isLocate, false)
 					else
 						ESP(plr, logic, esp_type, isLocate, true)
@@ -6005,7 +6007,7 @@ function ESP(plr, logic, esp_type, isLocate, useHighLights)
 				task.wait(0.2)
 			until (plr.Character and getRoot(plr.Character) and plr.Character:FindFirstChildOfClass("Humanoid")) or not plr.Parent or (not isLocate and not ESPMode)
 			if not plr.Parent or (not isLocate and not ESPMode) then return end
-			if getPlayerCount() > 20 or not useHighLights then
+			if getPlayerCount() > highLightLimit or not useHighLights then
 				ESP(plr, logic, esp_type, isLocate, false)
 			else
 				ESP(plr, logic, esp_type, isLocate, true)
@@ -8344,7 +8346,7 @@ addcmd('esp', {}, function(args, speaker)
 	applyESPToAll(speaker, args)
 end)
 
-addcmd('espteam', {}, function(args, speaker)
+addcmd('espteam', {'espteams'}, function(args, speaker)
 	ESPMode = "ESP"
 	ESPTeamLogic = true
 	applyESPToAll(speaker, args)
@@ -8355,6 +8357,16 @@ addcmd('noesp', {'unesp', 'unespteam', 'nochams', 'unchams'}, function(args, spe
 	ESPTeamLogic = false
 	usingHighlights = false
 	clearESP()
+end)
+
+addcmd('highlightlimit', {'hllimit'}, function(args, speaker)
+	local hig = tonumber(args[1]) or 20
+	if hig > 31 then
+		return "The maximum the highlight limit can be is 31."
+	else
+		highLightLimit = hig
+		return "Highlight Limit set as ".. tostring(hig)
+	end
 end)
 
 addcmd('esptransparency', {}, function(args, speaker)
@@ -8570,7 +8582,7 @@ addcmd('chams', {}, function(args, speaker)
 	applyESPToAll(speaker, args)
 end)
 
-addcmd('chamsteam', {}, function(args, speaker)
+addcmd('chamsteam', {'chamteam', 'chamsteams', 'chamteams'}, function(args, speaker)
 	ESPMode = "CHMS"
 	ESPTeamLogic = true
 	applyESPToAll(speaker, args)
