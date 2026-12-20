@@ -9569,7 +9569,7 @@ addcmd('vehiclenoclip',{'vnoclip'},function(args, speaker)
 	execCmd('noclip')
 
 	for i,v in pairs(vehicleModel:GetDescendants()) do
-		if v:IsA("BasePart") then
+		if v:IsA("BasePart") and v.CanCollide then
 			table.insert(vnoclipParts,v)
 			v.CanCollide = false
 		end
