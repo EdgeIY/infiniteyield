@@ -9562,11 +9562,6 @@ addcmd('vehiclenoclip',{'vnoclip'},function(args, speaker)
 	if not seat then return end
 
 	local vehicleModel = seat:FindFirstAncestorOfClass("Model")
-
-	while vehicleModel and vehicleModel.Parent:IsA("Model") do
-    	vehicleModel = vehicleModel.Parent
-	end	
-	
 	if not vehicleModel then return end
 
 	vnoclipParts = {}
