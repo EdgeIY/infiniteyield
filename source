@@ -9909,134 +9909,236 @@ addcmd("god", {}, function(args, speaker)
 	nHuman.Health = nHuman.MaxHealth
 end)
 
-invisRunning = false
-addcmd('invisible',{'invis'},function(args, speaker)
-	if invisRunning then return end
-	invisRunning = true
-	-- Full credit to AmokahFox @V3rmillion
-	local Player = speaker
-	repeat wait(.1) until Player.Character
-	local Character = Player.Character
-	Character.Archivable = true
-	local IsInvis = false
-	local IsRunning = true
-	local InvisibleCharacter = Character:Clone()
-	InvisibleCharacter.Parent = Lighting
-	local Void = workspace.FallenPartsDestroyHeight
-	InvisibleCharacter.Name = ""
-	local CF
+FakeInvisGetHui = gethui or function()
+    return COREGUI
+end
+FakeInvisCharacter = Players.LocalPlayer.Character
+FakeInvisHumanoid = nil
+FakeInvisRootPart = nil
+FakeInvisOldCFrame = nil
 
-	local invisFix = RunService.Stepped:Connect(function()
-		pcall(function()
-			local IsInteger
-			if tostring(Void):find'-' then
-				IsInteger = true
-			else
-				IsInteger = false
-			end
-			local Pos = Player.Character.Humanoid.RootPart.Position
-			local Pos_String = tostring(Pos)
-			local Pos_Seperate = Pos_String:split(', ')
-			local X = tonumber(Pos_Seperate[1])
-			local Y = tonumber(Pos_Seperate[2])
-			local Z = tonumber(Pos_Seperate[3])
-			if IsInteger == true then
-				if Y <= Void then
-					Respawn()
-				end
-			elseif IsInteger == false then
-				if Y >= Void then
-					Respawn()
-				end
-			end
-		end)
-	end)
+FakeInvisHighlight = nil
 
-	for i,v in pairs(InvisibleCharacter:GetDescendants())do
-		if v:IsA("BasePart") then
-			if v.Name == "HumanoidRootPart" then
-				v.Transparency = 1
-			else
-				v.Transparency = .5
-			end
-		end
-	end
+if FakeInvisCharacter then
+    FakeInvisHumanoid = FakeInvisCharacter:WaitForChild("Humanoid")
+    FakeInvisRootPart = FakeInvisCharacter:WaitForChild("HumanoidRootPart")
+    FakeInvisOldCFrame = FakeInvisRootPart.CFrame
+end
 
-	function Respawn()
-		IsRunning = false
-		if IsInvis == true then
-			pcall(function()
-				Player.Character = Character
-				wait()
-				Character.Parent = workspace
-				Character:FindFirstChildWhichIsA'Humanoid':Destroy()
-				IsInvis = false
-				InvisibleCharacter.Parent = nil
-				invisRunning = false
-			end)
-		elseif IsInvis == false then
-			pcall(function()
-				Player.Character = Character
-				wait()
-				Character.Parent = workspace
-				Character:FindFirstChildWhichIsA'Humanoid':Destroy()
-				TurnVisible()
-			end)
-		end
-	end
+FakeInvisPrimaryRenderStepName = (function()
+    local FakeInvisBuffer = buffer.create(20)
+    local FakeInvisCharset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+    local FakeInvisCharsetLength = #FakeInvisCharset
 
-	local invisDied
-	invisDied = InvisibleCharacter:FindFirstChildOfClass'Humanoid'.Died:Connect(function()
-		Respawn()
-		invisDied:Disconnect()
-	end)
+    for FakeInvisIndex = 1, 20 do
+        local FakeInvisCharacterByte = FakeInvisCharset:byte(math.random(1, FakeInvisCharsetLength))
+        buffer.writeu8(FakeInvisBuffer, FakeInvisIndex - 1, FakeInvisCharacterByte)
+    end
 
-	if IsInvis == true then return end
-	IsInvis = true
-	CF = workspace.CurrentCamera.CFrame
-	local CF_1 = Player.Character.Humanoid.RootPart.CFrame
-	Character:MoveTo(Vector3.new(0,math.pi*1000000,0))
-	workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable
-	wait(.2)
-	workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
-	InvisibleCharacter = InvisibleCharacter
-	Character.Parent = Lighting
-	InvisibleCharacter.Parent = workspace
-	InvisibleCharacter.Humanoid.RootPart.CFrame = CF_1
-	Player.Character = InvisibleCharacter
-	execCmd('fixcam')
-	Player.Character.Animate.Disabled = true
-	Player.Character.Animate.Disabled = false
+    return buffer.tostring(FakeInvisBuffer)
+end)()
 
-	function TurnVisible()
-		if IsInvis == false then return end
-		invisFix:Disconnect()
-		invisDied:Disconnect()
-		CF = workspace.CurrentCamera.CFrame
-		Character = Character
-		local CF_1 = Player.Character.Humanoid.RootPart.CFrame
-		Character.Humanoid.RootPart.CFrame = CF_1
-		InvisibleCharacter:Destroy()
-		Player.Character = Character
-		Character.Parent = workspace
-		IsInvis = false
-		Player.Character.Animate.Disabled = true
-		Player.Character.Animate.Disabled = false
-		invisDied = Character:FindFirstChildOfClass'Humanoid'.Died:Connect(function()
-			Respawn()
-			invisDied:Disconnect()
-		end)
-		invisRunning = false
-	end
-	notify('Invisible','You now appear invisible to other players')
+FakeInvisSecondaryRenderStepName = FakeInvisPrimaryRenderStepName:reverse()
+FakeInvisAccurateRepresentation = false
+FakeInvisVerticalOffset = -Vector3.yAxis * 7
+FakeInvisRotation = CFrame.Angles(math.rad(90), 0, 0)
+
+FakeInvisConnections = {}
+FakeInvisBoundRenderSteps = {}
+FakeInvisEnabled = false
+
+Players.LocalPlayer.CharacterAdded:Connect(function(FakeInvisNewCharacter)
+    FakeInvisCharacter = FakeInvisNewCharacter
+    FakeInvisHumanoid = nil
+    FakeInvisRootPart = nil
+    FakeInvisOldCFrame = nil
+
+    local FakeInvisNewHumanoid = FakeInvisNewCharacter:WaitForChild("Humanoid")
+    local FakeInvisNewRootPart = FakeInvisNewCharacter:WaitForChild("HumanoidRootPart")
+
+    if FakeInvisCharacter ~= FakeInvisNewCharacter then return end
+
+    FakeInvisHumanoid = FakeInvisNewHumanoid
+    FakeInvisRootPart = FakeInvisNewRootPart
+    FakeInvisOldCFrame = FakeInvisNewRootPart.CFrame
+
+    if FakeInvisHighlight then
+        FakeInvisHighlight.Adornee = FakeInvisNewCharacter
+    end
 end)
 
-addcmd("visible", {"vis","uninvisible"}, function(args, speaker)
-	TurnVisible()
+Players.LocalPlayer.CharacterRemoving:Connect(function(FakeInvisOldCharacter)
+    if FakeInvisOldCharacter ~= FakeInvisCharacter then return end
+
+    if FakeInvisRemove then
+        FakeInvisRemove(false)
+    end
+
+    FakeInvisCharacter = nil
+    FakeInvisHumanoid = nil
+    FakeInvisRootPart = nil
+    FakeInvisOldCFrame = nil
 end)
 
-addcmd("toggleinvis", {}, function(args, speaker)
-	execCmd(invisRunning and "visible" or "invisible")
+function FakeInvisApply()
+    if FakeInvisEnabled or not FakeInvisCharacter or not FakeInvisHumanoid or not FakeInvisRootPart then
+        return
+    end
+
+    FakeInvisEnabled = true
+    FakeInvisOldCFrame = FakeInvisRootPart.CFrame
+
+    if FakeInvisAccurateRepresentation then
+        FakeInvisBoundRenderSteps[#FakeInvisBoundRenderSteps + 1] = FakeInvisPrimaryRenderStepName
+
+        RunService:BindToRenderStep(
+            FakeInvisPrimaryRenderStepName,
+            Enum.RenderPriority.Camera.Value - 5,
+            function()
+                if not FakeInvisRootPart or not FakeInvisOldCFrame then return end
+
+                FakeInvisRootPart.CFrame = FakeInvisOldCFrame
+
+                if FakeInvisHighlight then
+                    FakeInvisHighlight.Enabled = true
+                end
+            end
+        )
+
+        FakeInvisBoundRenderSteps[#FakeInvisBoundRenderSteps + 1] = FakeInvisSecondaryRenderStepName
+
+        RunService:BindToRenderStep(
+            FakeInvisSecondaryRenderStepName,
+            Enum.RenderPriority.Camera.Value + 5,
+            function()
+                if not FakeInvisRootPart or not FakeInvisOldCFrame then return end
+
+                FakeInvisRootPart.CFrame =
+                    CFrame.new(FakeInvisRootPart.Position + FakeInvisVerticalOffset)
+                    * FakeInvisRotation
+            end
+        )
+
+        FakeInvisConnections[#FakeInvisConnections + 1] = RunService.PreAnimation:Connect(function()
+            if not FakeInvisRootPart or not FakeInvisOldCFrame then return end
+
+            FakeInvisRootPart.CFrame = FakeInvisOldCFrame
+        end)
+
+        FakeInvisConnections[#FakeInvisConnections + 1] = RunService.PostSimulation:Connect(function()
+            if not FakeInvisRootPart then return end
+
+            FakeInvisOldCFrame = FakeInvisRootPart.CFrame
+
+            FakeInvisRootPart.CFrame =
+                CFrame.new(FakeInvisRootPart.Position + FakeInvisVerticalOffset)
+                * FakeInvisRotation
+        end)
+
+        return
+    end
+
+    FakeInvisBoundRenderSteps[#FakeInvisBoundRenderSteps + 1] = FakeInvisPrimaryRenderStepName
+
+    RunService:BindToRenderStep(
+        FakeInvisPrimaryRenderStepName,
+        Enum.RenderPriority.Camera.Value - 1,
+        function()
+            if not FakeInvisRootPart or not FakeInvisOldCFrame then return end
+
+            FakeInvisRootPart.CFrame = FakeInvisOldCFrame
+        end
+    )
+
+    FakeInvisConnections[#FakeInvisConnections + 1] = RunService.PostSimulation:Connect(function()
+        if not FakeInvisRootPart then return end
+
+        FakeInvisOldCFrame = FakeInvisRootPart.CFrame
+
+        FakeInvisRootPart.CFrame =
+            CFrame.new(FakeInvisRootPart.Position + FakeInvisVerticalOffset)
+            * FakeInvisRotation
+    end)
+end
+
+FakeInvisRemove = function(FakeInvisRestoreCharacter)
+    if not FakeInvisEnabled then return end
+
+    for FakeInvisIndex, FakeInvisConnection in next, FakeInvisConnections do
+        FakeInvisConnection:Disconnect()
+    end
+
+    table.clear(FakeInvisConnections)
+
+    for FakeInvisIndex, FakeInvisRenderStep in next, FakeInvisBoundRenderSteps do
+        RunService:UnbindFromRenderStep(FakeInvisRenderStep)
+    end
+
+    table.clear(FakeInvisBoundRenderSteps)
+
+    if FakeInvisRestoreCharacter ~= false and FakeInvisRootPart and FakeInvisOldCFrame then
+        FakeInvisRootPart.CFrame = FakeInvisOldCFrame
+    end
+
+    FakeInvisEnabled = false
+
+    if FakeInvisHighlight then
+        FakeInvisHighlight.Enabled = false
+    end
+end
+
+addcmd("fakeinvis", {"fakeinvisibility", "finvis"}, function(args, speaker)
+    FakeInvisApply()
+end)
+
+addcmd("unfakeinvis", {"unfakeinvisibility", "unfinvis"}, function(args, speaker)
+    FakeInvisRemove()
+end)
+
+addcmd("setverticaloffset", {"setvo"}, function(args, speaker)
+    local FakeInvisNumber = tonumber(args[1])
+
+    if not FakeInvisNumber then
+        notify("Fake Invis", "Number expected")
+        return
+    end
+
+    FakeInvisVerticalOffset = -Vector3.yAxis * math.abs(FakeInvisNumber)
+end)
+
+addcmd("accuratecharrep", {"accuratecharacterrepresentation", "acr"}, function(args, speaker)
+    FakeInvisAccurateRepresentation = true
+
+    if FakeInvisEnabled then
+        FakeInvisRemove()
+        FakeInvisApply()
+    end
+end)
+
+addcmd("unaccuratecharrep", {"unaccuratecharacterrepresentation", "unacr"}, function(args, speaker)
+    FakeInvisAccurateRepresentation = false
+
+    if FakeInvisEnabled then
+        FakeInvisRemove()
+        FakeInvisApply()
+    end
+end)
+
+addcmd("highlightcharrep", {"highlightcharacterrepresentation", "hcr"}, function(args, speaker)
+    if FakeInvisHighlight then return end
+
+    local FakeInvisNewHighlight = Instance.new("Highlight", FakeInvisGetHui())
+    FakeInvisNewHighlight.Adornee = FakeInvisCharacter
+    FakeInvisNewHighlight.Enabled = false
+
+    FakeInvisHighlight = FakeInvisNewHighlight
+end)
+
+addcmd("unhighlightcharrep", {"unhighlightcharacterrepresentation", "unhcr"}, function(args, speaker)
+    if not FakeInvisHighlight then return end
+
+    FakeInvisHighlight:Destroy()
+    FakeInvisHighlight = nil
 end)
 
 addcmd('toolinvisible',{'toolinvis','tinvis'},function(args, speaker)
