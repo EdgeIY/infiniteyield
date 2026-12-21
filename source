@@ -4823,8 +4823,13 @@ CMDs[#CMDs + 1] = {NAME = 'reset', DESC = 'Resets your character normally'}
 CMDs[#CMDs + 1] = {NAME = 'respawn', DESC = 'Respawns you'}
 CMDs[#CMDs + 1] = {NAME = 'refresh / re', DESC = 'Respawns and brings you back to the same position'}
 CMDs[#CMDs + 1] = {NAME = 'god', DESC = 'Makes your character difficult to kill in most games'}
-CMDs[#CMDs + 1] = {NAME = 'invisible / invis', DESC = 'Makes you invisible to other players'}
-CMDs[#CMDs + 1] = {NAME = 'visible / vis', DESC = 'Makes you visible to other players'}
+CMDs[#CMDs + 1] = {NAME = 'fakeinvis / finvis', DESC = 'Enables fake invisibility'}
+CMDs[#CMDs + 1] = {NAME = 'unfakeinvis / unfinvis', DESC = 'Disables fake invisibility'}
+CMDs[#CMDs + 1] = {NAME = 'setverticaloffset / setvo', DESC = 'Changes how far underground your character is moved'}
+CMDs[#CMDs + 1] = {NAME = 'accuratecharrep / acr', DESC = 'Enables accurate character representation'}
+CMDs[#CMDs + 1] = {NAME = 'unaccuratecharrep / unacr', DESC = 'Disables accurate character representation'}
+CMDs[#CMDs + 1] = {NAME = 'highlightcharrep / hcr', DESC = 'Highlights your character representation'}
+CMDs[#CMDs + 1] = {NAME = 'unhighlightcharrep / unhcr', DESC = 'Removes the character representation highlight'}
 CMDs[#CMDs + 1] = {NAME = 'toolinvisible / toolinvis / tinvis', DESC = 'Makes you invisible to other players and able to use tools'}
 CMDs[#CMDs + 1] = {NAME = 'speed / ws / walkspeed [num]', DESC = 'Change your walkspeed (default is 16)'}
 CMDs[#CMDs + 1] = {NAME = 'spoofspeed / spoofws [num]', DESC = 'Spoofs your WalkSpeed on the Client'}
@@ -9981,15 +9986,11 @@ Players.LocalPlayer.CharacterRemoving:Connect(function(FakeInvisOldCharacter)
 end)
 
 function FakeInvisApply()
-    print("FakeInvisApply called")
-    print(FakeInvisCharacter, FakeInvisHumanoid, FakeInvisRootPart, FakeInvisEnabled)
-
     if FakeInvisEnabled or not FakeInvisCharacter or not FakeInvisHumanoid or not FakeInvisRootPart then
-        warn("FakeInvis requirements not met")
         return
     end
-	print("Passed FakeInvisApply checks")
-	
+
+	notify("Fake Invis", "Enabled")
     FakeInvisEnabled = true
     FakeInvisOldCFrame = FakeInvisRootPart.CFrame
 
@@ -10031,7 +10032,6 @@ function FakeInvisApply()
         end)
 
         FakeInvisConnections[#FakeInvisConnections + 1] = RunService.PostSimulation:Connect(function()
-			print("PostSimulation running 2")
             if not FakeInvisRootPart then return end
 
             FakeInvisOldCFrame = FakeInvisRootPart.CFrame
@@ -10057,7 +10057,6 @@ function FakeInvisApply()
     )
 
     FakeInvisConnections[#FakeInvisConnections + 1] = RunService.PostSimulation:Connect(function()
-		print("PostSimulation running")
         if not FakeInvisRootPart then return end
 
         FakeInvisOldCFrame = FakeInvisRootPart.CFrame
@@ -10095,11 +10094,13 @@ FakeInvisRemove = function(FakeInvisRestoreCharacter)
 end
 
 addcmd("fakeinvis", {"fakeinvisibility", "finvis"}, function(args, speaker)
+	execCmd("unfakeinvis nonotify")
     FakeInvisApply()
 end)
 
 addcmd("unfakeinvis", {"unfakeinvisibility", "unfinvis"}, function(args, speaker)
     FakeInvisRemove()
+	if args[1] ~= "nonotify" then notify("Fake Invis", "Disabled") end
 end)
 
 addcmd("setverticaloffset", {"setvo"}, function(args, speaker)
