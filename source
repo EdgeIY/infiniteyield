@@ -10031,6 +10031,7 @@ function FakeInvisApply()
         end)
 
         FakeInvisConnections[#FakeInvisConnections + 1] = RunService.PostSimulation:Connect(function()
+			print("PostSimulation running 2")
             if not FakeInvisRootPart then return end
 
             FakeInvisOldCFrame = FakeInvisRootPart.CFrame
@@ -10056,6 +10057,7 @@ function FakeInvisApply()
     )
 
     FakeInvisConnections[#FakeInvisConnections + 1] = RunService.PostSimulation:Connect(function()
+		print("PostSimulation running")
         if not FakeInvisRootPart then return end
 
         FakeInvisOldCFrame = FakeInvisRootPart.CFrame
