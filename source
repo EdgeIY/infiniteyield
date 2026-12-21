@@ -9981,10 +9981,15 @@ Players.LocalPlayer.CharacterRemoving:Connect(function(FakeInvisOldCharacter)
 end)
 
 function FakeInvisApply()
+    print("FakeInvisApply called")
+    print(FakeInvisCharacter, FakeInvisHumanoid, FakeInvisRootPart, FakeInvisEnabled)
+
     if FakeInvisEnabled or not FakeInvisCharacter or not FakeInvisHumanoid or not FakeInvisRootPart then
+        warn("FakeInvis requirements not met")
         return
     end
-
+	print("Passed FakeInvisApply checks")
+	
     FakeInvisEnabled = true
     FakeInvisOldCFrame = FakeInvisRootPart.CFrame
 
