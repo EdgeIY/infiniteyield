@@ -8503,6 +8503,7 @@ interactableTypes = {
 		name = "clickdetector",
 		command = "clickdetectoresp",
 		aliases = {"clickesp", "cdesp"},
+		unAliases = {"unclickesp", "uncdesp"},
 		class = "ClickDetector",
 		defaultColor = Color3.fromRGB(255, 0, 0),
 	},
@@ -8510,6 +8511,7 @@ interactableTypes = {
 		name = "proximity",
 		command = "proximityesp",
 		aliases = {"promptesp", "ppesp"},
+		unAliases = {"unpromptesp", "unppesp"},
 		class = "ProximityPrompt",
 		defaultColor = Color3.fromRGB(0, 255, 0),
 	},
@@ -8517,6 +8519,7 @@ interactableTypes = {
 		name = "touchinterest",
 		command = "touchinterestesp",
 		aliases = {"touchesp", "tesp"},
+		unAliases = {"untouchesp", "untesp"},
 		class = "TouchTransmitter",
 		defaultColor = Color3.fromRGB(255, 255, 0),
 	},
@@ -8524,6 +8527,7 @@ interactableTypes = {
 		name = "seat",
 		command = "seatesp",
 		aliases = {"sesp"},
+		unAliases = {"unsesp"},
 		class = "Seat",
 		defaultColor = Color3.fromRGB(0, 255, 255),
 	},
@@ -8705,7 +8709,7 @@ for _, spec in ipairs(interactableTypes) do
 		toggleInteractableEsp(currentSpec)
 	end)
 
-	addcmd("un" .. currentSpec.command, {}, function(args, speaker)
+	addcmd("un" .. currentSpec.command, currentSpec.unAliases, function(args, speaker)
 		removeInteractableEsp(currentSpec)
 	end)
 end
@@ -8744,7 +8748,7 @@ addcmd('interactablecolor', {'icolor'}, function(args, speaker)
 		return notify("Interactable ESP", "Specify an interactable type.")
 	end
 
-	local query = getstring(1, args):lower()
+	local query = args[1]:lower()
 	local spec
 
 	for _, v in ipairs(interactableTypes) do
