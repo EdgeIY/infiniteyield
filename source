@@ -330,9 +330,11 @@ else
 end
 
 if sethidden then
-	sethidden(PARENT, "IgnoreGuiInset", true)
-	sethidden(PARENT, "OnTopOfCoreBlur", true)
-	sethidden(PARENT, "IgnoresTitleBarReservation", true)
+	pcall(function()
+		sethidden(PARENT, "OnTopOfCoreBlur", true)
+		sethidden(PARENT, "IgnoresTitleBarReservation", true)
+		sethidden(PARENT, "IgnoreGuiInset", true)
+	end)
 end
 
 shade1 = {}
