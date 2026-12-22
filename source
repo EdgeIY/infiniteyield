@@ -8493,10 +8493,14 @@ addcmd('espcolor', {'ecolor'}, function(args, speaker)
 	notify("ESP", "Assigned color as " .. label)
 end)
 
+PE_espFolder = Instance.new("Folder")
+PE_espFolder.Name = "IY_PartESP"
+PE_espFolder.Parent = COREGUI
 espParts = {}
 CNespParts = {}
 interactableParts = {}
 activeAdornments = {}
+partAdornments = {}
 partEspTrigger = nil
 interactableTypes = {
 	{
@@ -8583,7 +8587,8 @@ function partAdded(v)
 end
 
 function createPartEsp(part, tag, color)
-	if part:FindFirstChild(tag) then return end
+	partAdornments[part] = partAdornments[part] or {}
+	if partAdornments[part][tag] then return end
 
 	local a = Instance.new("BoxHandleAdornment")
 	a.Name = tag
@@ -8593,7 +8598,9 @@ function createPartEsp(part, tag, color)
 	a.Size = part.Size
 	a.Transparency = espTransparency
 	a.Color3 = color or parseColor(partEspColor) or Color3.fromRGB(0, 255, 0)
-	a.Parent = part
+	a.Parent = PE_espFolder
+
+	partAdornments[part][tag] = a
 
 	local sizeConn = part:GetPropertyChangedSignal("Size"):Connect(function()
 		if a and a.Parent then
@@ -8601,10 +8608,23 @@ function createPartEsp(part, tag, color)
 		end
 	end)
 
+	local ancestryConn = part.AncestryChanged:Connect(function(_, parent)
+		if not parent and a then
+			a:Destroy()
+		end
+	end)
+
 	activeAdornments[a] = true
 	a.Destroying:Connect(function()
 		activeAdornments[a] = nil
+		if partAdornments[part] then
+			partAdornments[part][tag] = nil
+			if next(partAdornments[part]) == nil then
+				partAdornments[part] = nil
+			end
+		end
 		if sizeConn then sizeConn:Disconnect() end
+		if ancestryConn then ancestryConn:Disconnect() end
 	end)
 end
 
@@ -8752,7 +8772,7 @@ addcmd('interactablecolor', {'icolor'}, function(args, speaker)
 	local spec
 
 	for _, v in ipairs(interactableTypes) do
-		if v.name == query or v.command == query then
+		if v.name == query or v.command == query or FindInTable(v.aliases, query) then
 			spec = v
 			break
 		end
