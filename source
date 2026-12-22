@@ -8240,9 +8240,11 @@ addcmd("unantilag", {"unboostfps", "unlowgraphics", "highgraphics"}, function(ar
 end)
 
 normal_fps = nil
-if getfpscap then
-	normal_fps = getfpscap()
-end
+pcall(function()
+    if getfpscap then
+        normal_fps = getfpscap()
+    end
+end)
 
 addcmd("setfpscap", {"fpscap", "maxfps"}, function(args, speaker)
 	execCmd("removefpscap")
