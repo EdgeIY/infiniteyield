@@ -11882,12 +11882,12 @@ end)
 addcmd('autoflashback',{'autodiedtp'},function(args, speaker)
 	autoFlashBack = true
 	fbDelay = tonumber(args[1]) or 0.1
-	return notify("Auto Flash Back", "Enabled")
+	notify("Auto Flash Back", "Enabled")
 end)
 
 addcmd('unautoflashback',{'unautodiedtp'},function(args, speaker)
 	autoFlashBack = false
-	return notify("Auto Flash Back", "Disabled")
+	notify("Auto Flash Back", "Disabled")
 end)
 
 spinhats = nil
