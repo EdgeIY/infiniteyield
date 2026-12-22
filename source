@@ -5256,14 +5256,43 @@ function execCmd(cmdStr,speaker,store)
 	end)
 end
 
-function addcmd(name,alias,func,plgn)
-	cmds[#cmds+1]=
-		{
-			NAME=name;
-			ALIAS=alias or {};
-			FUNC=func;
-			PLUGIN=plgn;
-		}
+local loadingPlugins = {}
+function addcmd(name, alias, func, plgn, desc, listName)
+	local thread = coroutine.running()
+	local currentPlugin = loadingPlugins[thread]
+	plgn = plgn or currentPlugin
+
+	local cmdExt = ''
+	local originalName = name
+
+	if currentPlugin then
+		while findCmd(name..cmdExt) do
+			if isNumber(cmdExt) then
+				cmdExt = cmdExt + 1
+			else
+				cmdExt = 1
+			end
+		end
+
+		name = name..cmdExt
+	end
+
+	cmds[#cmds+1] = {
+		NAME = name;
+		ALIAS = alias or {};
+		FUNC = func;
+		PLUGIN = plgn;
+	}
+
+	if currentPlugin then
+		local displayName = listName or name
+
+		if cmdExt ~= '' then
+			displayName = displayName:gsub(originalName, originalName..cmdExt)
+		end
+
+		addcmdtext(displayName, currentPlugin, desc)
+	end
 end
 
 function removecmd(cmd)
@@ -6469,9 +6498,15 @@ local PluginCache
 function LoadPlugin(val,startup)
 	local plugin
 
+	local thread = coroutine.running()
+
 	local function CatchedPluginLoad()
-		plugin = loadfile(val)()
+    	loadingPlugins[thread] = val
+    	plugin = loadfile(val)()
 	end
+
+	xpcall(CatchedPluginLoad, handlePluginError)
+	loadingPlugins[thread] = nil
 
 	local function handlePluginError(plerror)
 		notify('Plugin Error','An error occurred with the plugin, "'..val..'" and it could not be loaded')
@@ -6538,6 +6573,11 @@ function LoadPlugin(val,startup)
 		IndexContents('',true)
 	elseif plugin == nil then
 		plugin = nil
+	end
+
+	if plugin == nil then
+		addcmdtext('', val)
+		IndexContents('', true)
 	end
 end
 
