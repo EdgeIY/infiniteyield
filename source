@@ -6545,9 +6545,9 @@ function LoadPlugin(val,startup)
 end
 
 function FindPlugins()
-	if PluginsTable ~= nil and type(PluginsTable) == "table" then
-		for i,v in pairs(PluginsTable) do
-			LoadPlugin(v,true)
+	if type(PluginsTable) == "table" then
+		for _, v in ipairs(table.clone(PluginsTable)) do
+			task.spawn(LoadPlugin, v, true)
 		end
 		refreshplugins(true)
 	end
@@ -14022,10 +14022,6 @@ updateColors(currentText1,text1)
 updateColors(currentText2,text2)
 updateColors(currentScroll,scroll)
 
-if PluginsTable ~= nil or PluginsTable ~= {} then
-	FindPlugins(PluginsTable)
-end
-
 -- Events
 eventEditor.RegisterEvent("OnExecute")
 eventEditor.RegisterEvent("OnSpawn",{
@@ -14138,6 +14134,7 @@ if spawnCmds and #spawnCmds > 0 then
 end
 
 if loadedEventData then eventEditor.LoadData(loadedEventData) end
+FindPlugins()
 eventEditor.Refresh()
 
 eventEditor.FireEvent("OnExecute")
