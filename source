@@ -9917,18 +9917,12 @@ end)
 FakeInvisGetHui = gethui or function()
     return COREGUI
 end
-FakeInvisCharacter = Players.LocalPlayer.Character
+FakeInvisCharacter = nil
 FakeInvisHumanoid = nil
 FakeInvisRootPart = nil
 FakeInvisOldCFrame = nil
 
 FakeInvisHighlight = nil
-
-if FakeInvisCharacter then
-    FakeInvisHumanoid = FakeInvisCharacter:WaitForChild("Humanoid")
-    FakeInvisRootPart = FakeInvisCharacter:WaitForChild("HumanoidRootPart")
-    FakeInvisOldCFrame = FakeInvisRootPart.CFrame
-end
 
 FakeInvisPrimaryRenderStepName = (function()
     local FakeInvisBuffer = buffer.create(20)
@@ -9952,7 +9946,7 @@ FakeInvisConnections = {}
 FakeInvisBoundRenderSteps = {}
 FakeInvisEnabled = false
 
-Players.LocalPlayer.CharacterAdded:Connect(function(FakeInvisNewCharacter)
+function onFakeInvisCharacterAdded(FakeInvisNewCharacter)
     FakeInvisCharacter = FakeInvisNewCharacter
     FakeInvisHumanoid = nil
     FakeInvisRootPart = nil
@@ -9970,7 +9964,13 @@ Players.LocalPlayer.CharacterAdded:Connect(function(FakeInvisNewCharacter)
     if FakeInvisHighlight then
         FakeInvisHighlight.Adornee = FakeInvisNewCharacter
     end
-end)
+end
+
+Players.LocalPlayer.CharacterAdded:Connect(onFakeInvisCharacterAdded)
+
+if Players.LocalPlayer.Character then
+    task.spawn(onFakeInvisCharacterAdded, Players.LocalPlayer.Character)
+end
 
 Players.LocalPlayer.CharacterRemoving:Connect(function(FakeInvisOldCharacter)
     if FakeInvisOldCharacter ~= FakeInvisCharacter then return end
