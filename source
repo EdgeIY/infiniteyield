@@ -6497,16 +6497,12 @@ end
 local PluginCache
 function LoadPlugin(val,startup)
 	local plugin
-
 	local thread = coroutine.running()
 
 	local function CatchedPluginLoad()
     	loadingPlugins[thread] = val
     	plugin = loadfile(val)()
 	end
-
-	xpcall(CatchedPluginLoad, handlePluginError)
-	loadingPlugins[thread] = nil
 
 	local function handlePluginError(plerror)
 		notify('Plugin Error','An error occurred with the plugin, "'..val..'" and it could not be loaded')
@@ -6528,6 +6524,7 @@ function LoadPlugin(val,startup)
 	end
 
 	xpcall(CatchedPluginLoad, handlePluginError)
+	loadingPlugins[thread] = nil
 	if plugin ~= nil and (type(plugin) ~= "table" or type(plugin.PluginName) ~= "string") then
 		handlePluginError("plugin has no valid PluginName")
 		return
