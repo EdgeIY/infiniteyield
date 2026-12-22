@@ -4702,10 +4702,16 @@ CMDs[#CMDs + 1] = {NAME = 'clickdetectoresp / clickesp / cdesp', DESC = 'Highlig
 CMDs[#CMDs + 1] = {NAME = 'proximityesp / promptesp / ppesp', DESC = 'Highlights parts with a ProximityPrompt'}
 CMDs[#CMDs + 1] = {NAME = 'touchinterestesp / touchesp / tesp', DESC = 'Highlights parts with a TouchTransmitter'}
 CMDs[#CMDs + 1] = {NAME = 'seatesp / sesp', DESC = 'Highlights seats'}
+CMDs[#CMDs + 1] = {NAME = 'unanchoredesp / uesp', DESC = 'Highlights parts that are unanchored'}
+CMDs[#CMDs + 1] = {NAME = 'nocollisionesp / ncesp', DESC = 'Highlights parts without collision'}
+CMDs[#CMDs + 1] = {NAME = 'npcesp', DESC = 'Highlights NPCs'}
 CMDs[#CMDs + 1] = {NAME = 'unclickdetectoresp', DESC = 'Removes ClickDetector ESP'}
 CMDs[#CMDs + 1] = {NAME = 'unproximityesp', DESC = 'Removes ProximityPrompt ESP'}
 CMDs[#CMDs + 1] = {NAME = 'untouchinterestesp', DESC = 'Removes TouchTransmitter ESP'}
 CMDs[#CMDs + 1] = {NAME = 'unseatesp', DESC = 'Removes seat ESP'}
+CMDs[#CMDs + 1] = {NAME = 'noanchoredesp / nouesp', DESC = 'Removes unanchored ESP'}
+CMDs[#CMDs + 1] = {NAME = 'unnocollisionesp / unncesp', DESC = 'Removes no-collision ESP'}
+CMDs[#CMDs + 1] = {NAME = 'unnpcesp', DESC = 'Removes NPC ESP'}
 CMDs[#CMDs + 1] = {NAME = 'interactablecolor / icolor [type] [color]', DESC = 'Sets the color for an interactable ESP type'}
 CMDs[#CMDs + 1] = {NAME = '', DESC = ''}
 CMDs[#CMDs + 1] = {NAME = 'view / spectate [player]', DESC = 'View a player'}
@@ -8501,7 +8507,13 @@ CNespParts = {}
 interactableParts = {}
 activeAdornments = {}
 partAdornments = {}
+propConns = {}
 partEspTrigger = nil
+
+function isNpcModel(model)
+	return model and model:FindFirstChildOfClass("Humanoid") and not Players:GetPlayerFromCharacter(model)
+end
+
 interactableTypes = {
 	{
 		name = "clickdetector",
@@ -8535,6 +8547,40 @@ interactableTypes = {
 		class = "Seat",
 		defaultColor = Color3.fromRGB(0, 255, 255),
 	},
+	{
+		name = "unanchored",
+		command = "unanchoredesp",
+		aliases = {"uesp"},
+		unAliases = {"nounanchoredesp", "nouesp"},
+		defaultColor = Color3.fromRGB(255, 0, 255),
+		matches = function(part)
+			local mdl = part:FindFirstAncestorOfClass("Model")
+			return not part.Anchored and not (mdl and mdl:FindFirstChildOfClass("Humanoid"))
+		end,
+		watchProperties = {"Anchored"},
+	},
+	{
+		name = "nocollision",
+		command = "nocollisionesp",
+		aliases = {"ncesp"},
+		unAliases = {"unnocollision", "unncesp"},
+		defaultColor = Color3.fromRGB(160, 95, 53),
+		matches = function(part)
+			local mdl = part:FindFirstAncestorOfClass("Model")
+			return not part.CanCollide and part.Transparency ~= 1 and not (mdl and mdl:FindFirstChildOfClass("Humanoid"))
+		end,
+		watchProperties = {"CanCollide", "Transparency"},
+	},
+	{
+		name = "npc",
+		command = "npcesp",
+		aliases = {},
+		unAliases = {"unnpc"},
+		defaultColor = Color3.fromRGB(159, 161, 172),
+		matches = function(part)
+			return isNpcModel(part:FindFirstAncestorOfClass("Model"))
+		end,
+	},
 }
 
 for _, spec in ipairs(interactableTypes) do
@@ -8545,6 +8591,23 @@ function cleanupTrigger()
 	if #espParts == 0 and #CNespParts == 0 and #interactableParts == 0 and partEspTrigger then
 		partEspTrigger:Disconnect()
 		partEspTrigger = nil
+	end
+end
+
+function watchPart(part, spec)
+	if not spec.watchProperties or not part:IsA("BasePart") then return end
+	propConns[spec.name] = propConns[spec.name] or {}
+	for _, prop in ipairs(spec.watchProperties) do
+		local c = part:GetPropertyChangedSignal(prop):Connect(function()
+			local tag = spec.name .. "_IESP"
+			local existing = partAdornments[part] and partAdornments[part][tag]
+			if spec.matches(part) then
+				if not existing then createPartEsp(part, tag, spec.color) end
+			elseif existing then
+				existing:Destroy()
+			end
+		end)
+		table.insert(propConns[spec.name], c)
 	end
 end
 
@@ -8580,8 +8643,15 @@ function partAdded(v)
 	end
 
 	for _, spec in ipairs(interactableTypes) do
-		if FindInTable(interactableParts, spec.name) and (part:IsA(spec.class) or part:FindFirstChildWhichIsA(spec.class, true)) then
-    		createPartEsp(part, spec.name .. "_IESP", spec.color)
+		if FindInTable(interactableParts, spec.name) then
+			if v:IsA("BasePart") then
+				watchPart(v, spec)
+			end
+			local isMatch = spec.matches and spec.matches(part)
+				or (spec.class and (part:IsA(spec.class) or part:FindFirstChildWhichIsA(spec.class, true)))
+			if isMatch then
+				createPartEsp(part, spec.name .. "_IESP", spec.color)
+			end
 		end
 	end
 end
@@ -8651,7 +8721,14 @@ function toggleInteractableEsp(spec)
 		table.insert(interactableParts, spec.name)
 
 		for _, v in ipairs(workspace:GetDescendants()) do
-			if v:IsA(spec.class) then
+			if spec.matches then
+				if v:IsA("BasePart") then
+					watchPart(v, spec)
+					if spec.matches(v) then
+						createPartEsp(v, spec.name .. "_IESP", spec.color)
+					end
+				end
+			elseif spec.class and v:IsA(spec.class) then
 				local part = getInteractablePart(v)
 				if part and part:IsA("BasePart") then
 					createPartEsp(part, spec.name .. "_IESP", spec.color)
@@ -8695,6 +8772,13 @@ function removeInteractableEsp(spec)
 	local idx = GetInTable(interactableParts, spec.name)
 	if idx then
 		table.remove(interactableParts, idx)
+	end
+
+	if propConns[spec.name] then
+		for _, conn in ipairs(propConns[spec.name]) do
+			conn:Disconnect()
+		end
+		propConns[spec.name] = nil
 	end
 
 	for adornment in pairs(activeAdornments) do
