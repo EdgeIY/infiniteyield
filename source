@@ -4775,6 +4775,7 @@ CMDs[#CMDs + 1] = {NAME = 'agecheck [player]', DESC = 'Check if a player did age
 CMDs[#CMDs + 1] = {NAME = 'bang [player] [speed]', DESC = 'owo'}
 CMDs[#CMDs + 1] = {NAME = 'unbang', DESC = 'uwu'}
 CMDs[#CMDs + 1] = {NAME = 'jerk', DESC = 'Makes you jork it'}
+CMDs[#CMDs + 1] = {NAME = 'unjerk', DESC = 'Removes jerk tool from inventory'}
 CMDs[#CMDs + 1] = {NAME = 'scare / spook [player]', DESC = 'Teleports in front of a player for half a second'}
 CMDs[#CMDs + 1] = {NAME = 'carpet [player]', DESC = 'Be someones carpet'}
 CMDs[#CMDs + 1] = {NAME = 'uncarpet', DESC = 'Undoes carpet'}
@@ -13557,6 +13558,8 @@ addcmd("unlistento", {}, function(args, speaker)
 end)
 
 addcmd("jerk", {}, function(args, speaker)
+	execCmd("unjerk")
+	task.wait()
 	local humanoid = speaker.Character:FindFirstChildWhichIsA("Humanoid")
 	local backpack = speaker:FindFirstChildWhichIsA("Backpack")
 	if not humanoid or not backpack then return end
@@ -13602,6 +13605,27 @@ addcmd("jerk", {}, function(args, speaker)
 			track = nil
 		end
 	end
+end)
+
+addcmd("unjerk", {}, function(args, speaker)
+	local character = speaker.Character
+	local backpack = speaker:FindFirstChildWhichIsA("Backpack")
+
+	if backpack or character then
+		local bpTool = backpack and backpack:FindFirstChild("Jerk Off")
+		if bpTool and bpTool:IsA("Tool") then
+			bpTool:Destroy()
+		end
+
+		local charTool = character and character:FindFirstChild("Jerk Off")
+		if charTool and charTool:IsA("Tool") then
+			charTool.Parent = backpack
+			task.wait()
+			charTool:Destroy()
+		end
+	end
+
+	execCmd("stopanimations")
 end)
 
 addcmd("guiscale", {}, function(args, speaker)
