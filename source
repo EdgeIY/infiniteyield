@@ -10093,12 +10093,12 @@ FakeInvisRemove = function(FakeInvisRestoreCharacter)
     end
 end
 
-addcmd("fakeinvis", {"fakeinvisibility", "finvis"}, function(args, speaker)
+addcmd("fakeinvis", {"fakeinvisibility", "finvis", "invis", "invisible"}, function(args, speaker)
 	execCmd("unfakeinvis nonotify")
     FakeInvisApply()
 end)
 
-addcmd("unfakeinvis", {"unfakeinvisibility", "unfinvis"}, function(args, speaker)
+addcmd("unfakeinvis", {"unfakeinvisibility", "unfinvis", "uninvis", "vis", "uninvisible", "visible"}, function(args, speaker)
     FakeInvisRemove()
 	if args[1] ~= "nonotify" then notify("Fake Invis", "Disabled") end
 end)
