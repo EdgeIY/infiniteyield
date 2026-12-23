@@ -8509,7 +8509,7 @@ addcmd('view',{'spectate'},function(args, speaker)
 end)
 
 addcmd('viewpart',{'viewp'},function(args, speaker)
-	execCmd("unview")
+	execCmd("unview nonotify")
 	if args[1] then
 		for i,v in pairs(workspace:GetDescendants()) do
 			if v.Name:lower() == getstring(1, args):lower() and v:IsA("BasePart") then
