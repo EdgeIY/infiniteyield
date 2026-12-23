@@ -12913,8 +12913,6 @@ ModeAliases = {
 }
 
 addcmd("toolcircle", {"tc"}, function(args, speaker)
-	execCmd("untoolcircle nonotify")
-
 	local char = speaker.Character
 	local tchum = char and char:FindFirstChildOfClass("Humanoid")
 	local tbp = speaker:FindFirstChildOfClass("Backpack")
@@ -12933,13 +12931,17 @@ addcmd("toolcircle", {"tc"}, function(args, speaker)
 		filterArg = args[2]
 	end
 
-	local heldTool = char:FindFirstChildOfClass("Tool")
 	local filterName = nil
-	if filterArg and filterArg:lower() == "same" and heldTool then
+	if filterArg and filterArg:lower() == "same" then
+		local heldTool = char:FindFirstChildOfClass("Tool")
+		if not heldTool then
+			notify("Tool Circle", "Equip a tool first to use 'same'")
+			return
+		end
 		filterName = heldTool.Name
 	end
 
-	tchum:UnequipTools()
+	execCmd("untoolcircle nonotify")
 	task.wait()
 
 	local tools = {}
