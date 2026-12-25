@@ -8514,6 +8514,17 @@ function isNpcModel(model)
 	return model and model:FindFirstChildOfClass("Humanoid") and not Players:GetPlayerFromCharacter(model)
 end
 
+function isCharacterPart(part)
+	local current = part.Parent
+	while current and current ~= workspace do
+		if current:IsA("Model") and current:FindFirstChildOfClass("Humanoid") then
+			return true
+		end
+		current = current.Parent
+	end
+	return false
+end
+
 interactableTypes = {
 	{
 		name = "clickdetector",
@@ -8555,7 +8566,7 @@ interactableTypes = {
 		defaultColor = Color3.fromRGB(255, 0, 255),
 		matches = function(part)
 			local mdl = part:FindFirstAncestorOfClass("Model")
-			return not part.Anchored and not (mdl and mdl:FindFirstChildOfClass("Humanoid"))
+			return not part.Anchored and not isCharacterPart(part)
 		end,
 		watchProperties = {"Anchored"},
 	},
@@ -8567,7 +8578,7 @@ interactableTypes = {
 		defaultColor = Color3.fromRGB(160, 95, 53),
 		matches = function(part)
 			local mdl = part:FindFirstAncestorOfClass("Model")
-			return not part.CanCollide and part.Transparency ~= 1 and not (mdl and mdl:FindFirstChildOfClass("Humanoid"))
+			return not part.CanCollide and part.Transparency ~= 1 and not isCharacterPart(part)
 		end,
 		watchProperties = {"CanCollide", "Transparency"},
 	},
@@ -8628,32 +8639,36 @@ function partAdded(v)
 		return
 	end
 
-	local part = getInteractablePart(v)
-	if not part then return end
-	
-	local pName = part.Name:lower()
-	local cName = part.ClassName:lower()
+	task.defer(function()
+		if not v or not v.Parent then return end
 
-	if FindInTable(espParts, pName) then
-		createPartEsp(part, pName .. "_PESP")
-	end
+		local part = getInteractablePart(v)
+		if not part then return end
+		
+		local pName = part.Name:lower()
+		local cName = part.ClassName:lower()
 
-	if FindInTable(CNespParts, cName) then
-		createPartEsp(part, cName .. "_PCNESP")
-	end
+		if FindInTable(espParts, pName) then
+			createPartEsp(part, pName .. "_PESP")
+		end
 
-	for _, spec in ipairs(interactableTypes) do
-		if FindInTable(interactableParts, spec.name) then
-			if v:IsA("BasePart") then
-				watchPart(v, spec)
-			end
-			local isMatch = spec.matches and spec.matches(part)
-				or (spec.class and (part:IsA(spec.class) or part:FindFirstChildWhichIsA(spec.class, true)))
-			if isMatch then
-				createPartEsp(part, spec.name .. "_IESP", spec.color)
+		if FindInTable(CNespParts, cName) then
+			createPartEsp(part, cName .. "_PCNESP")
+		end
+
+		for _, spec in ipairs(interactableTypes) do
+			if FindInTable(interactableParts, spec.name) then
+				if v:IsA("BasePart") then
+					watchPart(v, spec)
+				end
+				local isMatch = spec.matches and spec.matches(part)
+					or (spec.class and (part:IsA(spec.class) or part:FindFirstChildWhichIsA(spec.class, true)))
+				if isMatch then
+					createPartEsp(part, spec.name .. "_IESP", spec.color)
+				end
 			end
 		end
-	end
+	end)
 end
 
 function createPartEsp(part, tag, color)
