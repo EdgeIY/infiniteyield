@@ -2102,13 +2102,14 @@ function r15(plr)
 	end
 end
 
-function breakVelocity()
-    local V3 = Vector3.new(0, 0, 0)
-    for _, v in ipairs(Players.LocalPlayer.Character:GetDescendants()) do
-        if v:IsA("BasePart") then
-            v.Velocity, v.RotVelocity = V3, V3
-        end
-    end
+function breakVelocity(character)
+	character = character or Players.LocalPlayer.Character
+	for _, v in ipairs(character:GetDescendants()) do
+		if v:IsA("BasePart") then
+			v.AssemblyLinearVelocity = Vector3.zero
+			v.AssemblyAngularVelocity = Vector3.zero
+		end
+	end
 end
 
 function toClipboard(txt)
@@ -10111,17 +10112,13 @@ addcmd("unweaken", {"unstrengthen"}, function(args, speaker)
 end)
 
 addcmd("breakvelocity", {}, function(args, speaker)
-	local BeenASecond, V3 = false, Vector3.new(0, 0, 0)
-	delay(1, function()
+	local BeenASecond = false
+	task.delay(1, function()
 		BeenASecond = true
 	end)
 	while not BeenASecond do
-		for _, v in ipairs(speaker.Character:GetDescendants()) do
-			if v:IsA("BasePart") then
-				v.Velocity, v.RotVelocity = V3, V3
-			end
-		end
-		wait()
+		breakVelocity(speaker.Character)
+		task.wait()
 	end
 end)
 
