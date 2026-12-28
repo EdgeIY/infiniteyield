@@ -11781,14 +11781,14 @@ addcmd('disableproximityprompts', {'disablepp'}, function(args, speaker)
 	execCmd("enableproximityprompts nonotify")
 	table.clear(disabledPrompts)
 
-	for _, inst in Workspace:GetDescendants() do
+	for _, inst in workspace:GetDescendants() do
 		if inst:IsA("ProximityPrompt") and inst.Enabled then
 			inst.Enabled = false
 			disabledPrompts[inst] = true
 		end
 	end
 
-	promptConnection = Workspace.DescendantAdded:Connect(function(inst)
+	promptConnection = workspace.DescendantAdded:Connect(function(inst)
 		if inst:IsA("ProximityPrompt") and inst.Enabled then
 			inst.Enabled = false
 			disabledPrompts[inst] = true
