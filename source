@@ -1,7 +1,3 @@
--- Infinite Yield X
--- Fork of https://github.com/EdgeIY/infiniteyield
--- Created by S-PScripts
-
 if IY_LOADED and not _G.IY_DEBUG then
 	-- error("Infinite Yield is already running!", 0)
 	return
@@ -372,7 +368,7 @@ Title.BorderSizePixel = 0
 Title.Size = UDim2.new(0, 250, 0, 20)
 Title.Font = Enum.Font.SourceSans
 Title.TextSize = 18
-Title.Text = "Infinite Yield X v" .. currentVersion
+Title.Text = "Infinite Yield FE v" .. currentVersion
 
 do
 	local emoji = ({
@@ -5182,7 +5178,6 @@ function GetInTable(Table, Name)
 end
 
 function respawn(plr)
-	if invisRunning then TurnVisible() end
     local char = plr.Character
     local hum = char:FindFirstChildWhichIsA("Humanoid")
 	local archive = workspace.FallenPartsDestroyHeight
@@ -6731,7 +6726,7 @@ local TeleportCheck = false
 Players.LocalPlayer.OnTeleport:Connect(function(State)
 	if KeepInfYield and (not TeleportCheck) and queueteleport then
 		TeleportCheck = true
-		queueteleport("loadstring(game:HttpGet('https://raw.githubusercontent.com/S-PScripts/infiniteyield/master/source.luau'))()")
+		queueteleport("loadstring(game:HttpGet('https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source'))()")
 	end
 end)
 
@@ -9532,16 +9527,14 @@ end)
 addcmd('notifyfreecamposition', {'notifyfcpos'}, function(args, speaker)
 	if fcRunning then
 		local X, Y, Z = workspace.CurrentCamera.CFrame.Position.X, workspace.CurrentCamera.CFrame.Position.Y, workspace.CurrentCamera.CFrame.Position.Z
-		local Format, Round = string.format, math.round
-		notify("Current Position", Format("%s, %s, %s", Round(X), Round(Y), Round(Z)))
+		notify("Current Position", string.format("%s, %s, %s", math.round(X), math.round(Y), math.round(Z)))
 	end
 end)
 
 addcmd('copyfreecamposition', {'copyfcpos'}, function(args, speaker)
 	if fcRunning then
 		local X, Y, Z = workspace.CurrentCamera.CFrame.Position.X, workspace.CurrentCamera.CFrame.Position.Y, workspace.CurrentCamera.CFrame.Position.Z
-		local Format, Round = string.format, math.round
-		toClipboard(Format("%s, %s, %s", Round(X), Round(Y), Round(Z)))
+		toClipboard(string.format("%s, %s, %s", math.round(X), math.round(Y), math.round(Z)))
 	end
 end)
 
@@ -11432,7 +11425,7 @@ addcmd('toolinvisible',{'toolinvis','tinvis'},function(args, speaker)
 	box.Size = Vector3.new(10,1,10)
 	box.Position = Vector3.new(0,10000,0)
 	box.Parent = workspace
-	local boxTouched = box.Touched:connect(function(part)
+	local boxTouched = box.Touched:Connect(function(part)
 		if (part.Parent.Name == speaker.Name) then
 			if touched == false then
 				touched = true
@@ -13738,14 +13731,14 @@ addcmd('disableproximityprompts', {'disablepp'}, function(args, speaker)
 	execCmd("enableproximityprompts nonotify")
 	table.clear(disabledPrompts)
 
-	for _, inst in Workspace:GetDescendants() do
+	for _, inst in workspace:GetDescendants() do
 		if inst:IsA("ProximityPrompt") and inst.Enabled then
 			inst.Enabled = false
 			disabledPrompts[inst] = true
 		end
 	end
 
-	promptConnection = Workspace.DescendantAdded:Connect(function(inst)
+	promptConnection = workspace.DescendantAdded:Connect(function(inst)
 		if inst:IsA("ProximityPrompt") and inst.Enabled then
 			inst.Enabled = false
 			disabledPrompts[inst] = true
@@ -15766,7 +15759,10 @@ addcmd("findfriendgroups", {}, function(args, speaker)
 end)
 
 addcmd('removeterrain',{'rterrain','noterrain'},function(args, speaker)
-	workspace:FindFirstChildOfClass('Terrain'):Clear()
+	local terrain = workspace:FindFirstChildOfClass('Terrain')
+    if terrain then
+       terrain:Clear()
+    end
 end)
 
 addcmd('clearnilinstances',{'nonilinstances','cni'},function(args, speaker)
@@ -16780,7 +16776,7 @@ end)
 
 task.spawn(function()
 	local success, latestVersionInfo = pcall(function() 
-		local versionJson = game:HttpGet("https://raw.githubusercontent.com/S-PScripts/infiniteyield/refs/heads/master/version")
+		local versionJson = game:HttpGet("https://raw.githubusercontent.com/EdgeIY/infiniteyield/refs/heads/master/version")
 		return HttpService:JSONDecode(versionJson)
 	end)
 
