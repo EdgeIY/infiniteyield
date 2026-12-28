@@ -10043,7 +10043,7 @@ addcmd('toolinvisible',{'toolinvis','tinvis'},function(args, speaker)
 	box.Size = Vector3.new(10,1,10)
 	box.Position = Vector3.new(0,10000,0)
 	box.Parent = workspace
-	local boxTouched = box.Touched:connect(function(part)
+	local boxTouched = box.Touched:Connect(function(part)
 		if (part.Parent.Name == speaker.Name) then
 			if touched == false then
 				touched = true
