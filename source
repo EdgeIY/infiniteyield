@@ -8642,6 +8642,40 @@ function partAdded(v)
 	task.defer(function()
 		if not v or not v.Parent then return end
 
+		if v:IsA("Humanoid") then
+			local model = v.Parent
+			if model and model:IsA("Model") then
+				local isNpc = isNpcModel(model)
+				local npcSpec
+				if isNpc and FindInTable(interactableParts, "npc") then
+					for _, spec in ipairs(interactableTypes) do
+						if spec.name == "npc" then
+							npcSpec = spec
+							break
+						end
+					end
+				end
+
+				for _, descendant in ipairs(model:GetDescendants()) do
+					if descendant:IsA("BasePart") then
+						if partAdornments[descendant] then
+							if partAdornments[descendant]["unanchored_IESP"] then
+								partAdornments[descendant]["unanchored_IESP"]:Destroy()
+							end
+							if partAdornments[descendant]["nocollision_IESP"] then
+								partAdornments[descendant]["nocollision_IESP"]:Destroy()
+							end
+						end
+
+						if npcSpec and npcSpec.matches(descendant) then
+							createPartEsp(descendant, "npc_IESP", npcSpec.color)
+						end
+					end
+				end
+			end
+			return
+		end
+
 		local part = getInteractablePart(v)
 		if not part then return end
 		
