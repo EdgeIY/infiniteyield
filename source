@@ -11921,8 +11921,8 @@ end)
 
 spinhats = nil
 addcmd('hatspin',{'spinhats'},function(args, speaker)
-	local humanspin = speaker.Character and speaker.Character:FindFirstChildOfClass('Humanoid')
-	if not humanspin then return end
+	local humanoid = speaker.Character and speaker.Character:FindFirstChildOfClass('Humanoid')
+	if not humanoid then return end
 
 	local hatspinsp = tonumber(args[1]) or 100
 
@@ -11930,7 +11930,7 @@ addcmd('hatspin',{'spinhats'},function(args, speaker)
 	task.wait(.5)
 
 	local tbofhats = {}
-	for _,v in pairs(humanspin:GetAccessories()) do
+	for _,v in pairs(humanoid:GetAccessories()) do
 		if not v:FindFirstChild("Handle") then continue end
 		local keep = Instance.new("BodyPosition") 
 		keep.Name = randomString()
@@ -11966,10 +11966,10 @@ addcmd('unhatspin',{'unspinhats'},function(args, speaker)
 		spinhats = nil
 	end
 
-	local humster = speaker.Character and speaker.Character:FindFirstChildOfClass('Humanoid')
-	if not humster then return end
+	local humanoid = speaker.Character and speaker.Character:FindFirstChildOfClass('Humanoid')
+	if not humanoid then return end
 
-	for _,v in pairs(humster:GetAccessories()) do
+	for _,v in pairs(humanoid:GetAccessories()) do
 		if not v:FindFirstChild("Handle") then continue end
 		v.Parent = workspace
 		for i,c in pairs(v.Handle:GetChildren()) do
@@ -11984,14 +11984,14 @@ end)
 
 addcmd('clearhats',{'cleanhats'},function(args, speaker)
 	if firetouchinterest then
-		local hattercatter = speaker.Character
-		if not hattercatter then return end
+		local character = speaker.Character
+		if not character then return end
 
-		local Human = hattercatter:FindFirstChildOfClass("Humanoid")
-		if not Human then return end
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		if not humanoid then return end
 
-		if not getRoot(hattercatter) then return end
-		local Old = getRoot(hattercatter).CFrame
+		if not getRoot(character) then return end
+		local Old = getRoot(character).CFrame
 		local Hats = {}
 
 		for _, child in ipairs(workspace:GetChildren()) do
@@ -12000,25 +12000,25 @@ addcmd('clearhats',{'cleanhats'},function(args, speaker)
 			end
 		end
 
-		for _, accessory in ipairs(Human:GetAccessories()) do
+		for _, accessory in ipairs(humanoid:GetAccessories()) do
 			accessory:Destroy()
 		end
 
 		for i = 1, #Hats do
 			repeat RunService.Heartbeat:Wait() until Hats[i]
-			firetouchinterest(Hats[i].Handle,getRoot(hattercatter),0)
-			repeat RunService.Heartbeat:Wait() until hattercatter:FindFirstChildOfClass("Accessory")
-			hattercatter:FindFirstChildOfClass("Accessory"):Destroy()
-			repeat RunService.Heartbeat:Wait() until not hattercatter:FindFirstChildOfClass("Accessory")
+			firetouchinterest(Hats[i].Handle,getRoot(character),0)
+			repeat RunService.Heartbeat:Wait() until character:FindFirstChildOfClass("Accessory")
+			character:FindFirstChildOfClass("Accessory"):Destroy()
+			repeat RunService.Heartbeat:Wait() until not character:FindFirstChildOfClass("Accessory")
 		end
 
 		execCmd("reset")
 
-		hattercatter = speaker.CharacterAdded:Wait()
+		character = speaker.CharacterAdded:Wait()
 		
 		for i = 1,20 do 
 			RunService.Heartbeat:Wait()
-			local htroot = getRoot(hattercatter)
+			local htroot = getRoot(character)
 			if htroot then htroot.CFrame = Old end
 		end
 	else
