@@ -4705,9 +4705,9 @@ CMDs[#CMDs + 1] = {NAME = 'seatesp / sesp', DESC = 'Highlights seats'}
 CMDs[#CMDs + 1] = {NAME = 'unanchoredesp / uesp', DESC = 'Highlights parts that are unanchored'}
 CMDs[#CMDs + 1] = {NAME = 'nocollisionesp / ncesp', DESC = 'Highlights parts without collision'}
 CMDs[#CMDs + 1] = {NAME = 'npcesp', DESC = 'Highlights NPCs'}
-CMDs[#CMDs + 1] = {NAME = 'unclickdetectoresp / uncdesp', DESC = 'Removes ClickDetector ESP'}
-CMDs[#CMDs + 1] = {NAME = 'unproximityesp / unppesp', DESC = 'Removes ProximityPrompt ESP'}
-CMDs[#CMDs + 1] = {NAME = 'untouchinterestesp / untesp', DESC = 'Removes TouchTransmitter ESP'}
+CMDs[#CMDs + 1] = {NAME = 'unclickdetectoresp / unclickesp / uncdesp', DESC = 'Removes ClickDetector ESP'}
+CMDs[#CMDs + 1] = {NAME = 'unproximityesp / unpromptesp / unppesp', DESC = 'Removes ProximityPrompt ESP'}
+CMDs[#CMDs + 1] = {NAME = 'untouchinterestesp / untouchesp / untesp', DESC = 'Removes TouchTransmitter ESP'}
 CMDs[#CMDs + 1] = {NAME = 'unseatesp / unsesp', DESC = 'Removes seat ESP'}
 CMDs[#CMDs + 1] = {NAME = 'nounanchoredesp / nouesp', DESC = 'Removes unanchored ESP'}
 CMDs[#CMDs + 1] = {NAME = 'unnocollisionesp / unncesp', DESC = 'Removes no-collision ESP'}
@@ -8517,7 +8517,7 @@ end
 function isCharacterPart(part)
 	local current = part.Parent
 	while current and current ~= workspace do
-		if current:IsA("Model") and current:FindFirstChildOfClass("Humanoid") then
+		if current:IsA("Model") and (current:FindFirstChildOfClass("Humanoid") or Players:GetPlayerFromCharacter(current)) then
 			return true
 		end
 		current = current.Parent
@@ -8562,7 +8562,7 @@ interactableTypes = {
 		name = "unanchored",
 		command = "unanchoredesp",
 		aliases = {"uesp"},
-		unAliases = {"nounanchoredesp", "nouesp"},
+		unAliases = {"nounanchoredesp", "nouesp", "ununanchoredesp", "unuesp"},
 		defaultColor = Color3.fromRGB(255, 0, 255),
 		matches = function(part)
 			local mdl = part:FindFirstAncestorOfClass("Model")
@@ -8641,6 +8641,20 @@ function partAdded(v)
 
 	task.defer(function()
 		if not v or not v.Parent then return end
+
+		if v:IsA("Humanoid") and v.Parent:IsA("Model") then
+			for _, desc in ipairs(v.Parent:GetDescendants()) do
+				if partAdornments[desc] then
+					if partAdornments[desc]["unanchored_IESP"] then
+						partAdornments[desc]["unanchored_IESP"]:Destroy()
+					end
+					if partAdornments[desc]["nocollision_IESP"] then
+						partAdornments[desc]["nocollision_IESP"]:Destroy()
+					end
+				end
+			end
+			return
+		end
 
 		local part = getInteractablePart(v)
 		if not part then return end
