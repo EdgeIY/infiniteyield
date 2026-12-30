@@ -8381,7 +8381,7 @@ addcmd('chamsteam', {'chamteam', 'chamsteams', 'chamteams'}, function(args, spea
 	applyESPToAll(speaker, args)
 end)
 
-addcmd('noesp', {'unesp', 'unespteam', 'nochams', 'unchams'}, function(args, speaker)
+addcmd('noesp', {'unesp', 'unespteam', 'nochams', 'unchams', 'unchamsteam'}, function(args, speaker)
 	ESPMode = nil
 	ESPTeamLogic = false
 	usingHighlights = false
@@ -8641,20 +8641,6 @@ function partAdded(v)
 
 	task.defer(function()
 		if not v or not v.Parent then return end
-
-		if v:IsA("Humanoid") and v.Parent:IsA("Model") then
-			for _, desc in ipairs(v.Parent:GetDescendants()) do
-				if partAdornments[desc] then
-					if partAdornments[desc]["unanchored_IESP"] then
-						partAdornments[desc]["unanchored_IESP"]:Destroy()
-					end
-					if partAdornments[desc]["nocollision_IESP"] then
-						partAdornments[desc]["nocollision_IESP"]:Destroy()
-					end
-				end
-			end
-			return
-		end
 
 		local part = getInteractablePart(v)
 		if not part then return end
