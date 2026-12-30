@@ -4584,6 +4584,7 @@ CMDs[#CMDs + 1] = {NAME = 'clientantiteleport / antiteleport (CLIENT)', DESC = '
 CMDs[#CMDs + 1] = {NAME = 'allowrejoin / allowrj (CLIENT)', DESC = 'Toggles if antiteleport allows you to rejoin or not'}
 CMDs[#CMDs + 1] = {NAME = 'cancelteleport / canceltp', DESC = 'Cancels teleports in progress'}
 CMDs[#CMDs + 1] = {NAME = 'volume / vol [0-10]', DESC = 'Adjusts your game volume on a scale of 0 to 10'}
+CMDs[#CMDs + 1] = {NAME = 'graphicslevel / glevel [1-21 / auto]', DESC = 'Sets the graphic quality of the game'}
 CMDs[#CMDs + 1] = {NAME = 'antilag / boostfps / lowgraphics', DESC = 'Lowers game quality in an attempt to boost FPS'}
 CMDs[#CMDs + 1] = {NAME = 'unantilag / unboostfps / highgraphics', DESC = '(Partially) disables antilag'}
 CMDs[#CMDs + 1] = {NAME = 'setfpscap / fpscap [num]', DESC = 'Sets FPS cap'}
@@ -8711,6 +8712,26 @@ addcmd("volume", {"vol"}, function(args, speaker)
 	UserSettings():GetService("UserGameSettings").MasterVolume = args[1]/10
 end)
 
+addcmd("graphicslevel", {"graphiclevel", "glevel"}, function(args, speaker)
+	local input = args[1] and args[1]:lower()
+	if not input then return end
+
+	if input == "auto" or tonumber(input) == 0 then
+		settings().Rendering.QualityLevel = Enum.QualityLevel.Automatic
+		notify("Graphics Level", "Graphics quality set to Automatic")
+		return
+	end
+
+	local n = tonumber(input)
+	if not n then return end
+
+	n = math.clamp(math.floor(n), 1, 21)
+
+	local levelpad = string.format("%02d", n)
+	settings().Rendering.QualityLevel = Enum.QualityLevel["Level" .. levelpad]
+	notify("Graphics Level", "Graphics quality set to " .. n)
+end)
+
 addcmd("antilag", {"boostfps", "lowgraphics"}, function(args, speaker)
 	execCmd("unantilag")
 
@@ -11910,26 +11931,38 @@ end)
 
 addcmd("team", {}, function(args, speaker)
 	local teamName = getstring(1, args)
+	if not teamName or teamName == "" then
+		return notify("Invalid Team", "Please specify a team name")
+	end
+
 	local team = nil
-	local root = speaker.Character and getRoot(speaker.Character)
+	local query = teamName:lower()
 	for _, v in ipairs(Teams:GetChildren()) do
-		if v.Name:lower():match(teamName:lower()) then
+		if v:IsA("Team") and v.Name:lower():find(query, 1, true) then
 			team = v
 			break
 		end
 	end
+
 	if not team then
 		return notify("Invalid Team", teamName .. " is not a valid team")
 	end
+
+	local root = speaker.Character and getRoot(speaker.Character)
+	local changedViaSpawn = false
+
 	if root and firetouchinterest then
 		for _, v in ipairs(workspace:GetDescendants()) do
-			if v:IsA("SpawnLocation") and v.BrickColor == team.TeamColor and v.AllowTeamChangeOnTouch == true then
+			if v:IsA("SpawnLocation") and v.BrickColor == team.TeamColor and v.AllowTeamChangeOnTouch then
 				firetouchinterest(v, root, 0)
 				firetouchinterest(v, root, 1)
+				changedViaSpawn = true
 				break
 			end
 		end
-	else
+	end
+
+	if not changedViaSpawn then
 		speaker.Team = team
 	end
 end)
@@ -11943,7 +11976,7 @@ addcmd('nobgui',{'unbgui','nobillboardgui','unbillboardgui','noname','rohg'},fun
 end)
 
 addcmd('loopnobgui',{'loopunbgui','loopnobillboardgui','loopunbillboardgui','loopnoname','looprohg'},function(args, speaker)
-  execCmd("unloopnobgui")
+ 	execCmd("unloopnobgui")
 	for i,v in pairs(speaker.Character:GetDescendants())do
 		if v:IsA("BillboardGui") or v:IsA("SurfaceGui") then
 			v:Destroy()
@@ -11961,7 +11994,7 @@ end)
 addcmd('unloopnobgui',{'unloopunbgui','unloopnobillboardgui','unloopunbillboardgui','unloopnoname','unlooprohg'},function(args, speaker)
 	if charPartTrigger then
 		charPartTrigger:Disconnect()
-    charPartTrigger = nil
+    	charPartTrigger = nil
 	end
 end)
 
@@ -12005,30 +12038,78 @@ addcmd('headthrow',{},function(args, speaker)
 	end
 end)
 
+hugging = nil
+hugAnims = {}
+hugTracks = {}
+
 addcmd("hug", {}, function(args, speaker)
-	if not r15(speaker) then
-		local Anim = Instance.new("Animation")
-		Anim.AnimationId = "rbxassetid://27432686"
-		local Humanoid = speaker.Character and speaker.Character:FindFirstChildWhichIsA("Humanoid") 
-		if not Humanoid then return end
-		local k = Humanoid:LoadAnimation(Anim)
-		k:Play(0.1, 1, 1)
-		task.wait(0.8)
-		k:AdjustSpeed(0)
-	else
-		notify("R6 Required", "This command requires the r6 rig type")
+	execCmd("unhug")
+	if r15(speaker) then
+		return notify("R6 Required", "This command requires the r6 rig type")
 	end
+		
+	local Humanoid = speaker.Character and speaker.Character:FindFirstChildWhichIsA("Humanoid")
+	local RootPart = speaker.Character and getRoot(speaker.Character)
+	if not Humanoid or not RootPart then return end
+
+	for i, id in ipairs({"27432686", "283545583", "225975820"}) do
+		local anim = Instance.new("Animation")
+		anim.AnimationId = "rbxassetid://" .. id
+		hugAnims[i] = anim
+		hugTracks[i] = Humanoid:LoadAnimation(anim)
+	end
+
+	hugTracks[1]:Play(0.1, 1, 1)
+	task.wait(0.8)
+	if hugTracks[1] then hugTracks[1]:AdjustSpeed(0) end
+
+	hugging = task.spawn(function()
+		while hugTracks[1] and (hugTracks[1].IsPlaying or hugTracks[2].IsPlaying) do
+			local near = false
+			for _, plr in ipairs(Players:GetPlayers()) do
+				if plr == speaker then continue end
+				local pRoot = plr.Character and getRoot(plr.Character)
+				if pRoot and (pRoot.Position - RootPart.Position).Magnitude <= 2 then
+					near = true
+					break
+				end
+			end
+				
+			if near and hugTracks[1].IsPlaying then
+				hugTracks[1]:Stop()
+				hugTracks[2]:Play()
+				hugTracks[3]:Play()
+			elseif not near and hugTracks[2].IsPlaying then
+				hugTracks[2]:Stop()
+				hugTracks[3]:Stop()
+				hugTracks[1]:Play(0.1, 1, 1)
+				task.wait(0.8)
+				if hugTracks[1] then hugTracks[1]:AdjustSpeed(0) end
+			end
+				
+			task.wait(0.8)
+		end
+	end)
 end)
 
 addcmd("unhug", {}, function(args, speaker)
-	local Humanoid = speaker.Character and speaker.Character:FindFirstChildWhichIsA("Humanoid")
-	if Humanoid then
-		for _, v in ipairs(Humanoid:GetPlayingAnimationTracks()) do
-			if v.Animation.AnimationId == "rbxassetid://27432686" then
-				v:Stop()
-			end
-		end
+	if hugging then
+		task.cancel(hugging)
+		hugging = nil
 	end
+
+	for _, track in ipairs(hugTracks) do
+		track:Stop()
+		track:Destroy()
+	end
+	table.clear(hugTracks)
+
+	for _, anim in ipairs(hugAnims) do
+		anim:Destroy()
+	end
+	table.clear(hugAnims)
+
+	execCmd("stopanimations")
 end)
 
 function anim2track(asset_id)
@@ -13975,8 +14056,8 @@ end)
 
 spinhats = nil
 addcmd('hatspin',{'spinhats'},function(args, speaker)
-	local humanspin = speaker.Character and speaker.Character:FindFirstChildOfClass('Humanoid')
-	if not humanspin then return end
+	local humanoid = speaker.Character and speaker.Character:FindFirstChildOfClass('Humanoid')
+	if not humanoid then return end
 
 	local hatspinsp = tonumber(args[1]) or 100
 
@@ -13984,7 +14065,7 @@ addcmd('hatspin',{'spinhats'},function(args, speaker)
 	task.wait(.5)
 
 	local tbofhats = {}
-	for _,v in pairs(humanspin:GetAccessories()) do
+	for _,v in pairs(humanoid:GetAccessories()) do
 		if not v:FindFirstChild("Handle") then continue end
 		local keep = Instance.new("BodyPosition") 
 		keep.Name = randomString()
@@ -14020,10 +14101,10 @@ addcmd('unhatspin',{'unspinhats'},function(args, speaker)
 		spinhats = nil
 	end
 
-	local humster = speaker.Character and speaker.Character:FindFirstChildOfClass('Humanoid')
-	if not humster then return end
+	local humanoid = speaker.Character and speaker.Character:FindFirstChildOfClass('Humanoid')
+	if not humanoid then return end
 
-	for _,v in pairs(humster:GetAccessories()) do
+	for _,v in pairs(humanoid:GetAccessories()) do
 		if not v:FindFirstChild("Handle") then continue end
 		v.Parent = workspace
 		for i,c in pairs(v.Handle:GetChildren()) do
@@ -14038,14 +14119,14 @@ end)
 
 addcmd('clearhats',{'cleanhats'},function(args, speaker)
 	if firetouchinterest then
-		local hattercatter = speaker.Character
-		if not hattercatter then return end
+		local character = speaker.Character
+		if not character then return end
 
-		local Human = hattercatter:FindFirstChildOfClass("Humanoid")
-		if not Human then return end
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		if not humanoid then return end
 
-		if not getRoot(hattercatter) then return end
-		local Old = getRoot(hattercatter).CFrame
+		if not getRoot(character) then return end
+		local Old = getRoot(character).CFrame
 		local Hats = {}
 
 		for _, child in ipairs(workspace:GetChildren()) do
@@ -14054,25 +14135,25 @@ addcmd('clearhats',{'cleanhats'},function(args, speaker)
 			end
 		end
 
-		for _, accessory in ipairs(Human:GetAccessories()) do
+		for _, accessory in ipairs(humanoid:GetAccessories()) do
 			accessory:Destroy()
 		end
 
 		for i = 1, #Hats do
 			repeat RunService.Heartbeat:Wait() until Hats[i]
-			firetouchinterest(Hats[i].Handle,getRoot(hattercatter),0)
-			repeat RunService.Heartbeat:Wait() until hattercatter:FindFirstChildOfClass("Accessory")
-			hattercatter:FindFirstChildOfClass("Accessory"):Destroy()
-			repeat RunService.Heartbeat:Wait() until not hattercatter:FindFirstChildOfClass("Accessory")
+			firetouchinterest(Hats[i].Handle,getRoot(character),0)
+			repeat RunService.Heartbeat:Wait() until character:FindFirstChildOfClass("Accessory")
+			character:FindFirstChildOfClass("Accessory"):Destroy()
+			repeat RunService.Heartbeat:Wait() until not character:FindFirstChildOfClass("Accessory")
 		end
 
 		execCmd("reset")
 
-		hattercatter = speaker.CharacterAdded:Wait()
+		character = speaker.CharacterAdded:Wait()
 		
 		for i = 1,20 do 
 			RunService.Heartbeat:Wait()
-			local htroot = getRoot(hattercatter)
+			local htroot = getRoot(character)
 			if htroot then htroot.CFrame = Old end
 		end
 	else
