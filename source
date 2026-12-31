@@ -11566,11 +11566,11 @@ addcmd('unfriend',{},function(args, speaker)
 	end
 end)
 
-function matchesInstancePath(inst, query, useClass)
-	query = query:match("^%s*(.-)%s*$"):gsub("^game%.", "")
+function matchesInstancePath(inst: Instance, query: string, useClass: boolean?): boolean
+	query = query:match("^%s*(.-)%s*$"):lower():gsub("^game%.", "")
 	if query == "" then return false end
 
-	local leaf = useClass and inst.ClassName:lower() or inst.Name:lower()
+	local leaf = (useClass and inst.ClassName or inst.Name):lower()
 	if leaf == query then
 		return true
 	end
@@ -11593,7 +11593,7 @@ function matchesInstancePath(inst, query, useClass)
 		if hasGetChildren then
 			local idx = table.find(parent:GetChildren(), node)
 			if idx then
-				local childExpr = ":getchildren()[" .. idx .. "]"
+				local childExpr = `:getchildren()[{idx}]`
 				local indexedPath = parentLabel .. childExpr .. tail
 
 				if indexedPath == query or indexedPath:sub(-#suffix) == suffix then
@@ -11602,6 +11602,7 @@ function matchesInstancePath(inst, query, useClass)
 
 				if string.find(query, childExpr, 1, true) then
 					path = indexedPath
+					tail = childExpr .. tail
 					matchedIndex = true
 				end
 			end
@@ -11609,16 +11610,16 @@ function matchesInstancePath(inst, query, useClass)
 
 		if not matchedIndex then
 			path = parentLabel .. "." .. path
+			tail = "." .. path:sub(#parentLabel + 2)
 			if #path >= #query and (path == query or path:sub(-#suffix) == suffix) then
 				return true
 			end
 		end
 
-		tail = "." .. path:sub(#parentLabel + 1):gsub("^%.", "")
 		node = parent
 		parent = parent.Parent
 	end
-
+	
 	return false
 end
 
