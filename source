@@ -8499,9 +8499,7 @@ addcmd('espcolor', {'ecolor'}, function(args, speaker)
 	notify("ESP", "Assigned color as " .. label)
 end)
 
-PE_espFolder = Instance.new("Folder")
-PE_espFolder.Name = "IY_PartESP"
-PE_espFolder.Parent = COREGUI
+PE_espFolder = nil
 espParts = {}
 CNespParts = {}
 interactableParts = {}
@@ -8706,6 +8704,12 @@ function partAdded(v)
 end
 
 function createPartEsp(part, tag, color)
+	if not PE_espFolder then
+		PE_espFolder = Instance.new("Folder")
+		PE_espFolder.Name = randomString()
+		PE_espFolder.Parent = COREGUI
+	end
+	
 	partAdornments[part] = partAdornments[part] or {}
 	if partAdornments[part][tag] then return end
 
